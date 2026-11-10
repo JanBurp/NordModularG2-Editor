@@ -72,57 +72,94 @@
 				</div>
 			</SettingsRow>
 
-			<template v-for="group in groups" :key="group.name">
-				<p class="settings-subheader">{{ group.name }}</p>
-				<div
-					v-for="target in group.targets"
-					:key="target.id"
-					class="flex items-center gap-1 text-xs min-h-6"
-					data-testid="midi-mapping"
-					:data-target="target.id"
-				>
-					<span class="flex-1 truncate" :title="target.label">{{ target.label }}</span>
-					<template v-if="mappingOf(profile, target.id)">
-						<Select
-							:model-value="mappingOf(profile, target.id)!.msg"
-							:options="MSG_OPTIONS"
-							@update:model-value="mappingOf(profile, target.id)!.msg = $event as 'cc' | 'note'"
-						/>
-						<NumberInput
-							:model-value="mappingOf(profile, target.id)!.number"
-							:min="0"
-							:max="127"
-							class="w-14"
-							title="CC / note number"
-							@update:model-value="mappingOf(profile, target.id)!.number = $event"
-						/>
-						<NumberInput
-							:model-value="mappingOf(profile, target.id)!.channel"
-							:min="1"
-							:max="16"
-							class="w-12"
-							title="MIDI channel"
-							@update:model-value="mappingOf(profile, target.id)!.channel = $event"
-						/>
-						<Select
-							v-if="target.kind === 'continuous'"
-							:model-value="mappingOf(profile, target.id)!.mode"
-							:options="MODE_OPTIONS"
-							@update:model-value="mappingOf(profile, target.id)!.mode = $event as MappingMode"
-						/>
-						<Button variant="default" size="xs" title="Remove this mapping" @click="midi.removeMapping(profile.id, target.id)">×</Button>
-					</template>
-					<Button
-						variant="default"
-						size="xs"
-						:active="isLearning(profile, target.id)"
-						title="Learn: move a control on the controller"
-						@click="isLearning(profile, target.id) ? midi.cancelLearn() : midi.startLearn(profile.id, target.id)"
+			<!-- table-fixed + the same column widths: every group's columns line up -->
+			<table v-for="group in groups" :key="group.name" class="w-full table-fixed text-xs mt-2">
+				<colgroup>
+					<col />
+					<col class="w-16" />
+					<col class="w-16" />
+					<col class="w-14" />
+					<col class="w-28" />
+					<col class="w-5" />
+					<col class="w-11" />
+				</colgroup>
+				<thead>
+					<tr class="text-left text-content-secondary">
+						<th class="font-normal">{{ group.name }}</th>
+						<th class="font-normal">Type</th>
+						<th class="font-normal">CC / Note</th>
+						<th class="font-normal">Channel</th>
+						<th class="font-normal">Mode</th>
+						<th />
+						<th />
+					</tr>
+				</thead>
+				<tbody>
+					<tr
+						v-for="target in group.targets"
+						:key="target.id"
+						class="border-t border-line-default/40 h-6"
+						data-testid="midi-mapping"
+						:data-target="target.id"
 					>
-						{{ isLearning(profile, target.id) ? 'Move a control…' : 'Learn' }}
-					</Button>
-				</div>
-			</template>
+						<td class="truncate" :title="target.label">{{ target.label }}</td>
+						<template v-if="mappingOf(profile, target.id)">
+							<td>
+								<Select
+									:model-value="mappingOf(profile, target.id)!.msg"
+									:options="MSG_OPTIONS"
+									class="w-full"
+									@update:model-value="mappingOf(profile, target.id)!.msg = $event as 'cc' | 'note'"
+								/>
+							</td>
+							<td>
+								<NumberInput
+									:model-value="mappingOf(profile, target.id)!.number"
+									:min="0"
+									:max="127"
+									class="w-full"
+									@update:model-value="mappingOf(profile, target.id)!.number = $event"
+								/>
+							</td>
+							<td>
+								<NumberInput
+									:model-value="mappingOf(profile, target.id)!.channel"
+									:min="1"
+									:max="16"
+									class="w-full"
+									@update:model-value="mappingOf(profile, target.id)!.channel = $event"
+								/>
+							</td>
+							<td>
+								<Select
+									v-if="target.kind === 'continuous'"
+									:model-value="mappingOf(profile, target.id)!.mode"
+									:options="MODE_OPTIONS"
+									class="w-full"
+									@update:model-value="mappingOf(profile, target.id)!.mode = $event as MappingMode"
+								/>
+							</td>
+							<td class="text-center">
+								<Icon name="close" class="h-4 text-danger" @click="midi.removeMapping(profile.id, target.id)" />
+							</td>
+						</template>
+						<td v-else colspan="5" />
+						<td>
+							<!-- flashes while waiting for a control: a fixed label keeps the column width -->
+							<Button
+								variant="default"
+								size="xs"
+								:active="isLearning(profile, target.id)"
+								:class="{ 'animate-pulse': isLearning(profile, target.id) }"
+								title="Learn: move a control on the controller"
+								@click="isLearning(profile, target.id) ? midi.cancelLearn() : midi.startLearn(profile.id, target.id)"
+							>
+								Learn
+							</Button>
+						</td>
+					</tr>
+				</tbody>
+			</table>
 		</div>
 		<div>
 			<Button variant="default" size="xs" @click="midi.addProfile()">Add controller</Button>
@@ -147,6 +184,7 @@
 	import { midiTargets } from '@/midi/controlEngine';
 	import type { MidiTarget } from '@/midi/targets';
 	import type { MappingMode } from '@/midi/scale';
+	import Icon from '../common/Icon.vue';
 
 	const device = useDeviceStore();
 	const midi = useMidiStore();
@@ -164,9 +202,9 @@
 	const MODE_OPTIONS = [
 		{ id: 'absolute', name: 'Absolute' },
 		{ id: 'pickup', name: 'Pickup' },
-		{ id: 'rel2c', name: 'Relative (2s compl.)' },
-		{ id: 'relBin', name: 'Relative (offset 64)' },
-		{ id: 'relSign', name: 'Relative (sign bit)' },
+		{ id: 'rel2c', name: 'Rel. 2s compl.' },
+		{ id: 'relBin', name: 'Rel. offset 64' },
+		{ id: 'relSign', name: 'Rel. sign bit' },
 	];
 
 	// Ports by name; a configured port that is not connected right now stays listed.

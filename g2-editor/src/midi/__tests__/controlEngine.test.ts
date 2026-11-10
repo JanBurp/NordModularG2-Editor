@@ -15,11 +15,13 @@ describe('parseMessage', () => {
 });
 
 describe('learnMode', () => {
-	it('guesses an endless encoder from its first step', () => {
-		expect(learnMode({ msg: 'cc', channel: 1, number: 1, value: 1 })).toBe('rel2c');
-		expect(learnMode({ msg: 'cc', channel: 1, number: 1, value: 127 })).toBe('rel2c');
-		expect(learnMode({ msg: 'cc', channel: 1, number: 1, value: 65 })).toBe('relBin');
-		expect(learnMode({ msg: 'cc', channel: 1, number: 1, value: 40 })).toBe('absolute');
-		expect(learnMode({ msg: 'note', channel: 1, number: 1, value: 127 })).toBe('absolute');
+	it('picks a relative mode only when the first two values repeat an encoder step', () => {
+		expect(learnMode(1, 1)).toBe('rel2c');
+		expect(learnMode(127, 127)).toBe('rel2c');
+		expect(learnMode(65, 65)).toBe('relBin');
+		expect(learnMode(63, 63)).toBe('relBin');
+		expect(learnMode(127, 126)).toBe('absolute');
+		expect(learnMode(63, 64)).toBe('absolute');
+		expect(learnMode(40, 40)).toBe('absolute');
 	});
 });

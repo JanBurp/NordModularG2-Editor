@@ -64,7 +64,7 @@
 	</div>
 </template>
 <script setup lang="ts">
-	import { computed, onMounted, onUnmounted, ref } from 'vue';
+	import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 	import { clamp } from '@/utils/math';
 	import { blurFocusedControl } from '@/utils/focus';
 	import { useKnob } from '../../composables/useKnob';
@@ -104,6 +104,15 @@
 	const isKeyTarget = computed(() => {
 		const hoverMode = settings.hoverKeyTarget && (uiStore.hoveredKnob !== null || uiStore.hoveredParam !== null);
 		return hoverMode ? uiStore.hoveredKnob === knobId : selected.value;
+	});
+	const asKeyTarget: KeyTargetKnob = {
+		id: knobId,
+		get: () => ({ value: props.value, max: props.max ?? 127 }),
+		change: (value) => emit('change', value),
+	};
+	watch(isKeyTarget, (on) => {
+		if (on) keyTargetKnob.value = asKeyTarget;
+		else if (keyTargetKnob.value === asKeyTarget) keyTargetKnob.value = null;
 	});
 
 	function onMouseEnter(e: MouseEvent) {
@@ -175,10 +184,17 @@
 		window.removeEventListener('mousedown', onWindowMouseDown);
 		window.removeEventListener('keydown', onWindowKeydown, true);
 		releaseHover();
+		if (keyTargetKnob.value === asKeyTarget) keyTargetKnob.value = null;
 	});
 </script>
 <script lang="ts">
+	import { shallowRef } from 'vue';
+
 	let nextKnobId = 0;
+
+	// The toolbar knob the arrow keys change right now (isKeyTarget), for the MIDI "Focused parameter".
+	export type KeyTargetKnob = { id: number; get: () => { value: number; max: number }; change: (value: number) => void };
+	export const keyTargetKnob = shallowRef<KeyTargetKnob | null>(null);
 </script>
 <style scoped>
 	.knob-wrapper {

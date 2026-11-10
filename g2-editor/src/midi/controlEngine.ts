@@ -8,6 +8,7 @@
 import { computed, shallowRef, watch } from 'vue';
 import { useConnectedDevicesStore } from '@/store/connectedDevices';
 import { useDeviceStore } from '@/store/device';
+import { useUiStore } from '@/store/ui';
 import { useMidiStore, type ControllerProfile, type MidiMapping } from '@/store/midi';
 import { RELATIVE_MODES, applyIncoming, toCC, type MappingMode } from './scale';
 import { buildTargets, type MidiTarget, type TargetContext } from './targets';
@@ -28,13 +29,17 @@ export function parseMessage(data: Uint8Array): Message | null {
 	return null;
 }
 
-// Learn's guess: the first step of an endless encoder.
-export function learnMode(m: Message): MappingMode {
-	if (m.msg !== 'cc') return 'absolute';
-	if (m.value === 1 || m.value === 127) return 'rel2c';
-	if (m.value === 63 || m.value === 65) return 'relBin';
+// Learn's guess from the first two values of the learned CC: an endless encoder repeats its step
+// value (1/127 or 63/65), an absolute knob never sends the same value twice in a row.
+export function learnMode(first: number, next: number): MappingMode {
+	if (first !== next) return 'absolute';
+	if (first === 1 || first === 127) return 'rel2c';
+	if (first === 63 || first === 65) return 'relBin';
 	return 'absolute';
 }
+
+// Target groups resent whenever the slot or variation changes.
+const SNAPSHOT_GROUPS = ['Morph', 'Parameter Pages'];
 
 const feedbackKey = (p: ControllerProfile, m: MidiMapping) => `${p.id}|${m.msg}|${m.channel}|${m.number}`;
 
@@ -43,6 +48,7 @@ export function useMidiControl(ctx: TargetContext): void {
 	const midi = useMidiStore();
 	const devices = useConnectedDevicesStore();
 	const device = useDeviceStore();
+	const ui = useUiStore();
 
 	const targets = buildTargets(ctx);
 	const byId = new Map(targets.map((t) => [t.id, t]));
@@ -50,6 +56,7 @@ export function useMidiControl(ctx: TargetContext): void {
 
 	const pickup = new Map<string, { identity: string; latched: boolean; lastCC: number | null }>();
 	const lastIn = new Map<string, number>(); // feedback key → value just received (not echoed back)
+	let learnProbe: { profileId: string; target: string; value: number } | null = null; // just-learned CC, for learnMode
 
 	function onMessage(profileId: string, data: Uint8Array): void {
 		if (!devices.selfActive) return;
@@ -59,8 +66,9 @@ export function useMidiControl(ctx: TargetContext): void {
 
 		const learning = midi.learning;
 		if (learning?.profileId === profile.id && (m.msg === 'cc' || m.value > 0)) {
-			midi.setMapping(profile.id, { target: learning.target, msg: m.msg, channel: m.channel, number: m.number, mode: learnMode(m) });
+			midi.setMapping(profile.id, { target: learning.target, msg: m.msg, channel: m.channel, number: m.number, mode: 'absolute' });
 			midi.cancelLearn();
+			learnProbe = m.msg === 'cc' ? { profileId: profile.id, target: learning.target, value: m.value } : null;
 			return;
 		}
 
@@ -68,6 +76,10 @@ export function useMidiControl(ctx: TargetContext): void {
 		if (!mapping) {
 			if (m.msg === 'note' && profile.noteForward && m.channel === profile.noteChannel) void device.playNote(m.number, m.value > 0);
 			return;
+		}
+		if (learnProbe?.profileId === profile.id && learnProbe.target === mapping.target) {
+			mapping.mode = learnMode(learnProbe.value, m.value);
+			learnProbe = null;
 		}
 		const target = byId.get(mapping.target);
 		if (!target) return;
@@ -131,14 +143,18 @@ export function useMidiControl(ctx: TargetContext): void {
 	}
 
 	// Everything when this view becomes active or a port changes, otherwise what changed — a new
-	// focused param shows up as a changed value, so the controller follows the focus.
+	// focused param shows up as a changed value, so the controller follows the focus. A slot or
+	// variation change also resends the Morph and Parameter Pages knobs, so the controller shows
+	// the new slot/variation even where a value happens to be the same.
 	watch(
-		() => [feedback.value, devices.selfActive, midi.profiles.map((p) => p.outPort).join('\n')] as const,
-		([now, active, ports], [prev, prevActive, prevPorts]) => {
+		() => [feedback.value, devices.selfActive, midi.profiles.map((p) => p.outPort).join('\n'), `${ui.slotInFocus}:${ui.variation}`] as const,
+		([now, active, ports, where], [prev, prevActive, prevPorts, prevWhere]) => {
 			const full = active !== prevActive || ports !== prevPorts;
+			const moved = where !== prevWhere;
 			for (const [key, f] of now) {
-				if (!full && prev.get(key)?.value === f.value) continue;
-				if (!full && lastIn.get(key) === f.value) {
+				const resend = full || (moved && SNAPSHOT_GROUPS.includes(byId.get(f.mapping.target)?.group ?? ''));
+				if (!resend && prev.get(key)?.value === f.value) continue;
+				if (!resend && lastIn.get(key) === f.value) {
 					lastIn.delete(key);
 					continue;
 				}

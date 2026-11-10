@@ -8,11 +8,13 @@ import { computed } from 'vue';
 import { SLOT_LABELS } from '@/constants';
 import { useDeviceStore } from '@/store/device';
 import { useMutatorStore } from '@/store/mutator';
-import { useSlotsStore } from '@/store/slots';
 import { useUiStore } from '@/store/ui';
+import { useSettingsStore } from '@/store/settings';
+import { useCableVisibility } from '@/composables/useCableVisibility';
 import { applyAssignedParam, readAssignedParam, type ParamLocation } from '@/store/assignedParam';
 import { useParamPageCells } from '@/composables/useParamPageCells';
 import { useValueHint } from '@/composables/useValueHint';
+import { keyTargetKnob } from '@/components/common/Knob.vue';
 import { PATCH_MORPH_MODULE_ID } from '@/parser/constants';
 import { MORPH_NAMES, PATCH_PARAM_KEYS, PATCH_PARAM_MAX, patchParamSection, type PatchParamVariation } from '@/types/patch';
 import { KNOBS_PER_PAGE, PAGE_LETTERS } from '@/renderer/paramPages';
@@ -58,6 +60,9 @@ const BPM_MIN = 30;
 const BPM_MAX = 240;
 const OCT_MIN = -2;
 const OCT_MAX = 2;
+const ZOOM_MIN = 0.25; // settings.setCanvasZoom's range
+const ZOOM_MAX = 3;
+const ZOOM_STEP = 0.05;
 
 const PATCH_SETTING_LABELS: Partial<Record<keyof PatchParamVariation, string>> = {
 	glide: 'Glide type',
@@ -87,11 +92,12 @@ const button = (id: string, group: string, label: string, action: () => unknown,
 
 export function buildTargets(ctx: TargetContext): MidiTarget[] {
 	const ui = useUiStore();
-	const slotsStore = useSlotsStore();
 	const device = useDeviceStore();
 	const mutator = useMutatorStore();
 	const pages = useParamPageCells();
 	const valueHint = useValueHint();
+	const settings = useSettingsStore();
+	const cables = useCableVisibility();
 
 	const where = () => `${ui.slotInFocus}:${ui.variation}`;
 
@@ -108,23 +114,26 @@ export function buildTargets(ctx: TargetContext): MidiTarget[] {
 
 	const targets: MidiTarget[] = [];
 
-	// Focused parameter: the arrow keys' target.
+	// Focused parameter: the arrow keys' target, a toolbar knob (it takes the keys first, see Knob.vue) or a canvas param.
 	targets.push({
 		id: 'focus',
 		group: 'Focus',
 		label: 'Focused parameter',
 		kind: 'continuous',
 		get: () => {
+			if (keyTargetKnob.value) return keyTargetKnob.value.get();
 			const t = ui.keyTargetParam;
 			return t ? readAssignedParam(ui.slotInFocus, ui.variation, t.area === 'va' ? 1 : 0, t.moduleId, t.paramIndex) : null;
 		},
 		set: (v) => {
+			if (keyTargetKnob.value) return keyTargetKnob.value.change(v);
 			const t = ui.keyTargetParam;
 			if (!t) return;
 			applyAssignedParam(ui.slotInFocus, ui.variation, t.area === 'va' ? 1 : 0, t.moduleId, t.paramIndex, v);
 			valueHint.changed({ moduleIndex: t.moduleId, paramIndex: t.paramIndex, area: t.area });
 		},
 		identity: () => {
+			if (keyTargetKnob.value) return `${where()}:knob:${keyTargetKnob.value.id}`;
 			const t = ui.keyTargetParam;
 			return t ? `${where()}:${t.area}:${t.moduleId}:${t.paramIndex}` : '';
 		},
@@ -140,25 +149,6 @@ export function buildTargets(ctx: TargetContext): MidiTarget[] {
 
 	// Morph Groups.
 	MORPH_NAMES.forEach((name, i) => targets.push(patchTarget(`morph:${i}`, 'Morph', `Morph ${i + 1} (${name})`, PATCH_MORPH_MODULE_ID, i)));
-	MORPH_NAMES.forEach((name, i) =>
-		targets.push(
-			button(
-				`morphSelect:${i}`,
-				'Morph',
-				`Select morph ${i + 1} (${name})`,
-				() => ui.setSelectedMorphGroup(i),
-				() => ui.selectedMorphGroup === i,
-			),
-		),
-	);
-	MORPH_NAMES.forEach((name, i) =>
-		targets.push(
-			button(`morphMode:${i}`, 'Morph', `Morph ${i + 1} (${name}) mode`, () => {
-				const r = readAssignedParam(ui.slotInFocus, ui.variation, 2, PATCH_MORPH_MODULE_ID, 8 + i);
-				if (r) applyAssignedParam(ui.slotInFocus, ui.variation, 2, PATCH_MORPH_MODULE_ID, 8 + i, (r.value + 1) % (r.max + 1));
-			}),
-		),
-	);
 
 	// Parameter Pages: the 8 knobs and buttons of the page on display.
 	const cells = computed(() =>
@@ -271,11 +261,69 @@ export function buildTargets(ctx: TargetContext): MidiTarget[] {
 	targets.push(
 		button('variationNext', 'Variations', 'Next variation', () => ctx.selectVariation((ui.variation + 1) % VARIATIONS)),
 		button('variationPrev', 'Variations', 'Previous variation', () => ctx.selectVariation((ui.variation + VARIATIONS - 1) % VARIATIONS)),
-		button('variationCopyNext', 'Variations', 'Copy variation to next', () => {
-			if (ui.variation < VARIATIONS) void slotsStore.copyVariation(ui.variation, (ui.variation + 1) % VARIATIONS);
-		}),
-		button('mutatorRandomize', 'Variations', 'Mutator: randomize', () => mutator.randomize()),
-		button('mutatorMutate', 'Variations', 'Mutator: mutate', () => mutator.mutate()),
+	);
+
+	// Patch Mutator (focused slot), the same actions as its pane. Knobs 0..127 like the pane's knobs.
+	const mutatorKnob = (id: string, label: string, get: () => number, set: (v: number) => void): ContinuousTarget => ({
+		id: `mutator:${id}`,
+		group: 'Mutator',
+		label,
+		kind: 'continuous',
+		get: () => ({ value: Math.round(get() * 127), max: 127 }),
+		set: (v) => set(v / 127),
+		identity: () => `${ui.slotInFocus}`,
+	});
+	const MUTATOR_BOXES = ['Mother', 'Child 1', 'Child 2', 'Child 3', 'Child 4', 'Child 5', 'Child 6', 'Father'];
+	const boxRef = (n: number) => (n === 0 ? { kind: 'mother', index: 0 } : n === 7 ? { kind: 'father', index: 0 } : { kind: 'child', index: n - 1 });
+	targets.push(
+		button('mutatorMutate', 'Mutator', 'Mutate', () => mutator.mutate()),
+		button('mutatorRandomize', 'Mutator', 'Randomize', () => mutator.randomize()),
+		button('mutatorInterpolate', 'Mutator', 'Interpolate', () => mutator.breed('interpolate')),
+		button('mutatorCross', 'Mutator', 'Cross', () => mutator.breed('cross')),
+		mutatorKnob(
+			'prob',
+			'Probability',
+			() => mutator.current.prob,
+			(v) => mutator.setProb(v),
+		),
+		mutatorKnob(
+			'range',
+			'Range',
+			() => mutator.current.range / 0.5,
+			(v) => mutator.setRange(v * 0.5),
+		),
+		mutatorKnob(
+			'cross',
+			'Cross amount',
+			() => mutator.current.cross,
+			(v) => mutator.setCross(v),
+		),
+		button(
+			'mutatorLink',
+			'Mutator',
+			'Link on/off',
+			() => mutator.toggleLink(),
+			() => mutator.current.link,
+		),
+		button(
+			'mutatorSelectedOnly',
+			'Mutator',
+			'Selected modules only on/off',
+			() => mutator.toggleSelectedOnly(),
+			() => mutator.current.selectedOnly,
+		),
+		...MUTATOR_BOXES.map((name, n) =>
+			button(
+				`mutatorBox:${n}`,
+				'Mutator',
+				`Audition ${name}`,
+				() => mutator.focusNumber(n + 1),
+				() => mutator.focus?.kind === boxRef(n).kind && mutator.focus.index === boxRef(n).index,
+			),
+		),
+		button('mutatorToMother', 'Mutator', 'Focused sound to Mother', () => mutator.assignParent('mother')),
+		button('mutatorToFather', 'Mutator', 'Focused sound to Father', () => mutator.assignParent('father')),
+		button('mutatorStore', 'Mutator', 'Store focused sound', () => mutator.storeFocused()),
 	);
 
 	// Patch level and settings (focused slot).
@@ -303,7 +351,7 @@ export function buildTargets(ctx: TargetContext): MidiTarget[] {
 	// Master clock and global settings.
 	targets.push({
 		id: 'bpm',
-		group: 'Clock & global',
+		group: 'Clock',
 		label: 'Tempo (BPM)',
 		kind: 'continuous',
 		get: () => (device.device ? { value: clamp(device.bpm, BPM_MIN, BPM_MAX) - BPM_MIN, max: BPM_MAX - BPM_MIN } : null),
@@ -314,24 +362,61 @@ export function buildTargets(ctx: TargetContext): MidiTarget[] {
 	targets.push(
 		button(
 			'clockRun',
-			'Clock & global',
+			'Clock',
 			'Clock run/stop',
 			() => device.setClockRunning(!device.clockRunning),
 			() => device.clockRunning,
 		),
-		button('clockStart', 'Clock & global', 'Clock start', () => device.setClockRunning(true)),
-		button('clockStop', 'Clock & global', 'Clock stop', () => device.setClockRunning(false)),
-		button('octaveUp', 'Clock & global', 'Global octave up', () => device.setGlobalOctaveShift(Math.min(octave() + 1, OCT_MAX))),
-		button('octaveDown', 'Clock & global', 'Global octave down', () => device.setGlobalOctaveShift(Math.max(octave() - 1, OCT_MIN))),
+		button('octaveUp', 'Global', 'Global octave up', () => device.setGlobalOctaveShift(Math.min(octave() + 1, OCT_MAX))),
+		button('octaveDown', 'Global', 'Global octave down', () => device.setGlobalOctaveShift(Math.max(octave() - 1, OCT_MIN))),
 		button(
 			'octaveActive',
-			'Clock & global',
+			'Global',
 			'Global octave shift on/off',
 			() => device.setGlobalOctaveShiftActive(!device.device?.globalOctaveShiftActive),
 			() => !!device.device?.globalOctaveShiftActive,
 		),
-		button('undo', 'Edit', 'Undo', () => ctx.undo()),
-		button('redo', 'Edit', 'Redo', () => ctx.redo()),
+	);
+
+	// Editor.
+	targets.push(
+		button('undo', 'Editor', 'Undo', () => ctx.undo()),
+		button('redo', 'Editor', 'Redo', () => ctx.redo()),
+		{
+			id: 'zoom',
+			group: 'Editor',
+			label: 'Zoom',
+			kind: 'continuous',
+			get: () => ({ value: Math.round((settings.canvasZoom - ZOOM_MIN) / ZOOM_STEP), max: Math.round((ZOOM_MAX - ZOOM_MIN) / ZOOM_STEP) }),
+			set: (v) => settings.setCanvasZoom(ZOOM_MIN + v * ZOOM_STEP),
+			identity: () => 'zoom',
+		},
+		button('zoomIn', 'Editor', 'Zoom in', () => settings.zoomIn()),
+		button('zoomOut', 'Editor', 'Zoom out', () => settings.zoomOut()),
+		button('zoomReset', 'Editor', 'Zoom reset', () => settings.resetCanvasZoom()),
+		button(
+			'cablesShowHide',
+			'Editor',
+			'Show/hide cables',
+			() => cables.toggleShowHideAll(),
+			() => cables.allCablesVisible.value,
+		),
+		button('cablesShake', 'Editor', 'Shake cables', () => ui.shakeCables()),
+		...(
+			[
+				[1, 'Voice'],
+				[2, 'Split'],
+				[0, 'FX'],
+			] as const
+		).map(([mode, name]) =>
+			button(
+				`area:${name.toLowerCase()}`,
+				'Editor',
+				`Area: ${name}`,
+				() => ui.setAreaMode(mode),
+				() => ui.area === mode,
+			),
+		),
 	);
 
 	return targets;

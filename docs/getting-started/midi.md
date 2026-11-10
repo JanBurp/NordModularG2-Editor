@@ -9,7 +9,7 @@ nav_order: 2
 The editor can talk MIDI itself, over your computer's MIDI ports. Set this up under **Settings → MIDI Ports & Controllers**. There are two separate features:
 
 - **G2 CC mirror**: the parameters that have a MIDI CC assigned in the patches (the **MIDI** pane) are sent and received by the editor, translated to and from the USB connection. A computer, DAW or Raspberry Pi sees the G2 as a MIDI device, with no MIDI cables needed.
-- **Controllers**: a MIDI controller drives the *editor*: the focused parameter, the morph knobs, the Parameter Pages knobs and buttons, variations, slots, the clock and more.
+- **Controllers**: a MIDI controller drives the *editor*: the focused parameter, the morph knobs, the Parameter Pages knobs and buttons, variations, slots, the clock, the Patch Mutator, zoom and cables, and more.
 
 Ports are remembered by name, so a controller that is unplugged and plugged back in is picked up again automatically.
 
@@ -34,9 +34,9 @@ Click **Add controller**, pick its **MIDI In** and **MIDI Out** ports, then clic
 |---|---|
 | Absolute | Ordinary knobs and faders: the value jumps to the knob's position. |
 | Pickup | Ordinary knobs: the value only follows once the knob passes the current value (no jumps). |
-| Relative (2s compl. / offset 64 / sign bit) | Endless encoders. Learn picks one automatically when it recognises an encoder; check your controller's manual if the direction is wrong. |
+| Rel. 2s compl. / Rel. offset 64 / Rel. sign bit | Endless encoders. Learn picks one automatically when the first two turns repeat an encoder step; check your controller's manual if the direction is wrong. |
 
-The editor sends values back on the MIDI Out port, so motorised faders, LED rings and button LEDs follow the editor. **Focused parameter** is the parameter the arrow keys change; when the focus moves, the controller receives the new parameter's value. With **Play notes**, notes on the chosen channel play the G2 over USB.
+The editor sends values back on the MIDI Out port, so motorised faders, LED rings and button LEDs follow the editor. **Focused parameter** is the parameter the arrow keys change, on the canvas or a toolbar knob (Morph Groups, Parameter Pages, Patch Level); when the focus moves, the controller receives the new parameter's value. With **Play notes**, notes on the chosen channel play the G2 over USB.
 
 With several G2s open, controllers drive the device window that was focused last; that stays so while another application, such as a DAW, is in front.
 

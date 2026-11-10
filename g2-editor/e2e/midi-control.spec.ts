@@ -43,9 +43,9 @@ test.describe('MIDI control of the editor', () => {
 
 		const row = page.locator('[data-testid="midi-mapping"][data-target="variation:1"]');
 		await row.getByRole('button', { name: 'Learn' }).click();
-		await expect(row.getByRole('button', { name: 'Move a control…' })).toBeVisible();
+		await expect(row.getByRole('button', { name: 'Learn' })).toHaveClass(/animate-pulse/);
 		await midiIn(page, [0x90, 61, 100]); // note on, channel 1
-		await expect(row.getByRole('button', { name: 'Learn' })).toBeVisible();
+		await expect(row.getByRole('button', { name: 'Learn' })).not.toHaveClass(/animate-pulse/);
 		await expect(row.locator('select').first()).toHaveValue('note');
 
 		await midiIn(page, [0x90, 61, 100]);
