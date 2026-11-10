@@ -155,9 +155,13 @@ function unregisterSession(session: DeviceSession): void {
 
 // menu=false: nothing the Window menu shows (names, order, active view) changed.
 function broadcastDevicesChanged(menu = true): void {
-	const list: ConnectedDeviceInfo[] = sortedViews().map((dv) => ({
+	const views = sortedViews();
+	// The view MIDI controllers drive: the last focused one, which stays so while another app (a DAW) has focus.
+	const activeId = activeWebContentsId ?? views[0]?.view.webContents.id;
+	const list: ConnectedDeviceInfo[] = views.map((dv) => ({
 		viewId: dv.view.webContents.id,
 		detached: dv.host !== hosts[0],
+		active: dv.view.webContents.id === activeId,
 		...dv.summary,
 	}));
 	for (const dv of deviceViews.values()) safeSend(dv.view.webContents, 'devices:changed', list);
@@ -1516,7 +1520,10 @@ function buildMenu(recentFiles: RecentFileEntry[], menuState: MenuState): Electr
 		},
 		{
 			label: 'Setup',
-			submenu: [{ label: 'Editor Options', click: () => sendToFocused('menu:action', 'toggle-settings'), accelerator: 'CommandOrControl+,' }],
+			submenu: [
+				{ label: 'Editor Options', click: () => sendToFocused('menu:action', 'toggle-settings'), accelerator: 'CommandOrControl+,' },
+				{ label: 'MIDI Ports & Controllers', click: () => sendToFocused('menu:action', 'open-midi-settings') },
+			],
 		},
 		{
 			label: 'Tools',
@@ -1631,7 +1638,9 @@ ipcMain.on('menu-state:update', (event, state: MenuState) => {
 });
 
 app.on('browser-window-focus', (_event, window) => {
+	const prev = activeWebContentsId;
 	activeWebContentsId = hostOf(window)?.active?.view.webContents.id ?? null;
+	if (activeWebContentsId !== prev) broadcastDevicesChanged(false);
 	if (isMac) refreshMenu();
 });
 

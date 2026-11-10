@@ -232,6 +232,9 @@ export function useElectronMenuActions(options: MenuActionOptions): { runMenuAct
 			case 'open-synth-settings':
 				useSettingsStore().openSettingsSection('Synth Settings');
 				break;
+			case 'open-midi-settings':
+				useSettingsStore().openSettingsSection('MIDI Settings');
+				break;
 			case 'download-to-slot':
 				useDownloadToSlotDialog().open();
 				break;

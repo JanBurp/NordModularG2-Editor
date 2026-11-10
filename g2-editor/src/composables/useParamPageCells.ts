@@ -255,6 +255,49 @@ export function useParamPageCells() {
 	// sub-mode 0x02 — confirmed against real hardware 2026-08-28), NOT the page-select opcodes.
 	// Push that first so the front panel actually switches source, then read back the page the
 	// G2 shows in that source (it keeps a separate Patch and Global page) instead of pushing ours.
+	// The G2's own A-E / 1-3 buttons are the same selection: push it to the hardware so the front
+	// panel follows the toolbar. Optimistic — the ui-store value is set first, exactly like
+	// handleVariationClick in useSlotManagement.ts. selectParamPage is a no-op when offline, and the
+	// device's echo (param_page_change, handled in useSlotEvents.ts) writes the identical value back,
+	// so there's nothing to suppress. Both selectors send the whole page byte, hence one shared push.
+	function pushParamPage() {
+		if (uiStore.globalPagesActive) {
+			slotsStore.selectGlobalParamPage(uiStore.selectedGlobalParamBank, uiStore.displayedGlobalParamPage);
+		} else {
+			slotsStore.selectParamPage(uiStore.selectedParamBank, uiStore.displayedParamPage);
+		}
+	}
+
+	function selectBank(bank: number) {
+		if (uiStore.globalPagesActive) uiStore.setSelectedGlobalParamBank(bank);
+		else uiStore.setSelectedParamBank(bank);
+		pushParamPage();
+	}
+
+	function selectPage(page: number) {
+		if (uiStore.globalPagesActive) uiStore.setDisplayedGlobalParamPage(page);
+		else uiStore.setDisplayedParamPage(page);
+		pushParamPage();
+	}
+
+	// A press (down) or release of the button below a knob, mirroring useSwitch.ts: a momentary trigger
+	// param (parammap.ts's `trigger: true`) is 1 while held and 0 on release — a single "cycled" value
+	// doesn't match how the device treats it; other params cycle through [low, high] on press.
+	// buttonParamIndex may differ from the knob's own param (see buttonParamIndexFor).
+	function pressCellButton(cell: Cell, down: boolean) {
+		const a = cell.assignment;
+		if (!a || !cell.hasButton || a.location === 2) return;
+		let value: number;
+		if (cell.buttonIsTrigger) value = down ? 1 : 0;
+		else if (!down) return;
+		else {
+			const { buttonLow: low, buttonHigh: high } = cell;
+			value = low + ((clamp(cell.buttonValue, low, high) - low + 1) % (high - low + 1));
+		}
+		const areaKey = a.location === 1 ? 'voice' : 'fx';
+		slotsStore.setParam(a.moduleIndex, cell.buttonParamIndex, value, uiStore.variation, areaKey, false, assignmentSlot(a));
+	}
+
 	async function toggleGlobalPages() {
 		const next = !uiStore.globalPagesActive;
 		uiStore.setGlobalPagesActive(next);
@@ -366,6 +409,9 @@ export function useParamPageCells() {
 		currentAssignments,
 		buildPageCells,
 		toggleGlobalPages,
+		selectBank,
+		selectPage,
+		pressCellButton,
 		onCellContextMenu,
 		onKnobDragStart,
 		onKnobDrop,

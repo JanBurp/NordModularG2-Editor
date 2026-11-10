@@ -140,6 +140,9 @@
 				</SettingsRow>
 			</div>
 		</Collapsible>
+		<Collapsible title="MIDI Ports &amp; Controllers" :model-value="isOpen('MIDI Settings')" @update:model-value="onToggle('MIDI Settings', $event)">
+			<MidiSettings />
+		</Collapsible>
 		<Collapsible
 			v-if="device.connected"
 			title="Synth Settings"
@@ -400,6 +403,7 @@
 	import CheckBox from '@/components/common/CheckBox.vue';
 	import Select from '@/components/common/Select.vue';
 	import FlashMemoryMeter from '@/components/common/FlashMemoryMeter.vue';
+	import MidiSettings from './MidiSettings.vue';
 	import BtnGroup from '@/components/toolbar/BtnGroup.vue';
 	import Button from '@/components/toolbar/Button.vue';
 	import { useBrowserStore } from '@/store/browser';

@@ -1,7 +1,7 @@
 import { DeviceStatus, useDeviceStore } from '@/store/device';
 
 import type { LogFn } from './useG2';
-import { PATCH_PARAM_KEYS } from '@/types/patch';
+import { patchParamKey } from '@/types/patch';
 import type { SlotLabel } from '@/types';
 import { ref } from 'vue';
 import { resolveParamEcho, useSlotsStore } from '@/store/slots';
@@ -169,10 +169,7 @@ export function useSlotEvents(log: LogFn) {
 				return true;
 			}
 			// Hardware sends section-local param indices; ev.module holds the section ID (2–7).
-			// Section offsets map to global PATCH_PARAM_KEYS indices.
-			const SECTION_OFFSETS: Record<number, number> = { 2: 0, 3: 2, 4: 4, 5: 6, 6: 9, 7: 13 };
-			const globalIdx = (SECTION_OFFSETS[ev.module as number] ?? 0) + (ev.param as number);
-			const key = PATCH_PARAM_KEYS[globalIdx];
+			const key = patchParamKey(ev.module as number, ev.param as number);
 			const vState = slotsStore.slots[slotLabel]?.variations?.[ev.variation as number];
 			if (vState && key) {
 				(vState.patch as unknown as Record<string, number>)[key] = ev.value;

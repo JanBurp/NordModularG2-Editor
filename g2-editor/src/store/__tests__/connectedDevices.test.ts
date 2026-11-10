@@ -7,6 +7,7 @@ function makeDevice(viewId: number, overrides: Partial<ConnectedDeviceInfo> = {}
 	return {
 		viewId,
 		detached: false,
+		active: false,
 		name: null,
 		status: DeviceStatus.Connected,
 		perfMode: false,

@@ -10,7 +10,7 @@ import type {
 	PatchParamVariation,
 	VariationState,
 } from '@/types';
-import { PATCH_PARAM_KEYS, MORPH_NAMES, MUTATOR_VARIATION, type RenameChange } from '@/types/patch';
+import { patchParamSection, MORPH_NAMES, MUTATOR_VARIATION, type RenameChange } from '@/types/patch';
 import { findConnectedInputCables, findGroupOutputColor, computeUprateSet, autoRecolorCables, inferUserColours } from '../parser/cableGraph';
 import { getDefaultParamValues, getModule, isValidInArea } from '../renderer/nmg2mods';
 import { getParam } from '../renderer/parammap';
@@ -291,16 +291,6 @@ function sendCoalesced(key: string, cmd: string[]): void {
 			}
 		});
 }
-
-const SECTION_STARTS = [
-	{ section: 2, start: 0 },
-	{ section: 3, start: 2 },
-	{ section: 4, start: 4 },
-	{ section: 5, start: 6 },
-	{ section: 6, start: 9 },
-	{ section: 7, start: 13 },
-	{ section: 8, start: 15 },
-];
 
 export function deepCloneVariationState(v: VariationState): VariationState {
 	return {
@@ -3112,8 +3102,7 @@ export const useSlotsStore = defineStore('slots', {
 			);
 		},
 
-		async setPatchParam(variation: number, key: keyof PatchParamVariation, value: number): Promise<void> {
-			const slot = useUiStore().slotInFocus;
+		async setPatchParam(variation: number, key: keyof PatchParamVariation, value: number, slot: SlotLabel = useUiStore().slotInFocus): Promise<void> {
 			const entry = this.slots[slot];
 
 			const prevValue = (entry?.variations?.[variation]?.patch?.[key] as number | undefined) ?? value;
@@ -3126,10 +3115,10 @@ export const useSlotsStore = defineStore('slots', {
 					slot,
 					{
 						undo: async () => {
-							await this.setPatchParam(variation, key, box.initial);
+							await this.setPatchParam(variation, key, box.initial, slot);
 						},
 						redo: async () => {
-							await this.setPatchParam(variation, key, box.latest);
+							await this.setPatchParam(variation, key, box.latest, slot);
 						},
 					},
 					cKey,
@@ -3141,18 +3130,9 @@ export const useSlotsStore = defineStore('slots', {
 				(entry.variations[variation].patch as Record<keyof PatchParamVariation, number | number[] | MorphAssignment[]>)[key] = value;
 				this._markSlotDirty(slot);
 			}
-			const paramIdx = PATCH_PARAM_KEYS.indexOf(key);
-			if (paramIdx < 0) return;
-			// Convert global index to section + local index (inverse of SECTION_OFFSETS in useSlotEvents.ts)
-			let section = 2,
-				local = paramIdx;
-			for (let i = 0; i < SECTION_STARTS.length - 1; i++) {
-				if (paramIdx >= SECTION_STARTS[i].start && paramIdx < SECTION_STARTS[i + 1].start) {
-					section = SECTION_STARTS[i].section;
-					local = paramIdx - SECTION_STARTS[i].start;
-					break;
-				}
-			}
+			const at = patchParamSection(key);
+			if (!at) return;
+			const { section, local } = at;
 			sendCoalesced(`${slot}:patch:${section}:${local}:${variation}`, [
 				'set-param',
 				slot,

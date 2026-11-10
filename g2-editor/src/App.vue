@@ -591,6 +591,9 @@
 	import { useDownloadToSlotDialog } from './composables/useDownloadToSlotDialog';
 	import { useStoreInSynthDialog } from './composables/useStoreInSynthDialog';
 	import { useSlotManagement } from './composables/useSlotManagement';
+	import { useCcMirror } from './midi/ccMirror';
+	import { useMidiControl } from './midi/controlEngine';
+	import { useUndoTarget } from './composables/useUndoTarget';
 	import { useElectronMenuActions } from './composables/useElectronMenuActions';
 	import { useRemoteModuleDrop } from './composables/useRemoteModuleDrop';
 	import { useModuleKeyboard } from './composables/useModuleKeyboard';
@@ -758,6 +761,7 @@
 		hardwareSlotChange,
 		hardwareVariationChange,
 	);
+	useCcMirror();
 
 	// Mirrors handleSlotClick's own "can't focus an inactive slot while several are
 	// active" guard (useSlotManagement.ts) so cycling only ever lands on a selectable slot.
@@ -913,7 +917,17 @@
 			showAboutDialog.value = true;
 		},
 	});
-	useModuleKeyboard();
+	const moduleKeyboard = useModuleKeyboard();
+	const undoTarget = useUndoTarget();
+	useMidiControl({
+		selectSlot: (i) => void handleSlotClick(i),
+		cycleSlot,
+		selectVariation: (i) => void handleVariationClick(i),
+		navigateModule: moduleKeyboard.navigateModule,
+		navigateParam: moduleKeyboard.navigateParam,
+		undo: () => void undoTarget.undo(),
+		redo: () => void undoTarget.redo(),
+	});
 	useWindowTitle();
 
 	async function handlePerfModeToggle(shift: boolean): Promise<void> {
@@ -929,6 +943,7 @@
 		(): ConnectedDeviceInfo => ({
 			viewId: connectedDevices.selfId ?? -1,
 			detached: connectedDevices.list.find((d) => d.viewId === connectedDevices.selfId)?.detached ?? false,
+			active: connectedDevices.selfActive,
 			...deviceSummary(),
 		}),
 	);

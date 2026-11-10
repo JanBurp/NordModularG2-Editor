@@ -12,6 +12,11 @@ export const useConnectedDevicesStore = defineStore('connectedDevices', {
 		selfId: null as number | null,
 	}),
 
+	getters: {
+		// True until the main process has said otherwise, so a lone view never misses MIDI input.
+		selfActive: (state): boolean => state.list.find((d) => d.viewId === state.selfId)?.active ?? true,
+	},
+
 	actions: {
 		setSelfId(id: number | null) {
 			this.selfId = id;
