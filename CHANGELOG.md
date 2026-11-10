@@ -11,9 +11,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### New
 - Statusbar can be hidden (option in View menu)
 - Wide SidePanel has adjustable width
+- Copy param(s) to all/other Variations (in ContextMenu's and Edit menu)
 - MIDI CC's over USB: Editor sends/receives the patches' MIDI CCs over the computer's MIDI ports.
-- MIDI controlling the editor: Midi can drive several controllers of the editor and patch in focus (focused parameter, morph knobs, Parameter Pages, variations, slots, clock, …)
-    With Learn, pickup/relative modes and value feedback.
+- MIDI controlling the editor: focused parameter, morph knobs, Parameter Pages, variations, slots, clock, and more. With Learn, pickup/relative modes and value feedback.
 
 ### Fixed
 - fix: order of categories in ModulePicker, swapped rows/columns ordering
