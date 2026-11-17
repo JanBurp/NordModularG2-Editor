@@ -19,10 +19,10 @@ const STATUS_MAP: Record<DeviceStatus, { textClass: string; dotClass: string; la
 	[DeviceStatus.Connecting]: { textClass: 'text-orange-300', dotClass: 'bg-orange-400 animate-pulse', label: 'connecting' },
 	[DeviceStatus.Loading]: { textClass: 'text-blue-300', dotClass: 'bg-blue-400 animate-pulse', label: 'loading' },
 	[DeviceStatus.Disconnected]: { textClass: 'text-content-secondary', dotClass: 'bg-content-muted', label: 'disconnected' },
-	[DeviceStatus.Lost]: { textClass: 'text-red-400', dotClass: 'bg-red-500', label: 'lost' },
-	[DeviceStatus.Unsupported]: { textClass: 'text-red-400', dotClass: 'bg-red-500', label: 'not available' },
-	[DeviceStatus.Offline]: { textClass: 'text-red-400', dotClass: 'bg-red-500', label: 'offline' },
-	[DeviceStatus.DriverError]: { textClass: 'text-red-400', dotClass: 'bg-red-500', label: 'driver error' },
+	[DeviceStatus.Lost]: { textClass: 'text-danger', dotClass: 'bg-red-500', label: 'lost' },
+	[DeviceStatus.Unsupported]: { textClass: 'text-danger', dotClass: 'bg-red-500', label: 'not available' },
+	[DeviceStatus.Offline]: { textClass: 'text-danger', dotClass: 'bg-red-500', label: 'offline' },
+	[DeviceStatus.DriverError]: { textClass: 'text-danger', dotClass: 'bg-red-500', label: 'driver error' },
 };
 
 export function statusDotClass(status: DeviceStatus): string {

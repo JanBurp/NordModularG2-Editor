@@ -113,7 +113,7 @@
 	]);
 
 	function valueClass(value: number, critical: boolean): string {
-		if (value > 100) return 'text-red-500';
+		if (value > 100) return 'text-danger';
 		return critical ? 'text-content-secondary' : 'text-content-muted';
 	}
 </script>

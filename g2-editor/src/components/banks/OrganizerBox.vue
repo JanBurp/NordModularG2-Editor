@@ -3,7 +3,7 @@
 		class="relative flex flex-col justify-center w-28 h-10 shrink-0 px-1.5 rounded-xs border text-xs select-none"
 		:class="[
 			danger
-				? 'border-dashed border-red-500/60 text-red-500 items-center'
+				? 'border-dashed border-red-500/60 text-danger items-center'
 				: empty
 					? 'border-dashed border-line-subtle'
 					: focused

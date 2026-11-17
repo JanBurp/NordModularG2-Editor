@@ -17,7 +17,7 @@
 	const colorClass = computed(() => {
 		switch (props.variant) {
 			case 'error':
-				return 'text-red-500';
+				return 'text-danger';
 			case 'loading':
 			case 'empty':
 			default:

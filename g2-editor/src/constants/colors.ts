@@ -61,6 +61,14 @@ export const VU_ZONES = [
 	{ from: 11, to: 12, dim: '#550000', lit: '#cc0000' },
 ];
 
+/** Meter Graph (canvas/MeterGraph.vue): plot background, dB/time grid, axis labels, trace colours (distinct from the VU zones). */
+export const METER_GRAPH = {
+	bg: VU_BG,
+	grid: 'rgba(255,255,255,0.08)',
+	axisText: '#888',
+	traces: ['#4fc3f7', '#ff9800', '#e040fb', '#ffffff', '#ff5252', '#69f0ae', '#ffd740', '#7c4dff'] as string[],
+} as const;
+
 /** Module graphs (envelopes, waveforms, filters, DX router) and graph-style displays. */
 export const GRAPH_COLORS = {
 	bgEnv: GRAPH_TEAL, // background rect for graphenv (envelopes, filters, dx)
