@@ -3,7 +3,6 @@ import {
 	buildCloneEntries,
 	computeAssignRows,
 	copyModuleParams,
-	copyMorphGroup,
 	copyPatchParams,
 	mergeMorphs,
 	buildPasteParamsPairs,
@@ -298,11 +297,14 @@ describe('Copy to Variations builders', () => {
 		};
 	}
 
-	it('mergeMorphs replaces matching records and only adds new ones within the 25 limit', () => {
+	it('mergeMorphs replaces matching records and counts the 25 limit in distinct params', () => {
 		const others = Array.from({ length: 23 }, (_, i) => m(0, 30 + i, 0, 1));
 		const prev = [...others, m(0, 2, 0, 10)];
+		// param 2:0 was morphed before, 2:1 is the 25th param, its second group shares that param
 		const next = mergeMorphs(prev, (a) => a.moduleIndex === 2, [m(0, 2, 0, 50), m(1, 2, 1, 60), m(2, 2, 1, 70)]);
-		expect(next).toEqual([...others, m(0, 2, 0, 50), m(1, 2, 1, 60)]);
+		expect(next).toEqual([...others, m(0, 2, 0, 50), m(1, 2, 1, 60), m(2, 2, 1, 70)]);
+		// a 26th param doesn't fit
+		expect(mergeMorphs(next, () => false, [m(0, 9, 0, 5)])).toEqual(next);
 	});
 
 	it('copyModuleParams copies whole modules, values only, in the given area', () => {
@@ -331,17 +333,6 @@ describe('Copy to Variations builders', () => {
 		copyPatchParams(['patchVol'])(state([], [], { patchVol: 100, glide: 1 }), to);
 		expect(to.patch.patchVol).toBe(100);
 		expect(to.patch.glide).toBe(2);
-	});
-
-	it('copyMorphGroup copies the dial, the source and the group ranges', () => {
-		const from = state([], [m(2, 5, 0, 40), m(1, 5, 0, 30)]);
-		from.patch.morphDials[2] = 99;
-		from.patch.morphModes[2] = 1;
-		const to = state([], [m(2, 6, 0, 10), m(1, 6, 0, 20)]);
-		copyMorphGroup(2)(from, to);
-		expect(to.patch.morphDials[2]).toBe(99);
-		expect(to.patch.morphModes[2]).toBe(1);
-		expect(to.patch.morphAssignments).toEqual([m(1, 6, 0, 20), m(2, 5, 0, 40)]);
 	});
 });
 

@@ -2,7 +2,7 @@
 	<Teleport to="body">
 		<div v-if="device.status === DeviceStatus.DriverError && !dismissed" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
 			<div class="bg-surface-1 border border-line-default rounded shadow-xl max-w-md w-full mx-4 p-5 flex flex-col gap-4">
-				<div class="text-sm font-semibold text-red-400">USB Driver Problem</div>
+				<div class="text-sm font-semibold text-danger">USB Driver Problem</div>
 				<p v-if="isWindows" class="text-sm text-content-secondary leading-relaxed">
 					The G2 was found on USB but uses a driver the editor can't use, usually Clavia's.<br /><br />
 					Click <strong class="text-content-primary">Install G2 driver</strong> to switch it to the WinUSB driver (asks for administrator permission

@@ -68,17 +68,39 @@ export function morphKey(a: MorphAssignment): string {
 	return `${a.groupIndex}:${a.location}:${a.moduleIndex}:${a.paramIndex}`;
 }
 
-// Morphed-param records per variation the official editor allows when adding modules (GetNewModulesMolecules: 0x19).
+// Identity of the morphed param, whatever its group.
+export function morphParamKey(a: { location: number; moduleIndex: number; paramIndex: number }): string {
+	return `${a.location}:${a.moduleIndex}:${a.paramIndex}`;
+}
+
+// Params with at least one assignment: one shared by several groups counts once (what the G2's 25 limit counts).
+export function morphedParamKeys(list: MorphAssignment[]): Set<string> {
+	return new Set(list.map(morphParamKey));
+}
+
+// Distinct morphed params per variation the official editor allows when adding modules (GetNewModulesMolecules: 0x19).
 export const MAX_MORPHED_PARAMS = 25;
 
+// The `added` morphs that fit under the G2's limit on top of `kept`, counted in distinct params (official
+// GetNumberOfMorphedParams): a param already morphed in `kept` or listed in `allowed` always fits, a new one
+// only while fewer than MAX_MORPHED_PARAMS params are morphed. The `allowed` ones are counted first, so a new
+// param can't take their place and push the total past the limit, whatever the order of `added`.
+export function fitMorphLimit(kept: MorphAssignment[], added: MorphAssignment[], allowed?: Set<string>): MorphAssignment[] {
+	const params = morphedParamKeys(kept);
+	for (const a of added) if (allowed?.has(morphParamKey(a))) params.add(morphParamKey(a));
+	return added.filter((a) => {
+		const key = morphParamKey(a);
+		if (!params.has(key) && params.size >= MAX_MORPHED_PARAMS) return false;
+		params.add(key);
+		return true;
+	});
+}
+
 // Official GetCopyParamsMolecules: the assignments of `prev` matching `isReplaced` give way to `incoming`;
-// a param not morphed in that group before is only added while the variation stays within MAX_MORPHED_PARAMS.
+// a param not morphed before (in any group) is only added while the variation stays within MAX_MORPHED_PARAMS distinct params.
 export function mergeMorphs(prev: MorphAssignment[], isReplaced: (a: MorphAssignment) => boolean, incoming: MorphAssignment[]): MorphAssignment[] {
-	const prevKeys = new Set(prev.map(morphKey));
 	const next = prev.filter((a) => !isReplaced(a));
-	for (const a of incoming) {
-		if (prevKeys.has(morphKey(a)) || next.length < MAX_MORPHED_PARAMS) next.push({ ...a });
-	}
+	next.push(...fitMorphLimit(next, incoming, morphedParamKeys(prev)).map((a) => ({ ...a })));
 	return next;
 }
 
@@ -105,16 +127,6 @@ export function copyModuleParams(area: 'voice' | 'fx', moduleIds: number[], para
 export function copyPatchParams(keys: (keyof PatchParamVariation)[]): VariationCopy {
 	return (from, to) => {
 		for (const key of keys) (to.patch as unknown as Record<string, unknown>)[key] = from.patch[key];
-	};
-}
-
-// Morph Group `g`: its dial, its source and all its morph ranges.
-export function copyMorphGroup(g: number): VariationCopy {
-	const inGroup = (a: MorphAssignment) => a.groupIndex === g;
-	return (from, to) => {
-		to.patch.morphDials[g] = from.patch.morphDials[g];
-		to.patch.morphModes[g] = from.patch.morphModes[g];
-		to.patch.morphAssignments = mergeMorphs(to.patch.morphAssignments, inGroup, from.patch.morphAssignments.filter(inGroup));
 	};
 }
 

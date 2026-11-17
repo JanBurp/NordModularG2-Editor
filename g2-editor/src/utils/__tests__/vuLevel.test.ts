@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { vuSegments, VU_ZONES, vuMetersByLedNo, vuLevelDb, vuClipped, VU_DB_FLOOR } from '../vuLevel';
+import { VU_ZONES } from '@/constants/colors';
+import { vuSegments, vuMetersByLedNo, vuLevelDb, vuClipped, VU_DB_FLOOR } from '../vuLevel';
 import { getModule } from '../../renderer/nmg2mods';
 
 // Lit segments, bottom first, as a string: g/y/r = lit green/yellow/red, . = unlit

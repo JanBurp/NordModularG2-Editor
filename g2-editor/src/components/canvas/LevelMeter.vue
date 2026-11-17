@@ -1,6 +1,6 @@
 <template>
 	<g>
-		<rect :x="ve.x" :y="ve.y" :width="ve.w" :height="ve.h" fill="#111" />
+		<rect :x="ve.x" :y="ve.y" :width="ve.w" :height="ve.h" :fill="VU_BG" />
 		<rect v-for="(s, i) in segments" :key="i" :x="ve.x" :y="s.y" :width="ve.w" :height="s.h" :fill="s.color" />
 	</g>
 </template>
@@ -8,6 +8,7 @@
 	import { computed } from 'vue';
 	import type { VisualElement } from '../../types';
 	import { vuSegments } from '../../utils/vuLevel';
+	import { VU_BG } from '../../constants/colors';
 
 	const props = defineProps<{
 		ve: VisualElement;

@@ -14,7 +14,7 @@
 					>
 						✕
 					</button>
-					<div class="font-semibold text-red-500 mb-1">⚠ Warning</div>
+					<div class="font-semibold text-danger mb-1">⚠ Warning</div>
 					<div>{{ t.message }}</div>
 					<div class="flex justify-end gap-2 mt-2">
 						<button
