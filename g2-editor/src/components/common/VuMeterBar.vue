@@ -1,5 +1,10 @@
 <template>
-	<div class="relative h-[18px] rounded-xs border border-input-dimmed bg-[#111] cursor-grab" @mouseenter="hovered = true" @mouseleave="hovered = false">
+	<div
+		class="relative h-[18px] rounded-xs border border-input-dimmed cursor-grab"
+		:style="{ background: VU_BG }"
+		@mouseenter="hovered = true"
+		@mouseleave="hovered = false"
+	>
 		<div class="absolute inset-0.5 overflow-hidden">
 			<div
 				v-for="(seg, i) in segments"
@@ -18,6 +23,7 @@
 	import { computed, ref } from 'vue';
 	import { useKeyHoldOverlay } from '../../composables/useKeyHoldOverlay';
 	import { vuSegments } from '../../utils/vuLevel';
+	import { VU_BG } from '../../constants/colors';
 	import MeterNamePopup from './MeterNamePopup.vue';
 
 	const props = defineProps<{ value: number; label: string }>();

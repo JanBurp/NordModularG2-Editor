@@ -50,7 +50,8 @@
 	import BtnGroup from '../toolbar/BtnGroup.vue';
 	import { useMeterGraphStore, WINDOW_OPTIONS, BUFFER_CAPACITY, type SampleBuffer, type WindowSec } from '../../store/meterGraph';
 	import { useSettingsStore } from '../../store/settings';
-	import { VU_ZONES, VU_DB_FLOOR, vuLevelDb, vuClipped } from '../../utils/vuLevel';
+	import { VU_DB_FLOOR, vuLevelDb, vuClipped } from '../../utils/vuLevel';
+	import { VU_ZONES } from '../../constants/colors';
 
 	const store = useMeterGraphStore();
 	const settingsStore = useSettingsStore();

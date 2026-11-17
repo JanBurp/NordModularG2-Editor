@@ -286,7 +286,7 @@ export const useMutatorStore = defineStore('mutator', {
 				op === 'mutate'
 					? M.mutate(src, modules, prob, range, lockMask, soloMask, Math.random)
 					: M.randomize(src, modules, lockMask, soloMask, Math.random);
-			await useSlotsStore().applyVariationState(this._slot(), ui.variation, M.variationFromGenome(g));
+			await useSlotsStore().applyVariationStates(this._slot(), [{ v: ui.variation, state: M.variationFromGenome(g) }], 'mutateCurrent');
 		},
 
 		// Interpolate / Cross: `a`/`b` (if given) first become Mother and Father.

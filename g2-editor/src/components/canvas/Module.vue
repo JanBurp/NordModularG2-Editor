@@ -257,18 +257,19 @@
 			width="253"
 			:height="height - 3"
 			fill="none"
-			stroke="#e00"
+			:stroke="PANEL.mutationLock"
 			stroke-width="3"
 			pointer-events="none"
 		/>
 		<rect class="dim-overlay" width="256" :height="height" pointer-events="none" />
 	</g>
 	<g v-else :transform="`translate(${x}, ${y})`">
-		<rect width="256" height="32" fill="#666" stroke="#333" rx="2" />
-		<text x="128" y="20" fill="#fff" font-size="10" text-anchor="middle"> Unknown Module ({{ instance.type }}) </text>
+		<rect width="256" height="32" :fill="PANEL.valueBg" :stroke="PANEL.line" rx="2" />
+		<text x="128" y="20" :fill="PANEL.valueText" font-size="10" text-anchor="middle"> Unknown Module ({{ instance.type }}) </text>
 	</g>
 </template>
 <script setup lang="ts">
+	import { PANEL } from '@/constants/colors';
 	import { computed, onUnmounted } from 'vue';
 	import { useUiStore } from '../../store/ui';
 	import { useStatusHint } from '../../composables/useStatusHint';
@@ -302,7 +303,7 @@
 	import ModuleValueDisplay from './ModuleValueDisplay.vue';
 	import ModuleKnobSpin from './ModuleKnobSpin.vue';
 	import ModuleKnobSpinH from './ModuleKnobSpinH.vue';
-	import type { ModuleInstance, ModuleDefinition, JackDragInfo, ContextMenuItem, VisualElement } from '../../types';
+	import type { ModuleInstance, ModuleDefinition, JackDragInfo, ContextMenuItem, VisualElement, ModuleParam } from '../../types';
 	import { useContextMenu } from '../../composables/useContextMenu';
 	import { useParamEditDialog } from '../../composables/useParamEditDialog';
 	import { useLibrary } from '../../composables/useLibrary';
@@ -318,6 +319,7 @@
 	import { vuMetersByLedNo } from '../../utils/vuLevel';
 	import { buildMorphMenuItems } from '../../composables/useMorphAssign';
 	import { buildCopyParamsToVariationsItems } from '../../composables/useCopyToVariations';
+	import { clickMorphRange } from '../../utils/morphClickRange';
 	import {
 		buildParamPageMenuItems,
 		buildGlobalParamPageMenuItems,
@@ -649,6 +651,14 @@
 		onDragHandleMousedown(e);
 	}
 
+	// The range a Ctrl-click assigns (see clickMorphRange). `e` is the wrapper's mousedown: its CTM is the module's space.
+	function clickedMorphRange(param: ModuleParam | undefined, paramIndex: number, e: MouseEvent): number {
+		const ctm = (e.currentTarget as SVGGraphicsElement | null)?.getScreenCTM();
+		if (!param || !ctm) return 127;
+		const { x, y } = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+		return clickMorphRange(param, x, y, getParamValue(paramIndex), seqNotePianoRollView.value);
+	}
+
 	// Mousedown on a param also selects it (and its module) — mirrors the module title-bar
 	// click path (useModuleSelecting.handleModuleClick) — so the clicked param becomes the
 	// active one for keyboard shortcuts (arrow-key nav, L) right away.
@@ -677,12 +687,14 @@
 		const groupIndex = uiStore.selectedMorphGroup;
 		const location = morphLocation.value;
 		const variation = uiStore.variation;
+		// Knobs, sliders and SeqNote steps: the clicked position is where the morph ends; other controls get the full range.
+		const assignRange = clickedMorphRange(param, paramIndex, e);
 		startDrag(moduleIdx.value, paramIndex, props.areaLabel ?? 'fx', e, {
 			isAssigned: () => morphAssignmentsForParam(paramIndex).some((a) => a.groupIndex === groupIndex),
 			getRange: () => morphAssignmentsForParam(paramIndex).find((a) => a.groupIndex === groupIndex)?.range ?? 0,
-			// Freshly assigned params start at the full parameter range (matches the real editor);
-			// the user then Ctrl-drags to narrow it.
-			onAssign: () => slotsStore.assignParamToMorphGroup(slot, variation, groupIndex, location, moduleIdx.value, paramIndex, 127),
+			// A fresh assignment starts at the clicked range (full range for other controls);
+			// the user then Ctrl-drags to adjust it.
+			onAssign: () => slotsStore.assignParamToMorphGroup(slot, variation, groupIndex, location, moduleIdx.value, paramIndex, assignRange),
 			onDeassign: () => slotsStore.deassignParamFromMorphGroup(slot, variation, groupIndex, location, moduleIdx.value, paramIndex),
 			onRangeChange: isFixedRange
 				? undefined
