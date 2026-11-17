@@ -18,7 +18,7 @@
 							<span v-else-if="updateState === 'available'">
 								- update
 								<button
-									class="text-blue-400 hover:text-blue-300 underline cursor-pointer bg-transparent border-0 p-0 text-xs text-red-400"
+									class="text-blue-400 hover:text-blue-300 underline cursor-pointer bg-transparent border-0 p-0 text-xs text-danger"
 									@click="openLink(DOWNLOAD_URL)"
 								>
 									<strong>v{{ latestVersion }}</strong> available
@@ -82,7 +82,7 @@
 						</div>
 					</template>
 					<template v-else>
-						<p v-if="message" class="text-xs text-red-500 self-center text-center">{{ message }}</p>
+						<p v-if="message" class="text-xs text-danger self-center text-center">{{ message }}</p>
 						<Button variant="default" @click="close">Close</Button>
 					</template>
 				</div>

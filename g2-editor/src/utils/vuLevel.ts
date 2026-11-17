@@ -1,4 +1,5 @@
 import type { ModuleDefinition, VisualElement } from '@/types';
+import { VU_ZONES } from '@/constants/colors';
 
 // Level meter (VU) math shared by the canvas LevelMeter, the Parameter Page meters and the Meter Graph.
 
@@ -10,13 +11,6 @@ import type { ModuleDefinition, VisualElement } from '@/types';
 export const VU_SEGMENT_COUNT = 12;
 const SEGMENT_SIZE = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3];
 const TOTAL_SIZE = SEGMENT_SIZE.reduce((a, b) => a + b, 0);
-
-// Colour zones in segment units: unlit (dim) and lit colours.
-export const VU_ZONES = [
-	{ from: 0, to: 7, dim: '#005500', lit: '#00cc00' },
-	{ from: 7, to: 11, dim: '#555500', lit: '#cccc00' },
-	{ from: 11, to: 12, dim: '#550000', lit: '#cc0000' },
-];
 
 // The 12 segments with their current colour, bottom/left first. from/to = fraction 0..1 of the meter.
 export function vuSegments(raw: number): { from: number; to: number; color: string }[] {

@@ -4,7 +4,7 @@
 		     so a meter doesn't change the cell height. Without extraHeight it overhangs downwards, into
 		     the free space where a knob has its button (meters have none). -->
 		<svg :width="SIZE" :height="SIZE" class="block" :style="{ margin: `${marginTop}px ${-OVERHANG / 2}px ${marginBottom}px` }">
-			<circle :r="SIZE / 2" :cx="SIZE / 2" :cy="SIZE / 2" fill="#111" />
+			<circle :r="SIZE / 2" :cx="SIZE / 2" :cy="SIZE / 2" :fill="VU_BG" />
 			<path v-for="(seg, i) in segments" :key="i" :d="arc(seg.from, seg.to)" :stroke="seg.color" stroke-width="5" fill="none" />
 		</svg>
 		<MeterNamePopup :text="label" :visible="hovered || f7Held" />
@@ -19,6 +19,7 @@
 	import { useKeyHoldOverlay } from '../../composables/useKeyHoldOverlay';
 	import { describeArc } from '../../utils/knobArc';
 	import { vuSegments } from '../../utils/vuLevel';
+	import { VU_BG } from '../../constants/colors';
 	import MeterNamePopup from './MeterNamePopup.vue';
 
 	// extraHeight: px of layout space the cell freed up for the meter (centred in it, when it fits)

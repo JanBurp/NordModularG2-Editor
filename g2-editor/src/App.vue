@@ -411,7 +411,7 @@
 		@cancel="bankDownload.cancel"
 	>
 		<div class="space-y-4">
-			<div v-if="bankDownload.showWarning.value" class="p-3 bg-red-500/20 border border-red-400 rounded text-red-400 text-sm text-center">
+			<div v-if="bankDownload.showWarning.value" class="p-3 bg-red-500/20 border border-red-400 rounded text-danger text-sm text-center">
 				<div><strong>WARNING:</strong> This will OVERWRITE the entire bank.</div>
 			</div>
 			<div class="flex items-center gap-2" :class="{ 'opacity-50 pointer-events-none': bankDownload.locked.value }">

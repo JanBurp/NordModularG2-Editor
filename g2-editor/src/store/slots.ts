@@ -12,7 +12,7 @@ import type {
 } from '@/types';
 import { patchParamSection, MORPH_NAMES, MUTATOR_VARIATION, type RenameChange } from '@/types/patch';
 import { findConnectedInputCables, findGroupOutputColor, computeUprateSet, autoRecolorCables, inferUserColours } from '../parser/cableGraph';
-import { getDefaultParamValues, getModule, isValidInArea } from '../renderer/nmg2mods';
+import { getDefaultParamValues, getModule, isParamMorphable, isValidInArea } from '../renderer/nmg2mods';
 import { getParam } from '../renderer/parammap';
 import { defaultMutaLock } from '../renderer/mutator';
 import { DEFAULT_PIANO_ROLL_VIEW, SEQNOTE_MODULE_TYPE, visibleNoteWindow, type PianoRollView } from '../renderer/pianoRoll';
@@ -42,8 +42,11 @@ import {
 	areaConfig,
 	morphGroupName,
 	morphKey,
+	fitMorphLimit,
 	mergeMorphs,
 	MAX_MORPHED_PARAMS,
+	morphedParamKeys,
+	morphParamKey,
 	type VariationCopy,
 	freeModuleIds,
 	findModuleByIndex,
@@ -1450,11 +1453,11 @@ export const useSlotsStore = defineStore('slots', {
 				// (CPatchData::GetNewModulesMolecules) does after the module/cable/param dumps.
 				const newIdOf = new Map(entries.map((e) => [e.src.index, e.newId]));
 				const pastedMorphs = morphs.map((list, v) => {
-					const room = MAX_MORPHED_PARAMS - (slotEntry.variations?.[v]?.patch.morphAssignments.length ?? MAX_MORPHED_PARAMS);
-					return list
+					if (!slotEntry.variations?.[v]) return [];
+					const pasted = list
 						.filter((a) => newIdOf.has(a.moduleIndex))
-						.map((a) => ({ ...a, location: areaIdx, moduleIndex: newIdOf.get(a.moduleIndex)! }) as MorphAssignment)
-						.slice(0, Math.max(0, room));
+						.map((a) => ({ ...a, location: areaIdx, moduleIndex: newIdOf.get(a.moduleIndex)! }) as MorphAssignment);
+					return fitMorphLimit(this.getMorphAssignments(slot, v), pasted);
 				});
 				await this._restoreModuleMorph(slot, pastedMorphs);
 
@@ -2064,7 +2067,8 @@ export const useSlotsStore = defineStore('slots', {
 					});
 				}
 			}
-			// Morphs: the targets' assignments are replaced by the pasted ones (mergeMorphs).
+			// Morphs (official GetCopyParamsMolecules): the targets' assignments are replaced by the pasted ones;
+			// a param not morphed before (in any group) is only added while the variation stays within MAX_MORPHED_PARAMS distinct params.
 			const morphPairs = pairs.filter((p) => p.morphs);
 			let prevMorphs: MorphAssignment[] = [];
 			let nextMorphs: MorphAssignment[] = [];
@@ -2913,8 +2917,55 @@ export const useSlotsStore = defineStore('slots', {
 			sendCoalesced(`${slot}:patch:1:${param}:${variation}`, ['set-param', slot, 'patch', '1', String(param), String(value), String(variation)]);
 		},
 
+		// Copies morph groups (all when `groups` is null) of one variation to other variations, as one undo step:
+		// their assignments with ranges replace the target's ones in those groups, and the knob values and sources
+		// are copied too. A target keeps at most MAX_MORPHED_PARAMS morphed params; what doesn't fit is skipped.
+		// Each target goes to the G2 as one variation dump (_writeVariationState), not a burst of set-params.
+		async copyMorphToVariations(slot: SlotLabel, fromVar: number, groups: number[] | null, targets: number[]): Promise<void> {
+			const vars = this.slots[slot]?.variations;
+			const src = vars?.[fromVar]?.patch;
+			if (!vars || !src) return;
+			const copied = (g: number) => groups === null || groups.includes(g);
+			const skipped: number[] = [];
+			const list = targets
+				.filter((v) => v !== fromVar && vars[v])
+				.map((v) => {
+					const state = deepCloneVariationState(vars[v]);
+					const p = state.patch;
+					const kept = p.morphAssignments.filter((a) => !copied(a.groupIndex));
+					const wanted = src.morphAssignments.filter((a) => copied(a.groupIndex));
+					const fitting = fitMorphLimit(kept, wanted);
+					if (fitting.length < wanted.length) skipped.push(v);
+					p.morphAssignments = [...kept, ...fitting.map((a) => ({ ...a }))];
+					p.morphDials = p.morphDials.map((d, g) => (copied(g) ? src.morphDials[g] : d));
+					p.morphModes = p.morphModes.map((m, g) => (copied(g) ? src.morphModes[g] : m));
+					return { v, state };
+				});
+			if (list.length === 0) return;
+			if (skipped.length > 0)
+				showToast(`Morph limit: not every param was copied to variation ${skipped.map((v) => v + 1).join(', ')} (${MAX_MORPHED_PARAMS} max)`);
+			await this.applyVariationStates(slot, list, 'copyMorphToVariations');
+		},
+
 		getMorphAssignments(slot: SlotLabel, variation: number): MorphAssignment[] {
 			return this.slots[slot]?.variations?.[variation]?.patch.morphAssignments ?? [];
+		},
+
+		// False for a param the G2 does not morph (see isParamMorphable in nmg2mods).
+		paramMorphable(slot: SlotLabel, location: number, moduleIndex: number, paramIndex: number): boolean {
+			const mod = findModuleByIndex(this.slots[slot]?.patch?.areas[location]?.modules ?? [], moduleIndex);
+			return !mod || isParamMorphable(mod.type, paramIndex);
+		},
+
+		// The G2's morph limit (official CMorphMapData_11::GetNumberOfMorphedParams): distinct morphed params in a
+		// variation. `blocked`: the given param can't get a (new) group because 25 others are morphed already.
+		morphLimit(
+			slot: SlotLabel,
+			variation: number,
+			param?: { location: number; moduleIndex: number; paramIndex: number },
+		): { count: number; blocked: boolean } {
+			const morphed = morphedParamKeys(this.getMorphAssignments(slot, variation));
+			return { count: morphed.size, blocked: !!param && morphed.size >= MAX_MORPHED_PARAMS && !morphed.has(morphParamKey(param)) };
 		},
 
 		// Diffs two morphAssignments arrays (by groupIndex+location+moduleIndex+paramIndex) and pushes
@@ -3027,6 +3078,16 @@ export const useSlotsStore = defineStore('slots', {
 		): Promise<void> {
 			const isSame = (a: MorphAssignment) =>
 				a.groupIndex === groupIndex && a.location === location && a.moduleIndex === moduleIndex && a.paramIndex === paramIndex;
+			const mod = findModuleByIndex(this.slots[slot]?.patch?.areas[location]?.modules ?? [], moduleIndex);
+			if (mod && !isParamMorphable(mod.type, paramIndex)) {
+				showToast(`${getModule(mod.type)?.params?.[paramIndex]?.name || 'This parameter'} can't be morphed on the G2`);
+				return;
+			}
+			// The limit counts distinct params: another group on an already-morphed param is always allowed.
+			if (this.morphLimit(slot, variation, { location, moduleIndex, paramIndex }).blocked) {
+				showToast(`Morph limit: ${MAX_MORPHED_PARAMS} params are morphed in this variation`);
+				return;
+			}
 			this._mutateMorphAssignments(
 				slot,
 				variation,

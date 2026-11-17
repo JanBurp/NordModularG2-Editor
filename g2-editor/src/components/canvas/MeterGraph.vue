@@ -21,7 +21,7 @@
 				<span class="inline-block w-2.5 h-2.5 rounded-full" :style="{ background: t.color }" />
 				<span>{{ store.label(t) }}</span>
 				<span class="text-content-muted tabular-nums">pk {{ stats[t.id]?.peak == null ? '–' : `${formatDb(stats[t.id].peak!)} dB` }}</span>
-				<span v-if="stats[t.id]?.clip" class="text-red-500 font-bold">CLIP</span>
+				<span v-if="stats[t.id]?.clip" class="text-danger font-bold">CLIP</span>
 				<button class="text-content-muted hover:text-content-primary" title="Remove" @click.stop="store.remove(t)">×</button>
 			</span>
 			<div class="flex-1" />
@@ -50,7 +50,8 @@
 	import BtnGroup from '../toolbar/BtnGroup.vue';
 	import { useMeterGraphStore, WINDOW_OPTIONS, BUFFER_CAPACITY, type SampleBuffer, type WindowSec } from '../../store/meterGraph';
 	import { useSettingsStore } from '../../store/settings';
-	import { VU_ZONES, VU_DB_FLOOR, vuLevelDb, vuClipped } from '../../utils/vuLevel';
+	import { VU_DB_FLOOR, vuLevelDb, vuClipped } from '../../utils/vuLevel';
+	import { VU_ZONES, METER_GRAPH } from '../../constants/colors';
 
 	const store = useMeterGraphStore();
 	const settingsStore = useSettingsStore();
@@ -121,7 +122,7 @@
 		const y = (db: number) => h - 1 - ((db - VU_DB_FLOOR) / (DB_TOP - VU_DB_FLOOR)) * (h - 6); // top 5px: clip ticks
 
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-		ctx.fillStyle = '#111';
+		ctx.fillStyle = METER_GRAPH.bg;
 		ctx.fillRect(0, 0, w, h);
 		ctx.globalAlpha = 0.6;
 		for (const b of BANDS) {
@@ -130,8 +131,8 @@
 		}
 		ctx.globalAlpha = 1;
 
-		ctx.strokeStyle = 'rgba(255,255,255,0.08)';
-		ctx.fillStyle = '#888';
+		ctx.strokeStyle = METER_GRAPH.grid;
+		ctx.fillStyle = METER_GRAPH.axisText;
 		ctx.font = '10px sans-serif';
 		ctx.lineWidth = 1;
 

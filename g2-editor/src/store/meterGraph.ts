@@ -10,6 +10,7 @@ import { vuStripKey } from '@/utils/vuLevel';
 import { formatMeterLine, parseMeterLine, withMeterLine } from '@/utils/meterGraphNotes';
 import { showToast } from '@/composables/useToast';
 import { SLOT_LABELS } from '@/constants';
+import { METER_GRAPH } from '@/constants/colors';
 import type { ContextMenuItem, SlotLabel } from '@/types';
 import type { Patch } from '@/types/patch';
 
@@ -38,9 +39,6 @@ export interface SampleBuffer {
 export const WINDOW_OPTIONS = [10, 30, 60, 300] as const;
 export type WindowSec = (typeof WINDOW_OPTIONS)[number];
 export const BUFFER_CAPACITY = 20000; // 5 min at up to ~65 samples/s
-
-// Distinct from the meter zones' green/yellow/red
-const COLORS = ['#4fc3f7', '#ff9800', '#e040fb', '#ffffff', '#ff5252', '#69f0ae', '#ffd740', '#7c4dff'];
 
 export const meterKey = (m: MeterId): string => `${m.slot}-${m.location}-${m.moduleIndex}-${m.ledNo}`;
 
@@ -85,7 +83,7 @@ export const useMeterGraphStore = defineStore('meterGraph', () => {
 		const id = meterKey(m);
 		if (has(m)) return;
 		const used = new Set(traces.value.map((t) => t.color));
-		const color = COLORS.find((c) => !used.has(c)) ?? COLORS[traces.value.length % COLORS.length];
+		const color = METER_GRAPH.traces.find((c) => !used.has(c)) ?? METER_GRAPH.traces[traces.value.length % METER_GRAPH.traces.length];
 		traces.value = [...traces.value, { slot: m.slot, location: m.location, moduleIndex: m.moduleIndex, ledNo: m.ledNo, id, color, hidden }];
 		buffers.set(id, { t: new Float64Array(BUFFER_CAPACITY), v: new Uint8Array(BUFFER_CAPACITY), head: 0, count: 0 });
 		if (open) settingsStore.showMeterGraph = true;
