@@ -8,6 +8,7 @@ if (process.env.TEST_USER_DATA) {
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
+import { format } from 'node:util';
 import { spawn, type ChildProcess } from 'child_process';
 import { loadWindowState, trackWindowState } from './windowState';
 import type { ConnectedDeviceInfo, DeviceAction, DeviceSummary, MenuState } from '../src/types/index';
@@ -24,16 +25,18 @@ const LOG_MAX_BYTES = 10_000_000;
 try {
 	fs.mkdirSync(LOG_DIR, { recursive: true });
 	const logFile = path.join(LOG_DIR, 'main.log');
+	// A write error (disk full, file locked) only stops the log: unhandled, it would crash the main process.
+	const createLog = (flags: 'a' | 'w') => fs.createWriteStream(logFile, { flags }).on('error', () => {});
 	const openLog = () => {
 		if (fs.existsSync(logFile)) fs.renameSync(logFile, path.join(LOG_DIR, 'main.old.log'));
-		return fs.createWriteStream(logFile, { flags: 'a' });
+		return createLog('a');
 	};
 	let logStream = openLog();
 	for (const level of ['log', 'warn', 'error'] as const) {
 		const orig = console[level].bind(console);
 		console[level] = (...args: unknown[]) => {
 			orig(...args);
-			const text = args.map((a) => (typeof a === 'string' ? a : a instanceof Error ? (a.stack ?? a.message) : JSON.stringify(a))).join(' ');
+			const text = format(...args); // like the console itself; JSON.stringify threw on circular objects
 			logStream.write(`${new Date().toISOString()} ${level === 'log' ? '' : level.toUpperCase() + ' '}${text}\n`);
 			if (logStream.bytesWritten + logStream.writableLength > LOG_MAX_BYTES) {
 				logStream.end();
@@ -41,7 +44,7 @@ try {
 					logStream = openLog();
 				} catch {
 					// rename refused: truncate instead
-					logStream = fs.createWriteStream(logFile, { flags: 'w' });
+					logStream = createLog('w');
 				}
 			}
 		};
@@ -76,8 +79,10 @@ interface DeviceSession {
 	// The daemon lost its G2 and waits for it (device_disconnected until device_reconnected).
 	lost?: boolean;
 	// Address before the daemon moved to another G2 (retarget, or followed on its port): where a
-	// "release" (devices:wrong-g2) sends it back.
+	// "release" (devices:wrong-g2) sends it back. Only until the next disconnect, like the daemon's own.
 	previousId?: string;
+	// USB port path of its G2 (from list-devices): a waiting daemon follows its G2 there by itself.
+	ports?: string;
 	// Resolve nextEvent(): the next device_disconnected / device_reconnected line.
 	onDisconnected?: () => void;
 	onReconnected?: () => void;
@@ -424,6 +429,7 @@ function startDaemon(session: DeviceSession) {
 			// Lost: the daemon waits for its G2 to come back (see adoptMovedG2s).
 			if (trimmed === '{"type":"device_disconnected"}') {
 				session.lost = true;
+				session.previousId = undefined;
 				session.onDisconnected?.();
 			}
 			if (trimmed.startsWith('{"type":"device_reconnected"') || trimmed === '{"type":"watch_armed"}') session.lost = false;
@@ -733,7 +739,7 @@ ipcMain.on('cli:watch-stop', (event) => {
 
 // --- Device discovery / multi-window management ---
 
-type AttachedDevice = { bus: number; device: number; id: string; alreadyConnected: boolean };
+type AttachedDevice = { bus: number; device: number; id: string; alreadyConnected: boolean; ports?: string };
 async function listAttachedDevices(): Promise<AttachedDevice[]> {
 	// Set by e2e specs so neither startup nor the renderer ever binds to real attached hardware.
 	if (process.env.G2_HIDE_DEVICES === '1') return [];
@@ -742,12 +748,13 @@ async function listAttachedDevices(): Promise<AttachedDevice[]> {
 	const all: any[] = parsed.all ?? [];
 	return all
 		.filter((d) => d.isG2)
-		.map((d) => ({
-			bus: d.bus,
-			device: d.device,
-			id: `${d.bus}:${d.device}`,
-			alreadyConnected: sessions.has(`${d.bus}:${d.device}`),
-		}));
+		.map((d) => {
+			const id = `${d.bus}:${d.device}`;
+			const session = sessions.get(id);
+			// Remembered for when it is lost (see adoptMovedG2s)
+			if (session && d.ports) session.ports = d.ports;
+			return { bus: d.bus, device: d.device, id, alreadyConnected: !!session, ports: d.ports };
+		});
 }
 
 ipcMain.handle('devices:list', async () => listAttachedDevices());
@@ -1335,6 +1342,7 @@ ipcMain.handle('devices:wrong-g2', async (event) => {
 	const other = { bus: session.bus, device: session.device };
 	const [bus, device] = session.previousId.split(':').map(Number);
 	session.previousId = undefined;
+	session.ports = undefined; // the other G2's: the daemon no longer follows a port after a release
 	const released = nextEvent(session, 'onDisconnected', 5000);
 	await sendCmd(session, 'release', []);
 	await released;
@@ -1358,42 +1366,46 @@ ipcMain.handle('usb:install-helper', async (event): Promise<{ ok: boolean; error
 		const cmdLine = `/c ""${resource('', 'wdi-simple.exe')}" ${args} > "${log}" 2>&1 && (${restart} & exit 0)"`;
 		fs.rmSync(log, { force: true }); // no stale output when the UAC prompt is declined
 		driverSwitchInFlight = true;
-		// Windows can't switch the driver of a G2 that a daemon holds open without a restart: connected daemons
-		// close theirs for the install and reconnect after it, following their G2 on its USB port to its new
-		// address (same name: the editor re-sends its patches). Before the rebind, which would hand those
-		// new addresses to other views.
-		const suspended = [...sessionByWebContentsId.values()].filter((s) => s.daemonProcess && !s.lost);
-		await Promise.all(
-			suspended.map(async (s) => {
-				const closed = nextEvent(s, 'onDisconnected', 5000);
-				await sendCmd(s, 'suspend', []).catch(() => {});
-				await closed;
-			}),
-		);
-		const res = await runHelper('powershell.exe', [
-			'-NoProfile',
-			'-Command',
-			// Process.Start, not Start-Process: a declined UAC prompt then throws a Win32Exception with
-			// code UAC_DECLINED (Start-Process only gives a localised message, and exits 0 unless caught).
-			`$s = New-Object Diagnostics.ProcessStartInfo cmd.exe, '${cmdLine.replace(/'/g, "''")}'; $s.Verb = 'runas'; $s.UseShellExecute = $true; $s.WindowStyle = 'Hidden'; ` +
-				`try { $p = [Diagnostics.Process]::Start($s) } catch { $e = $_.Exception.InnerException; [Console]::Error.WriteLine($e.Message); if ($e.NativeErrorCode) { exit $e.NativeErrorCode } else { exit 1 } }; $p.WaitForExit(); exit $p.ExitCode`,
-		]);
-		if (res.code === UAC_DECLINED) res.error = 'administrator permission was declined. Click Install G2 driver to try again.';
-		const reconnected = Promise.all(suspended.map((s) => nextEvent(s, 'onReconnected', 15000)));
-		for (const s of suspended) s.daemonProcess?.stdin?.write(JSON.stringify({ cmd: 'resume' }) + '\n');
-		await reconnected;
-		const requester = sessionByWebContentsId.get(event.sender.id);
-		if (res.ok) await rebindAfterDriverSwitch();
-		driverSwitchInFlight = false;
-		lastUnclaimed = [];
-		const output = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim() : '';
-		console.log(`[usb-helper] wdi-simple: ${res.ok ? 'ok' : res.error}\n${output}`);
-		// wdi-simple prints each step's result; its last line is the failing one
-		// The asking view connects without the dialog's retry: it had no G2 and was assigned one (devices:assigned),
-		// or its daemon still waits for its G2 and was retargeted (a retry would restart it and skip the re-send).
-		const connectsItself = requester ? !!(requester.daemonProcess && requester.lost) : sessionByWebContentsId.has(event.sender.id);
-		if (res.ok) return { ok: true, connectsItself };
-		return { ok: false, error: output.split('\n').pop()?.trim() || res.error };
+		try {
+			// Windows can't switch the driver of a G2 that a daemon holds open without a restart: connected daemons
+			// close theirs for the install and reconnect after it, following their G2 on its USB port to its new
+			// address (same name: the editor re-sends its patches). Before the rebind, which would hand those
+			// new addresses to other views.
+			const suspended = [...sessionByWebContentsId.values()].filter((s) => s.daemonProcess && !s.lost);
+			await Promise.all(
+				suspended.map(async (s) => {
+					const closed = nextEvent(s, 'onDisconnected', 5000);
+					await sendCmd(s, 'suspend', []).catch(() => {});
+					await closed;
+				}),
+			);
+			const res = await runHelper('powershell.exe', [
+				'-NoProfile',
+				'-Command',
+				// Process.Start, not Start-Process: a declined UAC prompt then throws a Win32Exception with
+				// code UAC_DECLINED (Start-Process only gives a localised message, and exits 0 unless caught).
+				`$s = New-Object Diagnostics.ProcessStartInfo cmd.exe, '${cmdLine.replace(/'/g, "''")}'; $s.Verb = 'runas'; $s.UseShellExecute = $true; $s.WindowStyle = 'Hidden'; ` +
+					`try { $p = [Diagnostics.Process]::Start($s) } catch { $e = $_.Exception.InnerException; [Console]::Error.WriteLine($e.Message); if ($e.NativeErrorCode) { exit $e.NativeErrorCode } else { exit 1 } }; $p.WaitForExit(); exit $p.ExitCode`,
+			]);
+			if (res.code === UAC_DECLINED) res.error = 'administrator permission was declined. Click Install G2 driver to try again.';
+			const reconnected = Promise.all(suspended.map((s) => nextEvent(s, 'onReconnected', 15000)));
+			for (const s of suspended) s.daemonProcess?.stdin?.write(JSON.stringify({ cmd: 'resume' }) + '\n');
+			await reconnected;
+			const requester = sessionByWebContentsId.get(event.sender.id);
+			if (res.ok) await rebindAfterDriverSwitch();
+			const output = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim() : '';
+			console.log(`[usb-helper] wdi-simple: ${res.ok ? 'ok' : res.error}\n${output}`);
+			// wdi-simple prints each step's result; its last line is the failing one
+			// The asking view connects without the dialog's retry: it had no G2 and was assigned one (devices:assigned),
+			// or its daemon still waits for its G2 and was retargeted (a retry would restart it and skip the re-send).
+			const connectsItself = requester ? !!(requester.daemonProcess && requester.lost) : sessionByWebContentsId.has(event.sender.id);
+			if (res.ok) return { ok: true, connectsItself };
+			return { ok: false, error: output.split('\n').pop()?.trim() || res.error };
+		} finally {
+			// Also on an exception: the background scan stays off while this is set.
+			driverSwitchInFlight = false;
+			lastUnclaimed = [];
+		}
 	}
 	if (process.platform !== 'linux') return { ok: false, error: 'not supported on this platform' };
 	const script = `printf '%s' "$1" > /etc/udev/rules.d/${UDEV_RULES} && chmod 644 /etc/udev/rules.d/${UDEV_RULES} && udevadm control --reload-rules && udevadm trigger --subsystem-match=usb --attr-match=idVendor=0ffc && udevadm settle`;
@@ -1514,13 +1526,16 @@ async function scan(manual: boolean): Promise<void> {
 // - No daemon (it stopped on a driver error): the view connects on Retry.
 // Returns the G2s left over.
 function adoptMovedG2s(devices: AttachedDevice[], free: AttachedDevice[]): AttachedDevice[] {
-	const left = [...free];
+	// A waiting daemon follows its G2 on its USB port by itself (device_retargeted, e.g. after a driver switch,
+	// however late): a G2 on that port is neither another view's nor a new device.
+	const followed = new Set(Array.from(sessionByWebContentsId.values(), (s) => (s.daemonProcess && s.lost && s.ports) || '').filter(Boolean));
+	const left = free.filter((d) => !d.ports || !followed.has(d.ports));
 	const views = sortedViews().sort((a, b) => Number(b.view.webContents.id === activeWebContentsId) - Number(a.view.webContents.id === activeWebContentsId));
 	for (const dv of views) {
 		const session = sessionByWebContentsId.get(dv.view.webContents.id);
 		if (!session || devices.some((d) => d.id === session.id)) continue;
 		const waiting = session.daemonProcess && session.lost;
-		if (session.daemonProcess && !waiting) continue;
+		if (session.daemonProcess && (!waiting || devices.some((d) => d.ports && d.ports === session.ports))) continue;
 		const d = left.shift();
 		if (!d) break;
 		console.log(`[devices] ${session.id} gone, ${waiting ? 'retargeting its daemon' : 'taking'} ${d.id}`);

@@ -1,6 +1,9 @@
 <template>
 	<Teleport to="body">
-		<div v-if="device.status === DeviceStatus.DriverError && !dismissed" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+		<div
+			v-if="device.status === DeviceStatus.DriverError && !device.driverDialogDismissed"
+			class="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
+		>
 			<div class="bg-surface-1 border border-line-default rounded shadow-xl max-w-md w-full mx-4 p-5 flex flex-col gap-4">
 				<div class="text-sm font-semibold text-danger">USB Driver Problem</div>
 				<p v-if="isWindows" class="text-sm text-content-secondary leading-relaxed">
@@ -38,6 +41,7 @@
 						{{ isWindows ? 'Install G2 driver' : 'Install USB helper' }}
 					</button>
 					<button
+						v-if="!device.driverErrorWhileLost"
 						class="px-3 py-1 text-xs border border-line-default rounded bg-surface-2 text-content-primary hover:bg-surface-3 cursor-pointer disabled:opacity-50 disabled:cursor-default"
 						:disabled="installing"
 						@click="emit('retry')"
@@ -46,7 +50,7 @@
 					</button>
 					<button
 						class="px-3 py-1 text-xs border border-line-default rounded bg-surface-2 text-content-primary hover:bg-surface-3 cursor-pointer"
-						@click="dismissed = true"
+						@click="device.driverDialogDismissed = true"
 					>
 						Close
 					</button>
@@ -57,7 +61,7 @@
 </template>
 
 <script setup lang="ts">
-	import { computed, ref, watch } from 'vue';
+	import { computed, ref } from 'vue';
 	import { DeviceStatus, useDeviceStore } from '@/store/device';
 	import { isLinux, isMac, isWindows } from '@/utils/platform';
 	import Spinner from './Spinner.vue';
@@ -68,16 +72,6 @@
 	const needsUsbHelper = computed(() => isWindows || (isLinux && device.driverErrorCode === 'LIBUSB_ERROR_ACCESS'));
 	const installing = ref(false);
 	const helperError = ref('');
-	// Closed by the user: stays closed until the next driver error.
-	const dismissed = ref(false);
-
-	watch(
-		() => device.status,
-		(status) => {
-			if (status === DeviceStatus.DriverError) dismissed.value = false;
-		},
-		{ immediate: true },
-	);
 
 	const emit = defineEmits<{ retry: [] }>();
 
@@ -88,10 +82,15 @@
 	async function installUsbHelper() {
 		installing.value = true;
 		helperError.value = '';
-		const res = await window.electronAPI.installUsbHelper();
-		installing.value = false;
-		// connectsItself: main gave this view its G2 (see usb:install-helper); a retry would restart the connection
-		if (!res.ok) helperError.value = res.error ?? 'unknown error';
-		else if (!res.connectsItself) emit('retry');
+		try {
+			const res = await window.electronAPI.installUsbHelper();
+			// connectsItself: main gave this view its G2 (see usb:install-helper); a retry would restart the connection
+			if (!res.ok) helperError.value = res.error ?? 'unknown error';
+			else if (!res.connectsItself) emit('retry');
+		} catch (e) {
+			helperError.value = (e as Error).message;
+		} finally {
+			installing.value = false;
+		}
 	}
 </script>

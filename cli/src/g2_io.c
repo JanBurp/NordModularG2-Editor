@@ -247,6 +247,17 @@ cJSON *g2_list_devices_json(void) {
             cJSON_AddNumberToObject(entry, "bus", libusb_get_bus_number(devices[i]));
             cJSON_AddNumberToObject(entry, "device", libusb_get_device_address(devices[i]));
             cJSON_AddBoolToObject(entry, "isG2", isG2);
+            /* USB port path ("bus-port.port..."): the editor uses it to tell a G2 that a waiting
+             * daemon will follow on its port (see g2_open_target) from a new one. */
+            uint8_t ports[7];
+            int n = isG2 ? libusb_get_port_numbers(devices[i], ports, sizeof(ports)) : 0;
+            if (n > 0) {
+                char path[40];
+                int len = snprintf(path, sizeof(path), "%d-", libusb_get_bus_number(devices[i]));
+                for (int p = 0; p < n; p++)
+                    len += snprintf(path + len, sizeof(path) - (size_t)len, p ? ".%d" : "%d", ports[p]);
+                cJSON_AddStringToObject(entry, "ports", path);
+            }
             cJSON_AddItemToArray(all, entry);
             if (isG2) {
                 g2_count++;

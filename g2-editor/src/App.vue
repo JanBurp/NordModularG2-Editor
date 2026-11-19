@@ -38,7 +38,7 @@
 				class="status-badge ml-auto"
 				:class="device.statusClass"
 				data-testid="connection-status"
-				@click="toggleConnection"
+				@click="onStatusBadgeClick"
 				@mouseenter="showHint('connectionToggle')"
 				@mouseleave="clearHint"
 			>
@@ -753,6 +753,11 @@
 	const storeInSynth = useStoreInSynthDialog();
 
 	const { connectDevice, toggleConnection, hardwareVariationChange, hardwareSlotChange } = useG2();
+	// On a driver error: back to the driver dialog (it may have been closed), which has Retry where that helps.
+	function onStatusBadgeClick(): void {
+		if (device.status === DeviceStatus.DriverError) device.driverDialogDismissed = false;
+		else void toggleConnection();
+	}
 
 	const { handleSlotClick, handleSlotShiftClick, handleSlotCtrlClick, handleVariationClick, applySlotResult } = useSlotManagement(
 		hardwareSlotChange,

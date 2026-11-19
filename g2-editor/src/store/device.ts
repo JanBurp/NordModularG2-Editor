@@ -34,6 +34,11 @@ export const useDeviceStore = defineStore('device', {
 		status: DeviceStatus.Disconnected,
 		// libusb error name from the last usb_driver_error event (e.g. LIBUSB_ERROR_ACCESS).
 		driverErrorCode: null as string | null,
+		// The driver error came while the daemon waits for its lost G2: it keeps trying by itself, a retry
+		// would restart it and skip re-sending the patches.
+		driverErrorWhileLost: false,
+		// DriverErrorDialog closed by the user; the status badge opens it again.
+		driverDialogDismissed: false,
 		device: null as Device | null,
 		modeChanging: false,
 		// Re-sending the editor's performance after a reconnect; edits are blocked meanwhile.

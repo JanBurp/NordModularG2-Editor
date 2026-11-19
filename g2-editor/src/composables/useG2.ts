@@ -177,6 +177,10 @@ export function useG2() {
 					return;
 				}
 				if (ev.type === 'usb_driver_error') {
+					if (store.status !== DeviceStatus.DriverError) {
+						store.driverErrorWhileLost = store.status === DeviceStatus.Lost;
+						store.driverDialogDismissed = false;
+					}
 					store.status = DeviceStatus.DriverError;
 					store.driverErrorCode = ev.code ?? null;
 					log('←', 'Connect', `USB driver error: ${ev.code ?? 'unknown'}`);
