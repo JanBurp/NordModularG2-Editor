@@ -73,10 +73,20 @@ interface DeviceSession {
 	// Set while the daemon was started before its renderer attached (see the startup loop in
 	// app.whenReady): watch events are held here and flushed by cli:watch-start.
 	earlyEvents?: string[] | null;
+	// The daemon lost its G2 and waits for it (device_disconnected until device_reconnected).
+	lost?: boolean;
+	// Address before the daemon moved to another G2 (retarget, or followed on its port): where a
+	// "release" (devices:wrong-g2) sends it back.
+	previousId?: string;
+	// Resolve nextEvent(): the next device_disconnected / device_reconnected line.
+	onDisconnected?: () => void;
+	onReconnected?: () => void;
 }
 const MAX_EARLY_EVENTS = 10_000;
 const sessions = new Map<string, DeviceSession>();
 const sessionByWebContentsId = new Map<number, DeviceSession>();
+// Sessions whose view was brought forward for a driver error (once: the daemon retries).
+const driverErrorShown = new WeakSet<DeviceSession>();
 
 interface Host {
 	window: BrowserWindow;
@@ -404,11 +414,26 @@ function startDaemon(session: DeviceSession) {
 					// forward as an event below
 				}
 			}
+			// A G2 that joined in the background (hidden view) with a driver error: show its view once, otherwise its
+			// driver dialog goes unseen.
+			if (trimmed.startsWith('{"type":"usb_driver_error"') && !driverErrorShown.has(session)) {
+				driverErrorShown.add(session);
+				const dv = deviceViews.get(session.contents.id);
+				if (dv && activeWebContentsId !== dv.view.webContents.id) selectView(dv);
+			}
+			// Lost: the daemon waits for its G2 to come back (see adoptMovedG2s).
+			if (trimmed === '{"type":"device_disconnected"}') {
+				session.lost = true;
+				session.onDisconnected?.();
+			}
+			if (trimmed.startsWith('{"type":"device_reconnected"') || trimmed === '{"type":"watch_armed"}') session.lost = false;
+			if (trimmed.startsWith('{"type":"device_reconnected"')) session.onReconnected?.();
 			// The daemon followed the G2 to a new address on the same port (G2 self-reboot): keep the claim map in
 			// step, otherwise the device scan finds the same G2 again as unclaimed.
 			if (trimmed.startsWith('{"type":"device_retargeted"')) {
 				try {
 					const { bus, device } = JSON.parse(trimmed);
+					if (`${bus}:${device}` !== session.id) session.previousId = session.id;
 					if (sessions.get(session.id) === session) sessions.delete(session.id);
 					rekeySession(session, bus, device);
 					if (!sessions.has(session.id)) sessions.set(session.id, session);
@@ -1288,8 +1313,39 @@ async function rebindAfterDriverSwitch(): Promise<void> {
 	broadcastDevicesChanged();
 }
 
-// assigned: the asking view had no G2 and was given one; it connects on devices:assigned, so no retry.
-ipcMain.handle('usb:install-helper', async (event): Promise<{ ok: boolean; error?: string; assigned?: boolean }> => {
+// Resolves on the session's next device_disconnected / device_reconnected line, or after `ms` regardless.
+function nextEvent(session: DeviceSession, key: 'onDisconnected' | 'onReconnected', ms: number): Promise<void> {
+	return new Promise((resolve) => {
+		const done = () => {
+			clearTimeout(timer);
+			session[key] = undefined;
+			resolve();
+		};
+		const timer = setTimeout(done, ms);
+		session[key] = done;
+	});
+}
+
+// The renderer found that the G2 its daemon moved to (adoptMovedG2s, or followed on its port) has another
+// name than the one it lost: the daemon lets go of it and waits for its own again, and the other G2 gets
+// a view of its own. Once released (device_disconnected), so the new view's daemon can open it.
+ipcMain.handle('devices:wrong-g2', async (event) => {
+	const session = resolveSession(event);
+	if (!session?.daemonProcess || !session.previousId) return;
+	const other = { bus: session.bus, device: session.device };
+	const [bus, device] = session.previousId.split(':').map(Number);
+	session.previousId = undefined;
+	const released = nextEvent(session, 'onDisconnected', 5000);
+	await sendCmd(session, 'release', []);
+	await released;
+	console.log(`[devices] ${session.id} is another G2: back to waiting for ${bus}:${device}`);
+	unregisterSession(session);
+	rekeySession(session, bus, device);
+	sessions.set(session.id, session);
+	addDevice(other.bus, other.device);
+});
+
+ipcMain.handle('usb:install-helper', async (event): Promise<{ ok: boolean; error?: string; connectsItself?: boolean }> => {
 	const resource = (devDir: string, name: string) =>
 		app.isPackaged ? path.join(process.resourcesPath, name) : path.join(process.env.APP_ROOT!, 'resources', devDir, name);
 	if (process.platform === 'win32') {
@@ -1302,6 +1358,18 @@ ipcMain.handle('usb:install-helper', async (event): Promise<{ ok: boolean; error
 		const cmdLine = `/c ""${resource('', 'wdi-simple.exe')}" ${args} > "${log}" 2>&1 && (${restart} & exit 0)"`;
 		fs.rmSync(log, { force: true }); // no stale output when the UAC prompt is declined
 		driverSwitchInFlight = true;
+		// Windows can't switch the driver of a G2 that a daemon holds open without a restart: connected daemons
+		// close theirs for the install and reconnect after it, following their G2 on its USB port to its new
+		// address (same name: the editor re-sends its patches). Before the rebind, which would hand those
+		// new addresses to other views.
+		const suspended = [...sessionByWebContentsId.values()].filter((s) => s.daemonProcess && !s.lost);
+		await Promise.all(
+			suspended.map(async (s) => {
+				const closed = nextEvent(s, 'onDisconnected', 5000);
+				await sendCmd(s, 'suspend', []).catch(() => {});
+				await closed;
+			}),
+		);
 		const res = await runHelper('powershell.exe', [
 			'-NoProfile',
 			'-Command',
@@ -1311,14 +1379,20 @@ ipcMain.handle('usb:install-helper', async (event): Promise<{ ok: boolean; error
 				`try { $p = [Diagnostics.Process]::Start($s) } catch { $e = $_.Exception.InnerException; [Console]::Error.WriteLine($e.Message); if ($e.NativeErrorCode) { exit $e.NativeErrorCode } else { exit 1 } }; $p.WaitForExit(); exit $p.ExitCode`,
 		]);
 		if (res.code === UAC_DECLINED) res.error = 'administrator permission was declined. Click Install G2 driver to try again.';
-		const unbound = !sessionByWebContentsId.has(event.sender.id);
+		const reconnected = Promise.all(suspended.map((s) => nextEvent(s, 'onReconnected', 15000)));
+		for (const s of suspended) s.daemonProcess?.stdin?.write(JSON.stringify({ cmd: 'resume' }) + '\n');
+		await reconnected;
+		const requester = sessionByWebContentsId.get(event.sender.id);
 		if (res.ok) await rebindAfterDriverSwitch();
 		driverSwitchInFlight = false;
 		lastUnclaimed = [];
 		const output = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim() : '';
 		console.log(`[usb-helper] wdi-simple: ${res.ok ? 'ok' : res.error}\n${output}`);
 		// wdi-simple prints each step's result; its last line is the failing one
-		if (res.ok) return { ok: true, assigned: unbound && sessionByWebContentsId.has(event.sender.id) };
+		// The asking view connects without the dialog's retry: it had no G2 and was assigned one (devices:assigned),
+		// or its daemon still waits for its G2 and was retargeted (a retry would restart it and skip the re-send).
+		const connectsItself = requester ? !!(requester.daemonProcess && requester.lost) : sessionByWebContentsId.has(event.sender.id);
+		if (res.ok) return { ok: true, connectsItself };
 		return { ok: false, error: output.split('\n').pop()?.trim() || res.error };
 	}
 	if (process.platform !== 'linux') return { ok: false, error: 'not supported on this platform' };
@@ -1432,18 +1506,31 @@ async function scan(manual: boolean): Promise<void> {
 	for (const d of left) addDevice(d.bus, d.device);
 }
 
-// A view whose daemon isn't running (it stopped on a driver error) can't follow its G2 to a new
-// address (driver switch, device restart, other USB port). Such a view takes one of the unowned G2s
-// in `free` instead, and connects on Retry. Returns the G2s left over.
+// A view whose G2 vanished takes the next unowned G2 in `free` instead of it becoming a new device,
+// like the official editor (a synth appearing on any port joins the top performance if that has lost
+// its synth): the active view first. Covers a driver switch, a device restart, another USB port.
+// - Daemon waiting for its G2 (lost): it is retargeted and reconnects itself; the renderer then checks
+//   the G2's name before re-sending its patches (devices:wrong-g2 if it is another one).
+// - No daemon (it stopped on a driver error): the view connects on Retry.
+// Returns the G2s left over.
 function adoptMovedG2s(devices: AttachedDevice[], free: AttachedDevice[]): AttachedDevice[] {
 	const left = [...free];
-	for (const session of sessionByWebContentsId.values()) {
-		if (session.daemonProcess || devices.some((d) => d.id === session.id)) continue;
+	const views = sortedViews().sort((a, b) => Number(b.view.webContents.id === activeWebContentsId) - Number(a.view.webContents.id === activeWebContentsId));
+	for (const dv of views) {
+		const session = sessionByWebContentsId.get(dv.view.webContents.id);
+		if (!session || devices.some((d) => d.id === session.id)) continue;
+		const waiting = session.daemonProcess && session.lost;
+		if (session.daemonProcess && !waiting) continue;
 		const d = left.shift();
 		if (!d) break;
-		console.log(`[devices] ${session.id} re-enumerated, now ${d.id}`);
+		console.log(`[devices] ${session.id} gone, ${waiting ? 'retargeting its daemon' : 'taking'} ${d.id}`);
+		if (waiting) {
+			session.previousId = session.id;
+			session.daemonProcess!.stdin?.write(JSON.stringify({ cmd: 'retarget', args: [d.bus, d.device] }) + '\n');
+		}
 		unregisterSession(session);
 		rekeySession(session, d.bus, d.device);
+		sessions.set(session.id, session);
 	}
 	return left;
 }

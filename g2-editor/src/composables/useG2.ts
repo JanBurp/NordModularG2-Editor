@@ -38,6 +38,13 @@ export interface NamesLoadProgress {
 }
 export const namesLoadProgress = ref<NamesLoadProgress | null>(null);
 
+// A G2 has no USB serial number, so after a reconnect at another address (another port, a driver switch)
+// only its name tells whether it is the one that was lost. Same name (also both unnamed): the same G2.
+// Unknown on either side (lost before the name was known, or a daemon without the name): assume the same.
+export function isOtherG2(lostName: string | undefined, reconnectedName: unknown): boolean {
+	return lostName !== undefined && typeof reconnectedName === 'string' && reconnectedName !== lostName;
+}
+
 // This device's toolbar group, as shown in its own view and reported to the other device views.
 export function deviceSummary(): DeviceSummary {
 	const store = useDeviceStore();
@@ -155,6 +162,15 @@ export function useG2() {
 					return;
 				}
 				if (ev.type === 'device_reconnected') {
+					const lostName = lostSnapshot?.synthName;
+					if (isOtherG2(lostName, ev.synthName)) {
+						// Not ours: no re-send. Main lets the daemon go back to waiting and gives that G2 a view of its own.
+						store.status = DeviceStatus.Lost;
+						log('•', 'Connect', `Another G2 ("${ev.synthName}") connected — waiting for "${lostName}"`);
+						showToast(`Another G2 ("${ev.synthName}") was connected and opened separately. This one waits for "${lostName}".`);
+						void window.electronAPI.devices.wrongG2();
+						return;
+					}
 					store.status = DeviceStatus.Connected;
 					log('•', 'Connect', 'G2 reconnected');
 					void resyncAfterReconnect();
@@ -275,11 +291,19 @@ export function useG2() {
 
 	// What the editor had when contact was lost; events after the reconnect report the (possibly
 	// rebooted) G2's state instead, which must not replace it.
-	let lostSnapshot: Pick<Device, 'mode' | 'performance' | 'slots'> | null = null;
+	let lostSnapshot: Pick<Device, 'synthName' | 'mode' | 'performance' | 'slots'> | null = null;
 
 	function markLost(): void {
-		if (store.status !== DeviceStatus.Lost && store.device)
-			lostSnapshot = JSON.parse(JSON.stringify({ mode: store.device.mode, performance: store.device.performance, slots: store.device.slots }));
+		// A driver error while waiting (another port with another driver) is still the same loss: keep the snapshot.
+		if (store.status !== DeviceStatus.Lost && store.status !== DeviceStatus.DriverError && store.device)
+			lostSnapshot = JSON.parse(
+				JSON.stringify({
+					synthName: store.device.synthName,
+					mode: store.device.mode,
+					performance: store.device.performance,
+					slots: store.device.slots,
+				}),
+			);
 		store.status = DeviceStatus.Lost;
 	}
 

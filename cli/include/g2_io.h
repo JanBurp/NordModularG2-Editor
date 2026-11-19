@@ -38,6 +38,15 @@ extern int g2_target_bus;
 extern int g2_target_device;
 void g2_set_target(int bus, int device);
 
+/* The full target, port path included, so the daemon can go back to it after a retarget
+ * to a G2 that turned out to be a different one (see daemon.c, "release"). */
+typedef struct {
+    int bus, device, nports;
+    uint8_t ports[7];
+} g2_target_t;
+void g2_get_target(g2_target_t *t);
+void g2_restore_target(const g2_target_t *t);
+
 /* Resolves the `index`-th attached G2 unit (0-based, same enumeration order
  * as g2_list_devices_json()'s "all" array) and calls g2_set_target() with its
  * bus/device pair. Returns 0 on success, -1 if fewer than index+1 G2 units

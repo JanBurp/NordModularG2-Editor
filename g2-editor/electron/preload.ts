@@ -97,6 +97,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 		attach: (viewId: number) => ipcRenderer.invoke('devices:attach', viewId),
 		close: (viewId: number) => ipcRenderer.invoke('devices:close', viewId),
 		getAssignment: () => ipcRenderer.invoke('devices:get-assignment'),
+		wrongG2: () => ipcRenderer.invoke('devices:wrong-g2'),
 		onChanged: (cb: (list: ConnectedDeviceInfo[]) => void) => devicesChanged.on(cb),
 		offChanged: () => devicesChanged.off(),
 		onAction: (cb: (action: DeviceAction) => void) => devicesAction.on(cb),

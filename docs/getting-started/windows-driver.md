@@ -8,11 +8,19 @@ nav_order: 1
 
 The editor requires the **WinUSB** driver for the Nord G2. Out of the box a G2 uses Clavia's driver (in Device Manager: *Clavia 64-bit USB Driver* under *Sound, video and game controllers*), so the first time the editor shows a **USB Driver Problem** dialog.
 
-Click **Install G2 driver** and allow the administrator prompt. The editor switches every connected G2 to WinUSB and connects. It works the same way as Zadig (below), with one click.
+Click **Install G2 driver** and allow the administrator prompt. Installing takes about a minute. The editor switches every connected G2 to WinUSB and connects. It works the same way as Zadig (below), with one click.
 
 > **Note:** This replaces Clavia's original USB driver. The original Clavia editor no longer sees the G2 until you reinstall Clavia's driver.
 
-If Windows later gives a G2 Clavia's driver back (another G2, another USB port, see below), the dialog appears again: click **Install G2 driver** once more.
+### Another USB port or a second G2
+
+Windows treats a G2 on another USB port, or a second G2, as a new device, and may give it Clavia's driver again (see below). The dialog then appears again: click **Install G2 driver** once more.
+
+- **Another USB port:** the G2 stays in the same window. Once it connects, the editor sends its patches to it again, as after any reconnect.
+- **A second G2:** it opens as a separate device, and its dialog comes to the front.
+- **During the install** the editor briefly disconnects the other connected G2s, so Windows can switch their driver too without a restart. They reconnect by themselves and get their patches sent again.
+
+The editor only sends its patches to a G2 with the same name as the one it lost. A G2 has no serial number, so give each of your G2s its own name (*Synth → Synth Settings*); two G2s with the same name (for example both unnamed) count as the same one.
 
 ## Manual install with Zadig
 

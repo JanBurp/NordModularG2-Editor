@@ -48,6 +48,20 @@ void g2_set_target(int bus, int device) {
     g2_target_nports = 0;
 }
 
+void g2_get_target(g2_target_t *t) {
+    t->bus = g2_target_bus;
+    t->device = g2_target_device;
+    t->nports = g2_target_nports;
+    memcpy(t->ports, g2_target_ports, sizeof(t->ports));
+}
+
+void g2_restore_target(const g2_target_t *t) {
+    g2_target_bus = t->bus;
+    g2_target_device = t->device;
+    g2_target_nports = t->nports;
+    memcpy(g2_target_ports, t->ports, sizeof(g2_target_ports));
+}
+
 static int is_g2_device(const struct libusb_device_descriptor *desc) {
     return desc->idVendor == VENDOR_ID && desc->idProduct == PRODUCT_ID;
 }

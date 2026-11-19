@@ -12,6 +12,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Mini Mutator in Patch Toolbar (with keycommands)
 - Copy param(s) to all/other Variations (in ContextMenu's and Edit menu)
 - VU Meter Graph
+- Windows: Improved & automatically installing usb driver
+- Linux build added
+
+### Fixed
+- After a reconnect the editor only sends its patches to a G2 with the same name as the one it lost
+- About window stayed open behind the "USB Driver Problem" dialog and after the driver install
 
 ## [0.8.3] - 2026-11-19
 
@@ -21,8 +27,6 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Copy Morph Groups (or All) to other Variations
 - Block non morphable assignments
 - Ctrl/Cmd-click on a knob, slider or NoteSeq step assigns a Morph from the current value to the clicked position, instead of always the full range
-- Windows: "Install G2 driver" button installs for all connected G2s the USB library
-- Linux build added
 
 ### Changed
 - Buttons that have Morph assigned now are colored fully instead of only a small line.

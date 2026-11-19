@@ -158,7 +158,8 @@ if $BUILD_WIN; then
     echo "Missing g2-editor/resources/wdi-simple.exe: copy it from a CI build (Windows job)."
     exit 1
   fi
-  npx electron-builder --win
+  # --x64 like the CLI above: without it electron-builder builds for the host arch (arm64 on Apple Silicon).
+  npx electron-builder --win --x64
 fi
 
 # ──────────────────────────────────────────

@@ -60,7 +60,7 @@ declare global {
 			getLatestVersion: () => Promise<string | null>;
 			claimStartupSplash: () => Promise<boolean>;
 			openExternal: (url: string) => void;
-			installUsbHelper: () => Promise<{ ok: boolean; error?: string; assigned?: boolean }>;
+			installUsbHelper: () => Promise<{ ok: boolean; error?: string; connectsItself?: boolean }>;
 			setTheme: (mode: 'system' | 'light' | 'dark') => Promise<void>;
 			selectBankFolder: (defaultPath?: string) => Promise<{ success: boolean; folder?: string }>;
 			selectPchListFile: () => Promise<{ success: boolean; filepath?: string }>;
@@ -74,6 +74,7 @@ declare global {
 				attach: (viewId: number) => Promise<void>;
 				close: (viewId: number) => Promise<void>;
 				getAssignment: () => Promise<{ bus: number; device: number; showSplash: boolean } | null>;
+				wrongG2: () => Promise<void>;
 				onChanged: (cb: (list: ConnectedDeviceInfo[]) => void) => void;
 				offChanged: () => void;
 				onAction: (cb: (action: DeviceAction) => void) => void;

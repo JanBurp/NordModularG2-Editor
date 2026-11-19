@@ -1062,8 +1062,11 @@
 		}
 
 		await afterConnectRestoreFocus();
-		// Keep the splash open on a failed connect so the user sees why (message + Close in AboutDialog).
-		if (device.status === DeviceStatus.Connected) {
+		// Keep the splash open on a failed connect so the user sees why (message + Close in AboutDialog). Not on a
+		// driver error: DriverErrorDialog says why, and the splash would stay open behind it after the driver install.
+		if (device.status === DeviceStatus.DriverError) {
+			if (!updateAvailable.value) showAboutDialog.value = false;
+		} else if (device.status === DeviceStatus.Connected) {
 			const remaining = SPLASH_MIN_MS - (Date.now() - splashStart);
 			if (showAboutDialog.value && remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
 			if (!updateAvailable.value) showAboutDialog.value = false;

@@ -29,6 +29,17 @@
 #include "cJSON.h"
 #include "daemon.h"
 
+/* Set by the "release" command; do_reconnect() then waits for the G2 from before the last move. */
+static volatile int release_requested = 0;
+
+/* "suspend": close the G2 and don't reconnect until {"cmd":"resume"} (taken by the stdin reader).
+ * Windows can't switch the driver of a G2 that a program holds open without a restart, so the editor
+ * suspends its connected daemons while "Install G2 driver" runs. Resumes by itself after a while in
+ * case the editor never does. */
+static volatile int suspend_requested = 0;
+static volatile int resume_requested = 0;
+#define SUSPEND_MAX_MS 180000
+
 /* ── command queue ─────────────────────────────────────────────────────── */
 
 typedef struct cmd_entry {
@@ -428,6 +439,19 @@ static void execute_cmd(const char *line) {
 			emit(r); cJSON_Delete(r); cJSON_Delete(req);
 			return;
 		}
+		cJSON *r = daemon_make_ok(id);
+		emit(r); cJSON_Delete(r); cJSON_Delete(req);
+		return;
+	}
+
+	/* release: the editor found this G2 is not the one the daemon lost (another name): let go of it and
+	 * wait for the target from before the retarget again.
+	 * suspend: let go of the G2 until "resume" (see suspend_requested).
+	 * The main loop's disconnect path (do_reconnect) does the rest. */
+	if (strcmp(cmd, "release") == 0 || strcmp(cmd, "suspend") == 0) {
+		if (cmd[0] == 'r') release_requested = 1;
+		else { resume_requested = 0; suspend_requested = 1; }
+		g2_pending_disconnect = 1;
 		cJSON *r = daemon_make_ok(id);
 		emit(r); cJSON_Delete(r); cJSON_Delete(req);
 		return;
@@ -1033,12 +1057,62 @@ static void daemon_stop(int sig) {
 	daemon_running = 0;
 }
 
+/* ── retarget / release ────────────────────────────────────────────────── */
+
+/* {"cmd":"retarget","args":[bus,device]}: the editor found the G2 this daemon lost at another address
+ * (other USB port, a driver switch): the reconnect loop connects there instead of waiting for the old
+ * address. Taken by the stdin reader itself, as the main loop doesn't drain the queue while it waits in
+ * do_reconnect(); no reply. Like the official editor, which connects a synth that appears on any port to
+ * the performance that lost its synth (CSynth ctor: GetTopPerformance, ConnectSynth when it has none). */
+static pthread_mutex_t retarget_mutex = PTHREAD_MUTEX_INITIALIZER;
+static int retarget_pending = 0, retarget_bus = 0, retarget_device = 0;
+
+/* Target before the last reconnect that ended up at another address (retarget, or a G2 followed on the
+ * same port): "release" goes back to it. */
+static g2_target_t previous_target;
+static int has_previous_target = 0;
+
+/* Takes the commands the stdin reader handles itself ("retarget", "resume"); returns 1 if it did. */
+static int take_retarget_cmd(const char *line) {
+	if (!strstr(line, "\"retarget\"") && !strstr(line, "\"resume\"")) return 0;
+	cJSON *req = cJSON_Parse(line);
+	cJSON *cmd = req ? cJSON_GetObjectItem(req, "cmd") : NULL;
+	cJSON *args = req ? cJSON_GetObjectItem(req, "args") : NULL;
+	if (cJSON_IsString(cmd) && strcmp(cmd->valuestring, "resume") == 0) {
+		resume_requested = 1;
+		cJSON_Delete(req);
+		return 1;
+	}
+	int ok = cJSON_IsString(cmd) && strcmp(cmd->valuestring, "retarget") == 0 && cJSON_GetArraySize(args) == 2;
+	if (ok) {
+		pthread_mutex_lock(&retarget_mutex);
+		retarget_bus = cJSON_GetArrayItem(args, 0)->valueint;
+		retarget_device = cJSON_GetArrayItem(args, 1)->valueint;
+		retarget_pending = 1;
+		pthread_mutex_unlock(&retarget_mutex);
+	}
+	cJSON_Delete(req);
+	return ok;
+}
+
+/* Applies a retarget received while waiting; returns 1 if there was one. */
+static int apply_retarget(void) {
+	pthread_mutex_lock(&retarget_mutex);
+	int pending = retarget_pending, bus = retarget_bus, device = retarget_device;
+	retarget_pending = 0;
+	pthread_mutex_unlock(&retarget_mutex);
+	if (!pending || (bus == g2_target_bus && device == g2_target_device)) return 0;
+	g2_set_target(bus, device);
+	g2_target_moved = 1;  /* reported as device_retargeted once connected */
+	return 1;
+}
+
 static void *stdin_reader(void *arg) {
 	(void)arg;
 	char *line = NULL;
 	size_t cap = 0;
 	while (getline(&line, &cap, stdin) != -1)
-		daemon_enqueue(line);
+		if (!take_retarget_cmd(line)) daemon_enqueue(line);
 	free(line);
 	daemon_running = 0;
 	return NULL;
@@ -1073,12 +1147,48 @@ static void do_reconnect(void) {
 	diag_log_disconnect("listener/no device", 0);
 	g2_listener_stop();
 	g2_disconnect();
+
+	/* Released a G2 that turned out to be a different one: wait for our own again, at its old address but
+	 * not on its port path, where the other G2 may still be; only the editor's retarget brings it back. */
+	if (release_requested && has_previous_target) {
+		previous_target.nports = 0;
+		g2_restore_target(&previous_target);
+	}
+	release_requested = 0;
+	has_previous_target = 0;
+	g2_target_t before;
+	g2_get_target(&before);
+	/* A retarget sent while still connected is stale (the editor sends one only for a G2 that is gone).
+	 * Dropped before device_disconnected is reported, as the editor may answer that with a fresh one. */
+	pthread_mutex_lock(&retarget_mutex);
+	retarget_pending = 0;
+	pthread_mutex_unlock(&retarget_mutex);
 	printf("{\"type\":\"device_disconnected\"}\n");
 	fflush(stdout);
 
+	if (suspend_requested) {
+		suspend_requested = 0;
+		long long until = now_ms() + SUSPEND_MAX_MS;
+		while (daemon_running && !resume_requested && now_ms() < until) usleep(100000);
+		resume_requested = 0;
+	}
+
 	int reconnect_wait_iters = 0;
 	int conn_err;
-	while (daemon_running && (conn_err = g2_connect_silent()) < 0) {
+	int last_driver_error = 0;
+	while (daemon_running) {
+		if (apply_retarget()) last_driver_error = 0;
+		if ((conn_err = g2_connect_silent()) >= 0) break;
+		/* The G2 is back but its driver is one libusb can't use (Windows: Clavia's, on another port). Unlike
+		 * at startup, keep waiting: after "Install G2 driver" the editor retargets this daemon. */
+		if (conn_err == G2_ERR_CLAIM_INTERFACE && g2_get_last_usb_error() != last_driver_error) {
+			last_driver_error = g2_get_last_usb_error();
+			cJSON *ev = cJSON_CreateObject();
+			cJSON_AddStringToObject(ev, "type", "usb_driver_error");
+			cJSON_AddStringToObject(ev, "code", libusb_error_name(last_driver_error));
+			emit(ev);
+			cJSON_Delete(ev);
+		}
 		if (conn_err == G2_ERR_TARGET_NOT_FOUND) report_target_wait(&reconnect_wait_iters);
 		usleep(100000);
 	}
@@ -1089,6 +1199,8 @@ static void do_reconnect(void) {
 	 * as the G2 appears (CPortManager::USBDeviceAddedCallback → CreatePort). */
 	if (g2_target_moved) {
 		g2_target_moved = 0;
+		previous_target = before;
+		has_previous_target = 1;
 		printf("{\"type\":\"device_retargeted\",\"bus\":%d,\"device\":%d}\n", g2_target_bus, g2_target_device);
 		fflush(stdout);
 	}
@@ -1097,6 +1209,15 @@ static void do_reconnect(void) {
 	g2_send_init();
 	g2_lock_stream();
 
+	/* The G2's name, read like at startup (direct mode, before the listener): the editor re-sends its
+	 * patches only to a G2 with the name of the one it lost — after a retarget it may be another one. */
+	cJSON *info = g2_device_info(0);
+	cJSON *name = info ? cJSON_GetObjectItem(info, "synthName") : NULL;
+	cJSON *ev = cJSON_CreateObject();
+	cJSON_AddStringToObject(ev, "type", "device_reconnected");
+	if (cJSON_IsString(name)) cJSON_AddStringToObject(ev, "synthName", name->valuestring);
+	cJSON_Delete(info);
+
 	g2_listener_start();
 	g2_unlock_stream();
 	/* Consume START_COMM ACK from listener queue. */
@@ -1104,8 +1225,8 @@ static void do_reconnect(void) {
 	if (g2_msg_recv(&ack, USB_TIMEOUT_STANDARD_MS) == 0)
 		g2_msg_free(&ack);
 
-	printf("{\"type\":\"device_reconnected\"}\n");
-	fflush(stdout);
+	emit(ev);
+	cJSON_Delete(ev);
 }
 
 /* ── entry point ───────────────────────────────────────────────────────── */
@@ -1115,6 +1236,9 @@ static void do_reconnect(void) {
  * knob/morph-range drag) can starve param_change/morph_change forwarding for the whole
  * burst, since daemon_dequeue() keeps returning non-NULL. */
 #define STDIN_DRAIN_BATCH 8
+
+/* How long the startup connect retries a G2 that can't be opened before reporting usb_driver_error. */
+#define DRIVER_SETTLE_MS 5000
 
 int g2_daemon_run(output_format_t format, int debug) {
 	(void)format;
@@ -1140,8 +1264,17 @@ int g2_daemon_run(output_format_t format, int debug) {
 	{
 		int conn_err;
 		int wait_iters = 0;
+		long long open_failed_since = 0;
 		while (daemon_running && (conn_err = g2_connect_silent()) < 0) {
 			if (conn_err == G2_ERR_CLAIM_INTERFACE) {
+				/* A G2 that was just plugged in can still be getting its driver (Windows: WinUSB not started
+				 * yet, NOT_SUPPORTED for a moment): retry briefly before reporting a driver error. Under the
+				 * editor's 8 s startup inactivity timeout. */
+				if (!open_failed_since) open_failed_since = now_ms();
+				if (now_ms() - open_failed_since < DRIVER_SETTLE_MS) {
+					usleep(250000);
+					continue;
+				}
 				cJSON *ev = cJSON_CreateObject();
 				cJSON_AddStringToObject(ev, "type", "usb_driver_error");
 				cJSON_AddStringToObject(ev, "code", libusb_error_name(g2_get_last_usb_error()));
