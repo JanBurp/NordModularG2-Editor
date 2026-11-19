@@ -8,11 +8,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.8.3] - 2026-11-19
-
 ### New
 - Mini Mutator in Patch Toolbar (with keycommands)
 - Copy param(s) to all/other Variations (in ContextMenu's and Edit menu)
+- VU Meter Graph
+
+## [0.8.3] - 2026-11-19
+
+### New
 - Bar below MorphGroups shows how many morphs are assigned, click on it to show the Morph SidePanel
 - Morph SidePanel: shows all morph assigments, and edit them in place
 - Copy Morph Groups (or All) to other Variations
