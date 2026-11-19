@@ -1267,6 +1267,24 @@ function runHelper(cmd: string, args: string[]): Promise<{ ok: boolean; error?: 
 		proc.on('close', (code) => resolve(code === 0 ? { ok: true } : { ok: false, error: stderr.trim() || `exit code ${code}` }));
 	});
 }
+// The driver switch re-enumerates every G2 at a new address. Views whose G2 vanished (their daemon
+// failed on the old driver, so it couldn't follow it) take the G2s no view owns, instead of the
+// device scan adding those as new G2s.
+async function rebindAfterDriverSwitch(): Promise<void> {
+	const devices = await listAttachedDevices().catch(() => []);
+	const owned = new Set(Array.from(sessionByWebContentsId.values(), (s) => s.id));
+	const free = devices.filter((d) => !owned.has(d.id));
+	for (const session of sessionByWebContentsId.values()) {
+		if (session.daemonProcess || devices.some((d) => d.id === session.id)) continue;
+		const d = free.shift();
+		if (!d) break;
+		console.log(`[usb-helper] ${session.id} re-enumerated, now ${d.id}`);
+		unregisterSession(session);
+		rekeySession(session, d.bus, d.device);
+	}
+	broadcastDevicesChanged();
+}
+
 ipcMain.handle('usb:install-helper', async (): Promise<{ ok: boolean; error?: string }> => {
 	const resource = (devDir: string, name: string) =>
 		app.isPackaged ? path.join(process.resourcesPath, name) : path.join(process.env.APP_ROOT!, 'resources', devDir, name);
@@ -1276,11 +1294,15 @@ ipcMain.handle('usb:install-helper', async (): Promise<{ ok: boolean; error?: st
 		const args = `--vid 0x0FFC --pid 0x0002 --type 0 --name "Nord Modular G2" --manufacturer "Clavia DMI" --dest "${dest}"`;
 		const cmdLine = `/c ""${resource('', 'wdi-simple.exe')}" ${args} > "${log}" 2>&1"`;
 		fs.rmSync(log, { force: true }); // no stale output when the UAC prompt is declined
+		driverSwitchInFlight = true;
 		const res = await runHelper('powershell.exe', [
 			'-NoProfile',
 			'-Command',
 			`$p = Start-Process -FilePath cmd.exe -ArgumentList '${cmdLine.replace(/'/g, "''")}' -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit $p.ExitCode`,
 		]);
+		if (res.ok) await rebindAfterDriverSwitch();
+		driverSwitchInFlight = false;
+		lastUnclaimed = [];
 		const output = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim() : '';
 		console.log(`[usb-helper] wdi-simple: ${res.ok ? 'ok' : res.error}\n${output}`);
 		// wdi-simple prints each step's result; its last line is the failing one
@@ -1358,6 +1380,8 @@ let scanInFlight: Promise<void> | null = null;
 let lastUnclaimed: string[] = [];
 // Devices closed by the user: the background scan leaves them alone until they are unplugged.
 const closedIds = new Set<string>();
+// Set while "Install G2 driver" runs: the G2s re-enumerate, see rebindAfterDriverSwitch.
+let driverSwitchInFlight = false;
 
 // The background scan adds hot-plugged G2s; the Window menu's "Scan for Devices" adds them at once
 // and says so when there are none.
@@ -1372,6 +1396,7 @@ async function scanForDevices(manual = false): Promise<void> {
 }
 
 async function scan(manual: boolean): Promise<void> {
+	if (driverSwitchInFlight && !manual) return;
 	const devices = await listAttachedDevices().catch(() => []);
 	for (const id of closedIds) if (manual || !devices.some((d) => d.id === id)) closedIds.delete(id);
 	// A view whose daemon exited still owns its G2 (it reconnects from that view): no second view for it.
