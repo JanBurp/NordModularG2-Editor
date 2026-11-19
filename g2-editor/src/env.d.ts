@@ -60,7 +60,7 @@ declare global {
 			getLatestVersion: () => Promise<string | null>;
 			claimStartupSplash: () => Promise<boolean>;
 			openExternal: (url: string) => void;
-			installUsbHelper: () => Promise<{ ok: boolean; error?: string }>;
+			installUsbHelper: () => Promise<{ ok: boolean; error?: string; assigned?: boolean }>;
 			setTheme: (mode: 'system' | 'light' | 'dark') => Promise<void>;
 			selectBankFolder: (defaultPath?: string) => Promise<{ success: boolean; folder?: string }>;
 			selectPchListFile: () => Promise<{ success: boolean; filepath?: string }>;

@@ -84,7 +84,8 @@
 		helperError.value = '';
 		const res = await window.electronAPI.installUsbHelper();
 		installing.value = false;
-		if (res.ok) emit('retry');
+		// assigned: this view had no G2 (it had no driver) and connects on the new assignment itself
+		if (res.ok && !res.assigned) emit('retry');
 		else helperError.value = res.error ?? 'unknown error';
 	}
 </script>

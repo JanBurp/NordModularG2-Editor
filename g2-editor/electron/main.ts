@@ -708,7 +708,8 @@ ipcMain.on('cli:watch-stop', (event) => {
 
 // --- Device discovery / multi-window management ---
 
-async function listAttachedDevices(): Promise<{ bus: number; device: number; id: string; alreadyConnected: boolean }[]> {
+type AttachedDevice = { bus: number; device: number; id: string; alreadyConnected: boolean };
+async function listAttachedDevices(): Promise<AttachedDevice[]> {
 	// Set by e2e specs so neither startup nor the renderer ever binds to real attached hardware.
 	if (process.env.G2_HIDE_DEVICES === '1') return [];
 	const out = await runCliOneShot(['--json', 'list-devices']);
@@ -1257,56 +1258,68 @@ ipcMain.on('shell:openExternal', (_, url: string) => {
  * prompt), then re-apply rules to a G2 already plugged in. The rule's text is read here and passed
  * as an argument: root often can't read an AppImage's FUSE mount, so it can't copy the file itself. */
 const UDEV_RULES = '70-nord-g2.rules';
-function runHelper(cmd: string, args: string[]): Promise<{ ok: boolean; error?: string }> {
+function runHelper(cmd: string, args: string[]): Promise<{ ok: boolean; error?: string; code?: number | null }> {
 	return new Promise((resolve) => {
 		const proc = spawn(cmd, args);
 		let stderr = '';
 		proc.stderr.on('data', (d) => (stderr += d));
 		proc.on('error', (e) => resolve({ ok: false, error: e.message }));
-		// pkexec: 126 = password dialog dismissed, 127 = not authorized; powershell: 1 = UAC prompt declined
-		proc.on('close', (code) => resolve(code === 0 ? { ok: true } : { ok: false, error: stderr.trim() || `exit code ${code}` }));
+		// pkexec: 126 = password dialog dismissed, 127 = not authorized; powershell: see UAC_DECLINED
+		proc.on('close', (code) => resolve(code === 0 ? { ok: true } : { ok: false, code, error: stderr.trim() || `exit code ${code}` }));
 	});
 }
-// The driver switch re-enumerates every G2 at a new address. Views whose G2 vanished (their daemon
-// failed on the old driver, so it couldn't follow it) take the G2s no view owns, instead of the
-// device scan adding those as new G2s.
+const UAC_DECLINED = 1223; // Win32 ERROR_CANCELLED
+// The driver switch re-enumerates every G2 at a new address: views take them back right away (see
+// adoptMovedG2s), instead of the device scan adding them as new G2s. Views without a G2 (it had no
+// driver, so libusb never listed it) are assigned one like addDevice does, and connect on that themselves.
 async function rebindAfterDriverSwitch(): Promise<void> {
 	const devices = await listAttachedDevices().catch(() => []);
 	const owned = new Set(Array.from(sessionByWebContentsId.values(), (s) => s.id));
-	const free = devices.filter((d) => !owned.has(d.id));
-	for (const session of sessionByWebContentsId.values()) {
-		if (session.daemonProcess || devices.some((d) => d.id === session.id)) continue;
+	const free = adoptMovedG2s(
+		devices,
+		devices.filter((d) => !owned.has(d.id)),
+	);
+	for (const dv of sortedViews()) {
+		if (sessionByWebContentsId.has(dv.view.webContents.id)) continue;
 		const d = free.shift();
 		if (!d) break;
-		console.log(`[usb-helper] ${session.id} re-enumerated, now ${d.id}`);
-		unregisterSession(session);
-		rekeySession(session, d.bus, d.device);
+		claimForView(dv.view.webContents, d.bus, d.device);
 	}
 	broadcastDevicesChanged();
 }
 
-ipcMain.handle('usb:install-helper', async (): Promise<{ ok: boolean; error?: string }> => {
+// assigned: the asking view had no G2 and was given one; it connects on devices:assigned, so no retry.
+ipcMain.handle('usb:install-helper', async (event): Promise<{ ok: boolean; error?: string; assigned?: boolean }> => {
 	const resource = (devDir: string, name: string) =>
 		app.isPackaged ? path.join(process.resourcesPath, name) : path.join(process.env.APP_ROOT!, 'resources', devDir, name);
 	if (process.platform === 'win32') {
 		const log = path.join(LOG_DIR, 'winusb-install.log');
 		const dest = path.join(app.getPath('temp'), 'g2-winusb-driver');
 		const args = `--vid 0x0FFC --pid 0x0002 --type 0 --name "Nord Modular G2" --manufacturer "Clavia DMI" --dest "${dest}"`;
-		const cmdLine = `/c ""${resource('', 'wdi-simple.exe')}" ${args} > "${log}" 2>&1"`;
+		// After a successful switch, restart the G2s: with the editor running, Windows sometimes fails to
+		// start a G2 that had no driver on WinUSB (code 10) until it is restarted. Exit code stays wdi-simple's.
+		const restart = `pnputil /restart-device /deviceid "USB\\VID_0FFC&PID_0002" >> "${log}" 2>&1`;
+		const cmdLine = `/c ""${resource('', 'wdi-simple.exe')}" ${args} > "${log}" 2>&1 && (${restart} & exit 0)"`;
 		fs.rmSync(log, { force: true }); // no stale output when the UAC prompt is declined
 		driverSwitchInFlight = true;
 		const res = await runHelper('powershell.exe', [
 			'-NoProfile',
 			'-Command',
-			`$p = Start-Process -FilePath cmd.exe -ArgumentList '${cmdLine.replace(/'/g, "''")}' -Verb RunAs -WindowStyle Hidden -Wait -PassThru; exit $p.ExitCode`,
+			// Process.Start, not Start-Process: a declined UAC prompt then throws a Win32Exception with
+			// code UAC_DECLINED (Start-Process only gives a localised message, and exits 0 unless caught).
+			`$s = New-Object Diagnostics.ProcessStartInfo cmd.exe, '${cmdLine.replace(/'/g, "''")}'; $s.Verb = 'runas'; $s.UseShellExecute = $true; $s.WindowStyle = 'Hidden'; ` +
+				`try { $p = [Diagnostics.Process]::Start($s) } catch { $e = $_.Exception.InnerException; [Console]::Error.WriteLine($e.Message); if ($e.NativeErrorCode) { exit $e.NativeErrorCode } else { exit 1 } }; $p.WaitForExit(); exit $p.ExitCode`,
 		]);
+		if (res.code === UAC_DECLINED) res.error = 'administrator permission was declined. Click Install G2 driver to try again.';
+		const unbound = !sessionByWebContentsId.has(event.sender.id);
 		if (res.ok) await rebindAfterDriverSwitch();
 		driverSwitchInFlight = false;
 		lastUnclaimed = [];
 		const output = fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim() : '';
 		console.log(`[usb-helper] wdi-simple: ${res.ok ? 'ok' : res.error}\n${output}`);
 		// wdi-simple prints each step's result; its last line is the failing one
-		return res.ok ? res : { ok: false, error: output.split('\n').pop()?.trim() || res.error };
+		if (res.ok) return { ok: true, assigned: unbound && sessionByWebContentsId.has(event.sender.id) };
+		return { ok: false, error: output.split('\n').pop()?.trim() || res.error };
 	}
 	if (process.platform !== 'linux') return { ok: false, error: 'not supported on this platform' };
 	const script = `printf '%s' "$1" > /etc/udev/rules.d/${UDEV_RULES} && chmod 644 /etc/udev/rules.d/${UDEV_RULES} && udevadm control --reload-rules && udevadm trigger --subsystem-match=usb --attr-match=idVendor=0ffc && udevadm settle`;
@@ -1413,7 +1426,26 @@ async function scan(manual: boolean): Promise<void> {
 		});
 		return;
 	}
-	for (const d of unclaimed) if (confirmed.includes(d.id)) addDevice(d.bus, d.device);
+	const fresh = unclaimed.filter((d) => confirmed.includes(d.id));
+	const left = adoptMovedG2s(devices, fresh);
+	if (left.length < fresh.length) broadcastDevicesChanged();
+	for (const d of left) addDevice(d.bus, d.device);
+}
+
+// A view whose daemon isn't running (it stopped on a driver error) can't follow its G2 to a new
+// address (driver switch, device restart, other USB port). Such a view takes one of the unowned G2s
+// in `free` instead, and connects on Retry. Returns the G2s left over.
+function adoptMovedG2s(devices: AttachedDevice[], free: AttachedDevice[]): AttachedDevice[] {
+	const left = [...free];
+	for (const session of sessionByWebContentsId.values()) {
+		if (session.daemonProcess || devices.some((d) => d.id === session.id)) continue;
+		const d = left.shift();
+		if (!d) break;
+		console.log(`[devices] ${session.id} re-enumerated, now ${d.id}`);
+		unregisterSession(session);
+		rekeySession(session, d.bus, d.device);
+	}
+	return left;
 }
 
 function windowMenuItems(): Electron.MenuItemConstructorOptions[] {
