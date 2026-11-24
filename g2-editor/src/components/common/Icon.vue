@@ -26,6 +26,9 @@
 		pencil: ['M10.5 2.5l3 3L6 13l-3.5.5L3 10z', 'M9 4l3 3'],
 		star: ['M8 1.5l1.9 4.1 4.4.5-3.3 3 .9 4.4L8 11.3l-3.9 2.2.9-4.4-3.3-3 4.4-.5z'],
 		trash: ['M2.5 4h11', 'M6 4V2.5h4V4', 'M4 4l.7 9.5h6.6L12 4', 'M6.5 6.5v4.5', 'M9.5 6.5v4.5'],
+		plus: ['M8 3v10', 'M3 8h10'],
+		export: ['M8 10V2', 'M5 5l3-3 3 3', 'M2.5 9.5v4h11v-4'], // arrow out of a tray
+		import: ['M8 2v8', 'M5 7l3 3 3-3', 'M2.5 9.5v4h11v-4'], // arrow into a tray
 		triangleUp: ['M3 12h10L8 4z'],
 		triangleDown: ['M3 4h10L8 12z'],
 		splitRestore: ['M3 1.5h10', 'M3 14.5h10', 'M4 3.5h8L8 7.5z', 'M4 12.5h8L8 8.5z'],

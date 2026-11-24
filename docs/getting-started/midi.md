@@ -17,7 +17,7 @@ Ports are remembered by name, so a controller that is unplugged and plugged back
 
 | Setting | Meaning |
 |---|---|
-| Enabled | Turns the mirror on for this G2 (each G2 has its own settings). |
+| Checkbox in the header | Turns the mirror on for this G2 (each G2 has its own settings). |
 | MIDI In / MIDI Out | The ports the CCs come in on and go out to. |
 | Channel A–D | **As G2** uses the slot channels from the G2's Synth Settings; pick a channel to override it. |
 | Snapshot → Send | Sends the current value of every assigned CC. |
@@ -28,7 +28,9 @@ The editor also sends a full snapshot whenever a patch is loaded, the focused sl
 
 ## Controllers
 
-Click **Add controller**, pick its **MIDI In** and **MIDI Out** ports, then click **Learn** next to a function and move a knob or press a button on the controller. The mapping can be edited afterwards:
+Each controller has its own profile: a name, its **MIDI In** and **MIDI Out** ports and its assignments. You can have several profiles, and every profile whose header checkbox is ticked works at the same time.
+
+Click **+** (Add controller), pick its **MIDI In** and **MIDI Out** ports, open a group of functions and click **Learn** next to a function, then move a knob or press a button on the controller. The assignment takes the channel the controller sent on, so one profile can mix channels. Every assignment can be edited afterwards:
 
 | Mode | Use for |
 |---|---|
@@ -37,6 +39,8 @@ Click **Add controller**, pick its **MIDI In** and **MIDI Out** ports, then clic
 | Rel. 2s compl. / Rel. offset 64 / Rel. sign bit | Endless encoders. Learn picks one automatically when the first two turns repeat an encoder step; check your controller's manual if the direction is wrong. |
 
 The editor sends values back on the MIDI Out port, so motorised faders, LED rings and button LEDs follow the editor. **Focused parameter** is the parameter the arrow keys change, on the canvas or a toolbar knob (Morph Groups, Parameter Pages, Patch Level); when the focus moves, the controller receives the new parameter's value. With **Play notes**, notes on the chosen channel play the G2 over USB.
+
+The export icon in a profile's header saves it to a `.g2midi` file named after the profile; the import icon next to **+** loads one or more of these files. The file name becomes the profile name, and a profile with the same name is replaced (it keeps its checkbox state), so an edited file can be imported again. The trash icon removes a profile.
 
 With several G2s open, controllers drive the device window that was focused last; that stays so while another application, such as a DAW, is in front.
 

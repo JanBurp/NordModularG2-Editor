@@ -252,6 +252,11 @@ body {
 	@apply mt-2 mb-1 text-sm text-content-secondary border-t border-line-subtle pt-2;
 }
 
+/* Icon-only button (Icon.vue inside), e.g. the MIDI profile header's Export/Remove */
+.icon-btn {
+	@apply shrink-0 p-1 cursor-pointer text-content-secondary hover:text-content-primary;
+}
+
 .module-bevel {
 	background:
 		linear-gradient(to bottom, rgba(255, 255, 255, 1) 0%, rgba(210, 210, 210, 0.15) 30%, transparent 100%) 0 0 / 100% 3px no-repeat,

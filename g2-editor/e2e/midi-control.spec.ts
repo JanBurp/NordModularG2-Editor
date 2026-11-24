@@ -41,7 +41,10 @@ test.describe('MIDI control of the editor', () => {
 		await settingsRow(page, 'MIDI In').locator('select').selectOption('Fake In');
 		await settingsRow(page, 'MIDI Out').locator('select').selectOption('Fake Out');
 
+		// Mapping groups start folded, like the Modules pane categories
 		const row = page.locator('[data-testid="midi-mapping"][data-target="variation:1"]');
+		await expect(row).toHaveCount(0);
+		await page.locator('[data-group="Variations"]').click();
 		await row.getByRole('button', { name: 'Learn' }).click();
 		await expect(row.getByRole('button', { name: 'Learn' })).toHaveClass(/animate-pulse/);
 		await midiIn(page, [0x90, 61, 100]); // note on, channel 1

@@ -3,6 +3,10 @@
 		<div class="flex items-center gap-2 cursor-pointer select-none py-2 px-2 bg-surface-0 text-content-secondary text-sm" @click="toggle">
 			<Icon :name="open ? 'chevronDown' : 'chevronRight'" class="w-2.5 h-2.5 text-content-muted shrink-0" />
 			<span class="font-medium">{{ title }}</span>
+			<!-- controls in the header (e.g. a MIDI profile's On/Export/Remove); clicking them doesn't fold -->
+			<div v-if="$slots.header" class="ml-auto flex items-center gap-2" @click.stop>
+				<slot name="header" />
+			</div>
 		</div>
 		<div v-show="open" class="px-2 py-2 bg-surface-1">
 			<slot />

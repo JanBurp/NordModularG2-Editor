@@ -29,16 +29,14 @@
 			<StateMessage v-if="!ready" variant="loading" message="Loading modules…" />
 			<div v-for="category in ready ? categories : []" :key="category" class="mb-2">
 				<div v-if="categoryMatchesSearch(category)">
-					<div
-						class="flex items-center gap-2 py-2 px-1 cursor-pointer text-xs font-semibold text-content-secondary border-b border-line-subtle hover:text-content-primary"
+					<CategoryHeader
+						:open="isExpanded(category)"
+						:label="category"
+						:count="getModulesByCategory(category).length"
 						@click="toggleCategory(category)"
 						@mouseenter="showHint('expandCollapse')"
 						@mouseleave="clearHint"
-					>
-						<span class="w-3 text-content-muted"><Icon :name="isExpanded(category) ? 'chevronDown' : 'chevronRight'" class="w-2.5 h-2.5" /></span>
-						{{ category }}
-						<span class="font-normal text-content-muted text-xs">({{ getModulesByCategory(category).length }})</span>
-					</div>
+					/>
 
 					<div v-if="isExpanded(category)" class="flex flex-col gap-2 py-2">
 						<template v-for="module in getModulesByCategory(category)" :key="module.id">
@@ -82,6 +80,7 @@
 	import SearchInput from '../common/SearchInput.vue';
 	import StateMessage from '../browser/StateMessage.vue';
 	import Icon from '../common/Icon.vue';
+	import CategoryHeader from '../common/CategoryHeader.vue';
 	import { getModule, getDefaultParamValues, getAllCategories, getModulesByCategory as getModulesByCategoryRaw } from '../../renderer/nmg2mods';
 	import { filterCategoryModules } from '../../renderer/moduleSearch';
 	import type { ModuleDefinition } from '@/types';

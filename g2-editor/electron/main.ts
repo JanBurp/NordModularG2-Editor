@@ -1078,6 +1078,27 @@ ipcMain.handle('bank:select-folder', async (event, defaultPath?: string) => {
 	return { success: true, folder: result.filePaths[0] };
 });
 
+// MIDI controller profiles (.g2midi, JSON): the file name is the profile name.
+ipcMain.handle('midi:export-profile', async (event, name: string, json: string) => {
+	if (typeof name !== 'string' || typeof json !== 'string') throw new Error('Invalid profile');
+	const result = await dialog.showSaveDialog(hostWindow(event.sender)!, {
+		filters: [{ name: 'MIDI Controller Profiles', extensions: ['g2midi'] }],
+		defaultPath: `${name.replace(/[/\\:*?"<>|]/g, '-') || 'Controller'}.g2midi`,
+	});
+	if (result.canceled || !result.filePath) return { success: false };
+	fs.writeFileSync(result.filePath, json);
+	return { success: true };
+});
+
+ipcMain.handle('midi:import-profiles', async (event) => {
+	const result = await dialog.showOpenDialog(hostWindow(event.sender)!, {
+		filters: [{ name: 'MIDI Controller Profiles', extensions: ['g2midi'] }],
+		properties: ['openFile', 'multiSelections'],
+	});
+	if (result.canceled) return [];
+	return result.filePaths.map((f) => ({ name: path.basename(f, path.extname(f)), json: fs.readFileSync(f, 'utf-8') }));
+});
+
 ipcMain.handle('bank:select-pchlist', async (event) => {
 	const browserWin = hostWindow(event.sender);
 	const result = await dialog.showOpenDialog(browserWin!, {
