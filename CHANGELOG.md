@@ -9,9 +9,12 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### New
+- VU Meter Graph
+- MIDI CC's over USB: Editor sends/receives the patches' MIDI CCs over the computer's MIDI ports.
+- MIDI controlling the editor: focused parameter, morph knobs, Parameter Pages, variations, slots, clock, and more. With Learn, pickup/relative modes and value feedback.
 - Mini Mutator in Patch Toolbar (with keycommands)
 - Copy param(s) to all/other Variations (in ContextMenu's and Edit menu)
-- VU Meter Graph
+
 
 ## [0.8.3] - 2026-11-19
 
@@ -21,8 +24,6 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Copy Morph Groups (or All) to other Variations
 - Block non morphable assignments
 - Ctrl/Cmd-click on a knob, slider or NoteSeq step assigns a Morph from the current value to the clicked position, instead of always the full range
-- MIDI CC's over USB: Editor sends/receives the patches' MIDI CCs over the computer's MIDI ports.
-- MIDI controlling the editor: focused parameter, morph knobs, Parameter Pages, variations, slots, clock, and more. With Learn, pickup/relative modes and value feedback.
 
 ### Changed
 - Buttons that have Morph assigned now are colored fully instead of only a small line.
