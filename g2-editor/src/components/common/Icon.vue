@@ -29,6 +29,7 @@
 		plus: ['M8 3v10', 'M3 8h10'],
 		export: ['M8 10V2', 'M5 5l3-3 3 3', 'M2.5 9.5v4h11v-4'], // arrow out of a tray
 		import: ['M8 2v8', 'M5 7l3 3 3-3', 'M2.5 9.5v4h11v-4'], // arrow into a tray
+		save: ['M2.5 2.5h9l2 2v9h-11z', 'M5 2.5v3.5h5V2.5', 'M5 13.5v-4h6v4'], // floppy disk
 		triangleUp: ['M3 12h10L8 4z'],
 		triangleDown: ['M3 4h10L8 12z'],
 		splitRestore: ['M3 1.5h10', 'M3 14.5h10', 'M4 3.5h8L8 7.5z', 'M4 12.5h8L8 8.5z'],

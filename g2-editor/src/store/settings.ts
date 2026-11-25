@@ -92,7 +92,6 @@ export const useSettingsStore = defineStore('settings', {
 			this.showStatusBar = value;
 		},
 		toggleSidebar(tab: PaneTab) {
-			this.settingsSection = null;
 			if (this.rightPaneTab === tab) {
 				this.showRightPane = !this.showRightPane;
 				if (this.showRightPane === false) {

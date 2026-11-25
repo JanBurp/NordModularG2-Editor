@@ -2,18 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { defineStore } from 'pinia';
-import type { SlotLabel } from '@/types';
 import { RELATIVE_MODES, type MappingMode } from '@/midi/scale';
-
-// G2-CC mirror: the editor sends and receives the patches' MIDI CC assignments itself, translated
-// to/from the USB param stream. Per G2 (keyed by synth name); channels follow the G2's synth
-// settings unless overridden (1-16).
-export interface MirrorConfig {
-	enabled: boolean;
-	inPort: string;
-	outPort: string;
-	channelOverride: Record<SlotLabel, number | null>;
-}
 
 // One controller message bound to one editor target (see midi/targets.ts for the ids).
 export interface MidiMapping {
@@ -34,17 +23,18 @@ export interface ControllerProfile {
 	outPort: string;
 	noteForward: boolean; // notes on noteChannel play the G2 (play-note over USB)
 	noteChannel: number; // 1-16
+	mirror: boolean; // G2-CC mirror on these ports (see midi/ccMirror.ts)
 	mappings: MidiMapping[];
 }
 
 // A profile on disk (<name>.g2midi): everything but the name (the file name), id and On switch.
-type ProfileFile = Pick<ControllerProfile, 'inPort' | 'outPort' | 'noteForward' | 'noteChannel' | 'mappings'>;
+type ProfileFile = Pick<ControllerProfile, 'inPort' | 'outPort' | 'noteForward' | 'noteChannel' | 'mirror' | 'mappings'>;
 const FILE_FORMAT = 'g2-editor-midi-profile';
 const MODES: readonly MappingMode[] = ['absolute', 'pickup', ...RELATIVE_MODES];
 
 export function profileToFile(p: ControllerProfile): string {
-	const { inPort, outPort, noteForward, noteChannel, mappings } = p;
-	return JSON.stringify({ format: FILE_FORMAT, version: 1, inPort, outPort, noteForward, noteChannel, mappings }, null, '\t');
+	const { inPort, outPort, noteForward, noteChannel, mirror, mappings } = p;
+	return JSON.stringify({ format: FILE_FORMAT, version: 1, inPort, outPort, noteForward, noteChannel, mirror, mappings }, null, '\t');
 }
 
 const isInt = (v: unknown, min: number, max: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
@@ -69,25 +59,16 @@ export function profileFromFile(json: string): ProfileFile {
 		);
 	if (!ok) throw new Error('invalid MIDI controller profile');
 	const mappings = f.mappings.map(({ target, msg, channel, number, mode }: MidiMapping) => ({ target, msg, channel, number, mode }));
-	return { inPort: f.inPort, outPort: f.outPort, noteForward: f.noteForward, noteChannel: f.noteChannel, mappings };
-}
-
-export function defaultMirror(): MirrorConfig {
-	return { enabled: false, inPort: '', outPort: '', channelOverride: { A: null, B: null, C: null, D: null } };
+	return { inPort: f.inPort, outPort: f.outPort, noteForward: f.noteForward, noteChannel: f.noteChannel, mirror: f.mirror === true, mappings };
 }
 
 export const useMidiStore = defineStore('midi', {
 	state: () => ({
-		mirror: {} as Record<string, MirrorConfig>,
 		profiles: [] as ControllerProfile[],
 		// Learn: the profile and target waiting for the next controller message (not persisted).
 		learning: null as { profileId: string; target: string } | null,
 	}),
 	actions: {
-		mirrorFor(synthName: string): MirrorConfig {
-			if (!this.mirror[synthName]) this.mirror[synthName] = defaultMirror();
-			return this.mirror[synthName];
-		},
 		addProfile(): ControllerProfile {
 			const p: ControllerProfile = {
 				id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
@@ -97,6 +78,7 @@ export const useMidiStore = defineStore('midi', {
 				outPort: '',
 				noteForward: false,
 				noteChannel: 1,
+				mirror: false,
 				mappings: [],
 			};
 			this.profiles.push(p);
@@ -133,5 +115,5 @@ export const useMidiStore = defineStore('midi', {
 			this.learning = null;
 		},
 	},
-	persist: { paths: ['mirror', 'profiles'] },
+	persist: { paths: ['profiles'] },
 });

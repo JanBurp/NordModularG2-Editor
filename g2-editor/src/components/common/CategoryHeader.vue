@@ -1,5 +1,5 @@
 <template>
-	<!-- Foldable category header (Modules pane categories, MIDI mapping groups); the parent handles @click -->
+	<!-- Foldable category header (Modules pane categories); the parent handles @click -->
 	<div
 		class="flex items-center gap-2 py-2 px-1 cursor-pointer text-xs font-semibold text-content-secondary border-b border-line-subtle hover:text-content-primary"
 	>

@@ -15,7 +15,6 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Mini Mutator in Patch Toolbar (with keycommands)
 - Copy param(s) to all/other Variations (in ContextMenu's and Edit menu)
 
-
 ## [0.8.3] - 2026-11-19
 
 ### New

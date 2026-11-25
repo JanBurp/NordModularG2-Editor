@@ -478,6 +478,8 @@
 	}
 	function onToggle(section: SettingsSection, v: boolean) {
 		openSections.value = v ? new Set([section]) : new Set();
+		// Remembered (persisted), so the pane reopens on it, also after a restart.
+		if (v) settings.settingsSection = section;
 	}
 
 	const selectedCategory = computed({

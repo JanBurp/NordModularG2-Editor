@@ -33,10 +33,11 @@ function setup() {
 		{ cc: 7, location: 2, moduleIndex: 2, paramIndex: 0 }, // patch volume
 	];
 	const midi = useMidiStore();
-	Object.assign(midi.mirrorFor('Test G2'), { enabled: true, inPort: 'In', outPort: 'Out' });
+	Object.assign(midi.addProfile(), { mirror: true, inPort: 'In', outPort: 'Out' });
+	const profile = midi.profiles[0];
 	const scope = effectScope();
 	scope.run(() => useCcMirror());
-	return { slots, midi, scope };
+	return { slots, midi, scope, profile };
 }
 
 beforeEach(() => {
@@ -88,11 +89,41 @@ describe('G2-CC mirror', () => {
 		setup();
 		await nextTick();
 		sent.length = 0;
-		sendMirrorSnapshot();
+		sendMirrorSnapshot(useMidiStore().profiles[0].id);
 		expect(sent).toHaveLength(2);
 		sent.length = 0;
 		useUiStore().variation = 1; // slot A is the focused slot
 		await nextTick();
 		expect(sent).toHaveLength(2);
+	});
+
+	it("leaves a CC the profile maps itself to the profile's mapping", async () => {
+		const { slots, midi, profile } = setup();
+		midi.setMapping(profile.id, { target: 'morph:0', msg: 'cc', channel: 1, number: 7, mode: 'absolute' });
+		await nextTick();
+		sent.length = 0;
+		inbound!(new Uint8Array([0xb0, 7, 64]));
+		expect(slots.slots.A.variations![0].patch.patchVol).toBe(100);
+		slots.slots.A.variations![0].patch.patchVol = 50;
+		await nextTick();
+		expect(sent).toEqual([]);
+	});
+
+	it('ignores input while Learn waits on the profile', async () => {
+		const { slots, midi, profile } = setup();
+		midi.startLearn(profile.id, 'morph:0');
+		inbound!(new Uint8Array([0xb0, 7, 64]));
+		expect(slots.slots.A.variations![0].patch.patchVol).toBe(100);
+	});
+
+	it('does nothing with the mirror off', async () => {
+		const { slots, profile } = setup();
+		profile.mirror = false;
+		await nextTick();
+		sent.length = 0;
+		expect(inbound).toBeNull();
+		slots.slots.A.variations![0].patch.morphDials[0] = 127;
+		await nextTick();
+		expect(sent).toEqual([]);
 	});
 });

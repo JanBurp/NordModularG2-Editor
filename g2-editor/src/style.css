@@ -252,9 +252,10 @@ body {
 	@apply mt-2 mb-1 text-sm text-content-secondary border-t border-line-subtle pt-2;
 }
 
-/* Icon-only button (Icon.vue inside), e.g. the MIDI profile header's Export/Remove */
+/* Icon-only button (Icon.vue inside), e.g. the MIDI profile header's Save/Remove: a fixed square,
+   so icons (and a checkbox in the same box) line up in columns */
 .icon-btn {
-	@apply shrink-0 p-1 cursor-pointer text-content-secondary hover:text-content-primary;
+	@apply shrink-0 w-6 h-6 flex items-center justify-center cursor-pointer text-content-secondary hover:text-content-primary;
 }
 
 .module-bevel {

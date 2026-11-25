@@ -48,6 +48,19 @@ function refresh(): void {
 	}
 }
 
+// Listener changes come in bursts (a watcher unsubscribes every port, then subscribes them again):
+// refresh once afterwards, so a port that is still wanted is never closed and reopened. Its close()
+// is async and could finish after the open(), leaving the port closed.
+let refreshQueued = false;
+function queueRefresh(): void {
+	if (refreshQueued) return;
+	refreshQueued = true;
+	void Promise.resolve().then(() => {
+		refreshQueued = false;
+		refresh();
+	});
+}
+
 export function initMidi(): Promise<void> {
 	if (!requested) {
 		requested = (navigator.requestMIDIAccess?.({ sysex: false }) ?? Promise.reject(new Error('Web MIDI unavailable')))
@@ -70,11 +83,11 @@ export function onMidiMessage(portName: string, cb: MidiListener): () => void {
 	let set = listeners.get(portName);
 	if (!set) listeners.set(portName, (set = new Set()));
 	set.add(cb);
-	refresh();
+	queueRefresh();
 	return () => {
 		set.delete(cb);
 		if (set.size === 0) listeners.delete(portName);
-		refresh();
+		queueRefresh();
 	};
 }
 

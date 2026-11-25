@@ -12,47 +12,46 @@ import { SLOT_LABELS } from '@/constants';
 import { useDeviceStore } from '@/store/device';
 import { useSlotsStore } from '@/store/slots';
 import { useUiStore } from '@/store/ui';
-import { useMidiStore, type MirrorConfig } from '@/store/midi';
+import { useConnectedDevicesStore } from '@/store/connectedDevices';
+import { useMidiStore, type ControllerProfile } from '@/store/midi';
 import { applyAssignedParam, playingVariation, readAssignedParam, type ParamLocation } from '@/store/assignedParam';
 import { fromCC, toCC } from './scale';
 import { initMidi, onMidiMessage, sendMidi } from './webMidi';
 
 const CLOCK_RUN_CC = 80;
-const OFF = 17; // synth-settings channel value for Off (1-based channels)
 
 const valid = (ch: number | null | undefined): ch is number => !!ch && ch >= 1 && ch <= 16;
 
-export function mirrorChannel(cfg: MirrorConfig, midiSlots: Record<SlotLabel, number> | undefined, slot: SlotLabel): number | null {
-	const ch = cfg.channelOverride[slot] ?? midiSlots?.[slot] ?? OFF;
-	return valid(ch) ? ch : null;
+// A CC the profile maps itself drives the editor, not the patch: the profile's mapping wins.
+const owned = (p: ControllerProfile, ch: number, cc: number) => p.mappings.some((m) => m.msg === 'cc' && m.channel === ch && m.number === cc);
+
+let snapshot: (profileId: string) => void = () => {};
+// The Settings "Send snapshot" button: every assigned CC's current value to one profile.
+export function sendMirrorSnapshot(profileId: string): void {
+	snapshot(profileId);
 }
 
-let snapshot: () => void = () => {};
-// The Settings "Send snapshot" button: every assigned CC's current value.
-export function sendMirrorSnapshot(): void {
-	snapshot();
-}
-
-// Once per device view (App.vue).
+// Once per device view (App.vue). Runs on the ports of every enabled profile with the mirror on;
+// like the controllers, only the active view reacts.
 export function useCcMirror(): void {
 	const device = useDeviceStore();
+	const devices = useConnectedDevicesStore();
 	const slotsStore = useSlotsStore();
 	const ui = useUiStore();
 	const midi = useMidiStore();
 
-	const config = computed(() => {
-		const name = device.device?.synthName;
-		return name ? midi.mirror[name] : undefined;
-	});
-	const channelOf = (slot: SlotLabel) => (config.value ? mirrorChannel(config.value, device.device?.midi.slots, slot) : null);
+	const mirrors = computed(() => (devices.selfActive ? midi.profiles.filter((p) => p.enabled && p.mirror) : []));
+	const channelOf = (slot: SlotLabel) => {
+		const ch = device.device?.midi.slots[slot];
+		return valid(ch) ? ch : null;
+	};
 
-	// Last value received per "channel:cc": the param change it causes must not be sent back.
+	// Last value received per "profile|channel:cc": the param change it causes must not be sent back.
 	const lastIn = new Map<string, number>();
 
 	// Every assigned CC's current value, as "channel:cc" → 0..127.
 	const outgoing = computed(() => {
 		const out = new Map<string, number>();
-		if (!config.value?.enabled || !config.value.outPort) return out;
 		for (const slot of SLOT_LABELS) {
 			const ch = channelOf(slot);
 			if (!ch) continue;
@@ -65,16 +64,17 @@ export function useCcMirror(): void {
 		return out;
 	});
 
-	function send(key: string, value: number): void {
+	function send(p: ControllerProfile, key: string, value: number): void {
 		const [ch, cc] = key.split(':').map(Number);
-		sendMidi(config.value!.outPort, [0xb0 | (ch - 1), cc, value]);
+		if (!owned(p, ch, cc)) sendMidi(p.outPort, [0xb0 | (ch - 1), cc, value]);
 	}
 
-	snapshot = () => {
-		for (const [key, value] of outgoing.value) send(key, value);
+	snapshot = (profileId) => {
+		const p = mirrors.value.find((x) => x.id === profileId);
+		if (p?.outPort) for (const [key, value] of outgoing.value) send(p, key, value);
 	};
 
-	// A full snapshot when the context changes (patch load, slot focus, variation, port/channels);
+	// A full snapshot when the context changes (patch load, slot focus, variation, mirror ports);
 	// otherwise only the CCs whose value changed, by whatever path (edit, undo, Mutator, G2 front panel).
 	watch(
 		() =>
@@ -83,18 +83,25 @@ export function useCcMirror(): void {
 				SLOT_LABELS.map((s) => slotsStore.slots[s].patch),
 				SLOT_LABELS.map(playingVariation),
 				ui.slotInFocus,
-				config.value?.outPort,
+				mirrors.value.map((p) => `${p.id}:${p.outPort}`).join('\n'),
 			] as const,
-		([now, patches, variations, focus, port], [prev, prevPatches, prevVariations, prevFocus, prevPort]) => {
+		([now, patches, variations, focus, ports], [prev, prevPatches, prevVariations, prevFocus, prevPorts]) => {
 			const full =
-				focus !== prevFocus || port !== prevPort || patches.some((p, i) => p !== prevPatches[i]) || variations.some((v, i) => v !== prevVariations[i]);
-			for (const [key, value] of now) {
-				if (!full && prev.get(key) === value) continue;
-				if (!full && lastIn.get(key) === value) {
-					lastIn.delete(key);
-					continue;
+				focus !== prevFocus ||
+				ports !== prevPorts ||
+				patches.some((p, i) => p !== prevPatches[i]) ||
+				variations.some((v, i) => v !== prevVariations[i]);
+			for (const p of mirrors.value) {
+				if (!p.outPort) continue;
+				for (const [key, value] of now) {
+					if (!full && prev.get(key) === value) continue;
+					const inKey = `${p.id}|${key}`;
+					if (!full && lastIn.get(inKey) === value) {
+						lastIn.delete(inKey);
+						continue;
+					}
+					send(p, key, value);
 				}
-				send(key, value);
 			}
 		},
 	);
@@ -104,10 +111,12 @@ export function useCcMirror(): void {
 		return (device.device?.slots ?? []).filter((s) => s.active && s.key).map((s) => s.slot);
 	}
 
-	function onMessage(data: Uint8Array): void {
+	function onMessage(profileId: string, data: Uint8Array): void {
 		if ((data[0] & 0xf0) !== 0xb0 || data.length < 3) return;
+		const p = mirrors.value.find((x) => x.id === profileId);
 		const ch = (data[0] & 0x0f) + 1;
 		const cc = data[1];
+		if (!p || midi.learning?.profileId === p.id || owned(p, ch, cc)) return;
 		const value7 = data[2];
 		const global = device.device?.midi.slots.global;
 		const targets = new Set(SLOT_LABELS.filter((s) => channelOf(s) === ch));
@@ -125,23 +134,20 @@ export function useCcMirror(): void {
 				const value = fromCC(value7, r.max);
 				if (value === r.value) continue;
 				const outCh = channelOf(slot);
-				if (outCh) lastIn.set(`${outCh}:${cc}`, toCC(value, r.max));
+				if (outCh) lastIn.set(`${p.id}|${outCh}:${cc}`, toCC(value, r.max));
 				applyAssignedParam(slot, variation, loc, c.moduleIndex, c.paramIndex, value);
 			}
 		}
 	}
 
+	// Inputs of the mirror profiles; the profile is looked up per message, so edits apply at once.
 	watch(
-		() => (config.value?.enabled ? config.value.inPort : ''),
-		(port, _old, onCleanup) => {
-			if (!port) return;
-			onCleanup(onMidiMessage(port, onMessage));
+		() => mirrors.value.map((p) => `${p.id}:${p.inPort}`).join('\n'),
+		(_key, _old, onCleanup) => {
+			const offs = mirrors.value.filter((p) => p.inPort).map((p) => onMidiMessage(p.inPort, (data) => onMessage(p.id, data)));
+			if (mirrors.value.length) void initMidi();
+			onCleanup(() => offs.forEach((off) => off()));
 		},
-		{ immediate: true },
-	);
-	watch(
-		() => !!config.value?.enabled,
-		(on) => on && void initMidi(),
 		{ immediate: true },
 	);
 }

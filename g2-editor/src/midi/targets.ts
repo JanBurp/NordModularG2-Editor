@@ -81,6 +81,9 @@ const PATCH_SETTING_LABELS: Partial<Record<keyof PatchParamVariation, string>> =
 };
 
 // A press-only button.
+// The order of the groups in the Settings assignments table.
+const GROUP_ORDER = ['Patch', 'Clock', 'Global', 'Focus', 'Morph', 'Parameter Pages', 'Slots', 'Variations', 'Patch Settings', 'Mutator', 'Editor'];
+
 const button = (id: string, group: string, label: string, action: () => unknown, on?: () => boolean): ButtonTarget => ({
 	id,
 	group,
@@ -305,13 +308,6 @@ export function buildTargets(ctx: TargetContext): MidiTarget[] {
 			() => mutator.toggleLink(),
 			() => mutator.current.link,
 		),
-		button(
-			'mutatorSelectedOnly',
-			'Mutator',
-			'Selected modules only on/off',
-			() => mutator.toggleSelectedOnly(),
-			() => mutator.current.selectedOnly,
-		),
 		...MUTATOR_BOXES.map((name, n) =>
 			button(
 				`mutatorBox:${n}`,
@@ -345,7 +341,7 @@ export function buildTargets(ctx: TargetContext): MidiTarget[] {
 	for (const key of PATCH_PARAM_KEYS) {
 		const label = PATCH_SETTING_LABELS[key];
 		const at = patchParamSection(key);
-		if (label && at && PATCH_PARAM_MAX[key] !== undefined) targets.push(patchTarget(`patch:${key}`, 'Patch settings', label, at.section, at.local));
+		if (label && at && PATCH_PARAM_MAX[key] !== undefined) targets.push(patchTarget(`patch:${key}`, 'Patch Settings', label, at.section, at.local));
 	}
 
 	// Master clock and global settings.
@@ -375,6 +371,13 @@ export function buildTargets(ctx: TargetContext): MidiTarget[] {
 			'Global octave shift on/off',
 			() => device.setGlobalOctaveShiftActive(!device.device?.globalOctaveShiftActive),
 			() => !!device.device?.globalOctaveShiftActive,
+		),
+		button(
+			'perfMode',
+			'Global',
+			'Patch/Performance mode',
+			() => device.togglePerfMode(),
+			() => device.isHardwarePerformanceMode,
 		),
 	);
 
@@ -419,5 +422,6 @@ export function buildTargets(ctx: TargetContext): MidiTarget[] {
 		),
 	);
 
-	return targets;
+	// Stable sort: the targets keep their order within a group.
+	return targets.sort((x, y) => GROUP_ORDER.indexOf(x.group) - GROUP_ORDER.indexOf(y.group));
 }
