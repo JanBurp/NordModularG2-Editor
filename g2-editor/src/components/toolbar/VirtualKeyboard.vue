@@ -29,9 +29,9 @@
 					{{ midiNoteName(k.note) }}
 				</div>
 				<span
-					v-if="k.note === soundingNote && dotVisible"
+					v-if="(k.note === soundingNote && dotVisible) || lastPlayed.has(k.note)"
 					class="absolute left-1/2 -translate-x-1/2 w-3 h-3 rounded-full"
-					:class="k.black ? 'bg-white bottom-2' : 'bg-black bottom-4'"
+					:class="[k.black ? 'bg-white bottom-2' : 'bg-black bottom-4', k.note === soundingNote && dotVisible ? '' : 'opacity-25']"
 				/>
 			</div>
 		</div>
@@ -42,6 +42,8 @@
 	import { computed, onMounted, onUnmounted, ref } from 'vue';
 	import Button from './Button.vue';
 	import { useDeviceStore } from '../../store/device';
+	import { useSlotsStore } from '../../store/slots';
+	import { useUiStore } from '../../store/ui';
 	import { MidiNote as midiNoteName } from '../../renderer/parammap';
 	import { isBlackNote } from '../../renderer/pianoRoll';
 	import { useStatusHint } from '../../composables/useStatusHint';
@@ -72,6 +74,14 @@
 	const REPEAT_MS = 500; // A guess: the manual says only "play repeatedly" with no rate given.
 
 	const device = useDeviceStore();
+	const slotsStore = useSlotsStore();
+	const uiStore = useUiStore();
+
+	// Notes the G2 last played in the focused slot's patch (saved in the patch), shown as dimmed dots.
+	const lastPlayed = computed(() => {
+		const slot = uiStore.slotInFocus;
+		return new Set(slot ? (slotsStore.getPatchForSlot(slot)?.currentNotes ?? []) : []);
+	});
 
 	const keysEl = ref<HTMLElement | null>(null);
 	const containerWidth = ref(600);

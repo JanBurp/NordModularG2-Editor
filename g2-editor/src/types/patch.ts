@@ -197,6 +197,7 @@ export type RenameChange =
 export interface Patch {
 	areas: [Area, Area];
 	description?: PatchDescription;
+	currentNotes?: number[]; // notes last played on the G2, from the C_CURRENT_NOTE_2 ($69) section (read-only)
 	mode?: { area: 0 | 1; variation: number };
 	splitHeight?: number; // remembered voice-area height to restore split position after a Voice/FX toggle (session state; the .pch2 has only the single `height` field)
 	patchParams?: PatchParamVariation[];

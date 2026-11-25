@@ -176,6 +176,7 @@ class G2Parser {
 	private morphParamLabelsData: ParamLabel[][] = [];
 	private morphKeyboardAssignData: number[][] = [];
 	private pd: (PatchDescription | null)[] = [];
+	private currentNotes: number[][] = [];
 	// CONTROLLERS ($60) and C_KNOBS ($62) are both per-patch, so both are stored per-slot-index
 	// here (mirroring patchParamsData) — a .prf2's 4 slots would otherwise collide. controllersData
 	// used to be a single shared list: the last slot parsed won, and every slot was then
@@ -197,6 +198,7 @@ class G2Parser {
 
 		const g2section: Record<number, [string, (data: Uint8Array) => string | undefined | void]> = {
 			[SectionType.PATCH_DESC]: ['Patch Description', (d) => this.parsePatchDesc(d)],
+			[SectionType.CURRENT_NOTE]: ['Current Notes', (d) => this.parseCurrentNotes(d)],
 			[SectionType.MODULE_NAMES]: ['Module Names', (d) => this.parseModuleNames(d)],
 			[SectionType.MODULE_LIST]: ['Module List', (d) => this.parseModuleList(d)],
 			[SectionType.SEPARATOR]: ['Text Pad', (d) => this.parseTextPad(d)],
@@ -302,6 +304,10 @@ class G2Parser {
 
 	isPrf2(): string[] {
 		return this.slots;
+	}
+
+	getCurrentNotes(slot: number): number[] | null {
+		return this.currentNotes[slot] ?? null;
 	}
 
 	getpd(slot: number): PatchDescription | null {
@@ -693,6 +699,23 @@ class G2Parser {
 		return this.globalKnobsData;
 	}
 
+	// C_CURRENT_NOTE_2 ($69): the G2's last key event, then one {note, attack, release} entry per voice
+	// (7 bits each, count stored as count-1). An entry never played has attack 0 (idle default 64/0/0),
+	// so the notes kept are the distinct ones with a non-zero attack velocity.
+	private parseCurrentNotes(data: Uint8Array): void {
+		const notes = new Set<number>();
+		const entry = (first: boolean) => {
+			const note = first ? this.getBits(7, data) : this.getBits(7);
+			const attack = this.getBits(7);
+			this.getBits(7);
+			if (attack > 0) notes.add(note);
+		};
+		entry(true);
+		const count = this.getBits(5) + 1;
+		for (let i = 0; i < count; i++) entry(false);
+		this.currentNotes[this.aof >> 1] = [...notes];
+	}
+
 	private parsePatchDesc(data: Uint8Array): void {
 		const description_attrs: Record<string, number> = {
 			voices: 5,
@@ -735,6 +758,7 @@ export class PatchParser {
 		return {
 			areas: [this.patcher.getArea(slot * 2), this.patcher.getArea(slot * 2 + 1)],
 			description: this.patcher.getpd(slot) ?? undefined,
+			currentNotes: this.patcher.getCurrentNotes(slot) ?? undefined,
 			patchParams: this.patcher.getPatchParams(slot) ?? undefined,
 			controllers: controllers.length > 0 ? controllers : undefined,
 			paramPages: paramPages && paramPages.length > 0 ? paramPages : undefined,
