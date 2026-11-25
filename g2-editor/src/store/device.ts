@@ -29,6 +29,14 @@ export function statusDotClass(status: DeviceStatus): string {
 	return STATUS_MAP[status]?.dotClass ?? 'bg-surface-3';
 }
 
+// When the editor last sent each note to the G2 (play-note). Plain module state: only read on demand.
+const noteSentAt = new Map<number, number>();
+
+// True when the editor sent `note` within the last `ms`: a voice-table change for it is the editor's own.
+export function noteSentRecently(note: number, ms: number): boolean {
+	return Date.now() - (noteSentAt.get(note) ?? -Infinity) < ms;
+}
+
 export const useDeviceStore = defineStore('device', {
 	state: () => ({
 		status: DeviceStatus.Disconnected,
@@ -39,6 +47,8 @@ export const useDeviceStore = defineStore('device', {
 		pendingPerfBank: null as number | null,
 		pendingPerfLoc: null as number | null,
 		lastMidiCC: null as number | null,
+		// Notes the editor is sounding on the G2 now (Virtual Keyboard + MIDI note forward), via playNote.
+		heldNotes: [] as number[],
 		// Slots whose patch no longer matches the bank/patch the device reports (new patch, disk load).
 		staleOriginSlots: [] as SlotLabel[],
 		// 1-based bank/location a slot's patch (or the performance, key 'perf') was last stored at via Save in Synth.
@@ -234,7 +244,10 @@ export const useDeviceStore = defineStore('device', {
 		},
 
 		playNote(note: number, on: boolean): Promise<unknown> {
+			noteSentAt.set(note, Date.now());
+			if (!on) this.heldNotes = this.heldNotes.filter((n) => n !== note); // also when disconnected meanwhile
 			if (this.status !== DeviceStatus.Connected) return Promise.resolve();
+			if (on && !this.heldNotes.includes(note)) this.heldNotes = [...this.heldNotes, note];
 			return window.cli.run(['play-note', String(note), on ? '1' : '0']).catch((err: unknown) => console.error('play-note failed:', err));
 		},
 

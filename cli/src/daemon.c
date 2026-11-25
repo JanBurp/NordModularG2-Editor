@@ -893,6 +893,10 @@ static void execute_cmd(const char *line) {
 			g2_pending_rearm = 1;
 		}
 
+	} else if (strcmp(cmd, "get-current-note") == 0 && n >= 1) {
+		data = g2_get_current_note(arg_s(args, 0));
+		ret = data ? G2_OK : G2_ERR;
+
 	} else if (strcmp(cmd, "get-resources") == 0 && n >= 1) {
 		data = g2_get_resources(arg_s(args, 0));
 		ret = data ? G2_OK : G2_ERR;

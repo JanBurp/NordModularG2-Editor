@@ -102,6 +102,7 @@ static void print_usage(const char *prog) {
     printf("  get-global-knobs                                                                                  Fetch the Global Parameter Pages assignment list (system-wide, no slot)\n");
     printf("  copy-variation <slot> <from:0-8> <to:0-8>                                                         Copy one variation to another\n");
     printf("  get-resources <slot>                                                                              Get CPU/memory resource usage for slot (A-D)\n");
+    printf("  get-current-note <slot>                                                                           Get the G2's current notes (voice table) for slot (A-D)\n");
     printf("  voice-mode <slot> <0-3>                                                                           Set voice mode (0=poly 1=mono 2=legato 3=slgt) [calls get-patch, use in tmux only]\n");
     printf("  voice-count <slot> <1-32>                                                                         Set voice count [calls get-patch, use in tmux only]\n");
     printf("  send-controller-snapshot                                                                          Send all MIDI Controller values to MIDI OUT\n");
@@ -196,6 +197,15 @@ static int cmd_get_patch(int argc, char **argv, int i) {
             fprintf(stderr, "Failed to get patch\n");
         return 1;
     }
+    output_json(result, output_format);
+    cJSON_Delete(result);
+    return 0;
+}
+
+static int cmd_get_current_note(int argc, char **argv, int i) {
+    if (i + 1 >= argc) { fprintf(stderr, "Usage: get-current-note <slot>\n"); return 1; }
+    cJSON *result = g2_get_current_note(argv[i + 1]);
+    if (!result) { fprintf(stderr, "Failed to get current notes\n"); return 1; }
     output_json(result, output_format);
     cJSON_Delete(result);
     return 0;
@@ -1136,6 +1146,7 @@ static const cmd_entry_t commands[] = {
     { "get-patch-file",   cmd_get_patch_file   },
     { "get-perf-file",    cmd_get_perf_file    },
     { "get-resources",    cmd_get_resources    },
+    { "get-current-note", cmd_get_current_note },
     { "voice-mode",       cmd_voice_mode       },
     { "voice-count",      cmd_voice_count      },
     { "list",             cmd_list             },

@@ -2759,6 +2759,31 @@ cJSON *g2_get_resources(const char *slot_str) {
     return arr;
 }
 
+/* The G2's current notes for `slot` alone (0x68 → 0x69), without fetching the whole patch: ~3 ms,
+ * cheap enough to poll. Returns a hex string "69...", the C_CURRENT_NOTE_2 chunk exactly as a .pch2
+ * stores it. Uses the cached slot version, like the edit commands. */
+cJSON *g2_get_current_note(const char *slot_str) {
+    if (ensure_connected(1) < 0) { g2_err("Failed to connect to G2\n"); return NULL; }
+    int slot = parse_slot(slot_str);
+    if (slot < 0 || slot > 3) { g2_err("Invalid slot: %s\n", slot_str); return NULL; }
+    if (!g2_listener_active) g2_drain_quiet(USB_TIMEOUT_STALE_MS, NULL);
+
+    g2_msg_t r;
+    if (send_slot(slot, cable_get_version(slot), SUB_COMMAND_GET_CURRENT_NOTE, NULL, 0) < 0) {
+        g2_err("Failed to send get-current-note\n"); return NULL;
+    }
+    if (await_reply(is_current_note_reply, slot, 0, &r) != G2_OK) { g2_err("No current-note reply\n"); return NULL; }
+
+    size_t len = 3 + (((size_t)r.bulk[4] << 8) | r.bulk[5]);
+    char *hex = malloc(len * 2 + 1);
+    if (!hex) { g2_msg_free(&r); return NULL; }
+    for (size_t i = 0; i < len; i++) snprintf(hex + i * 2, 3, "%02x", r.bulk[3 + i]);
+    g2_msg_free(&r);
+    cJSON *out = cJSON_CreateString(hex);
+    free(hex);
+    return out;
+}
+
 /* Sets one per-slot byte of the performance settings: 0 = active, 1 = key, 2 = hold.
  * Deselecting the slot that has the keyboard hands the keyboard to the first slot still
  * selected, in the same write (reference editor: CPerformance::SetSlotSelection). */

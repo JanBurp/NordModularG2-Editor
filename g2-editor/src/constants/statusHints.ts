@@ -111,6 +111,8 @@ export const STATUS_HINTS = {
 	keyboardScroll: 'Click: scroll keyboard by an octave (<< >>) or a semitone (< >)',
 	keyboardDrone: 'Click: hold played note until clicked again',
 	keyboardRepeat: 'Click: repeatedly re-strike played note',
+	keyboardStoredNotes: 'Click: show the notes the G2 last played (grey dots)',
+	keyboardPollNotes: 'Click: follow keys played on the G2 (black dots); polls the G2 every 100 ms',
 	keyboardKeys: 'Click: play note · Drag: glide across keys',
 	miniMutate: 'Click/U: mutate the current variation (selected modules, or the whole patch)',
 	miniRandomize: 'Click/N: randomize the current variation (selected modules, or the whole patch)',

@@ -38,6 +38,8 @@ export const useSettingsStore = defineStore('settings', {
 		settingsSection: null as SettingsSection | null,
 		toolbarMode: 'classic' as ToolbarMode,
 		showVirtualKeyboard: false as boolean,
+		showStoredNotes: true as boolean, // Virtual Keyboard: grey dots for the G2's stored (last played) notes
+		pollPlayingNotes: true as boolean, // Virtual Keyboard: poll the G2 for keys played on it (black dots)
 		showMeterGraph: false as boolean,
 		meterGraphHeight: 180 as number, // px
 		showParamPages: false as boolean,
@@ -81,6 +83,12 @@ export const useSettingsStore = defineStore('settings', {
 		},
 		toggleVirtualKeyboard() {
 			this.showVirtualKeyboard = !this.showVirtualKeyboard;
+		},
+		toggleShowStoredNotes() {
+			this.showStoredNotes = !this.showStoredNotes;
+		},
+		togglePollPlayingNotes() {
+			this.pollPlayingNotes = !this.pollPlayingNotes;
 		},
 		toggleMeterGraph() {
 			this.showMeterGraph = !this.showMeterGraph;

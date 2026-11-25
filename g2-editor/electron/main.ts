@@ -363,8 +363,10 @@ function startDaemon(session: DeviceSession) {
 		for (const line of lines) {
 			const trimmed = line.trim();
 			if (!trimmed) continue;
+			const quietId = quietIds.size ? Number(/^\{"id":(\d+)/.exec(trimmed)?.[1]) : NaN;
 			// Truncated: slot_data/names lines are multi-KB and this runs on the main thread.
-			console.log(`[daemon-watch:${session.id}]`, line.length > 300 ? `${line.slice(0, 300)}… (${line.length} chars)` : line);
+			if (!quietIds.delete(quietId))
+				console.log(`[daemon-watch:${session.id}]`, line.length > 300 ? `${line.slice(0, 300)}… (${line.length} chars)` : line);
 			// Only command responses ({"id":...}) need parsing here; events go to the renderer verbatim.
 			let msg: any;
 			if (trimmed.startsWith('{"id":')) {
@@ -512,10 +514,15 @@ function sendCmd(session: DeviceSession, cmd: string, args: (string | number[])[
 		const json = JSON.stringify({ id, cmd, args: wireArgs });
 		// Elide inline byte-array payloads (e.g. upload-patch-data) from the log line.
 		const logArgs = args.map((a) => (Array.isArray(a) ? `<${a.length} bytes>` : a));
-		console.log(`[daemon-cmd:${session.id}]->`, JSON.stringify({ id, cmd, args: logArgs }));
+		if (QUIET_CMDS.has(cmd)) quietIds.add(id);
+		else console.log(`[daemon-cmd:${session.id}]->`, JSON.stringify({ id, cmd, args: logArgs }));
 		session.daemonProcess.stdin?.write(json + '\n');
 	});
 }
+
+// Polled every 100 ms (Virtual Keyboard notes): neither the request nor its reply is logged.
+const QUIET_CMDS = new Set(['get-current-note']);
+const quietIds = new Set<number>();
 
 // Commands the renderer actually sends (derived from cli.run/runBatch usages in src/).
 const ALLOWED_CMDS = new Set([
@@ -537,6 +544,7 @@ const ALLOWED_CMDS = new Set([
 	'disconnect',
 	'dump-patch',
 	'get-bank',
+	'get-current-note',
 	'get-global-knobs',
 	'get-global-page',
 	'get-location',

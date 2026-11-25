@@ -9,6 +9,7 @@ import { computed, shallowRef, watch } from 'vue';
 import { useConnectedDevicesStore } from '@/store/connectedDevices';
 import { useDeviceStore } from '@/store/device';
 import { useUiStore } from '@/store/ui';
+import { useSlotsStore } from '@/store/slots';
 import { useMidiStore, type ControllerProfile, type MidiMapping } from '@/store/midi';
 import { RELATIVE_MODES, applyIncoming, toCC, type MappingMode } from './scale';
 import { buildTargets, type MidiTarget, type TargetContext } from './targets';
@@ -41,6 +42,9 @@ export function learnMode(first: number, next: number): MappingMode {
 // Target groups resent whenever the slot or variation changes.
 const SNAPSHOT_GROUPS = ['Morph', 'Parameter Pages'];
 
+// Module name that receives a forwarded note's velocity (see sendVelocity).
+const VELOCITY_MODULE_NAME = 'Velocity';
+
 const feedbackKey = (p: ControllerProfile, m: MidiMapping) => `${p.id}|${m.msg}|${m.channel}|${m.number}`;
 
 // Once per device view (App.vue).
@@ -49,6 +53,7 @@ export function useMidiControl(ctx: TargetContext): void {
 	const devices = useConnectedDevicesStore();
 	const device = useDeviceStore();
 	const ui = useUiStore();
+	const slotsStore = useSlotsStore();
 
 	const targets = buildTargets(ctx);
 	const byId = new Map(targets.map((t) => [t.id, t]));
@@ -57,6 +62,43 @@ export function useMidiControl(ctx: TargetContext): void {
 	const pickup = new Map<string, { identity: string; latched: boolean; lastCC: number | null }>();
 	const lastIn = new Map<string, number>(); // feedback key → value just received (not echoed back)
 	let learnProbe: { profileId: string; target: string; value: number } | null = null; // just-learned CC, for learnMode
+
+	// The G2's USB note input (play-note) is one key: a note-on while another is held is ignored and
+	// leaves the held note stuck (hardware-verified 2026-11-25). So forwarding is mono, last-note
+	// priority: the newest held key sounds (the previous one is released first), and releasing it
+	// falls back to the newest key still held.
+	const heldKeys: { note: number; velocity: number }[] = []; // keys down on the controller, oldest first
+	let forwardedNote: number | null = null;
+
+	// play-note has no velocity (the G2 plays 127). A patch can still follow it: a module named
+	// "Velocity" in the voice area (e.g. a Constant into an S&H clocked by the Keyboard gate, see
+	// test-patches/MidiHack.pch2) gets the key's velocity as its first param just before the note-on,
+	// in every keyed slot. Sent straight to the G2: no undo step, the patch keeps its stored value.
+	function sendVelocity(velocity: number): void {
+		for (const { slot, key } of device.device?.slots ?? []) {
+			const patch = key ? slotsStore.slots[slot].patch : null;
+			const mod = patch?.areas[1]?.modules.find((m) => m.uname === VELOCITY_MODULE_NAME);
+			if (mod)
+				void window.cli.run(['set-param', slot, 'va', String(mod.index), '0', String(velocity), String(patch!.mode?.variation ?? 0)]).catch(() => {});
+		}
+	}
+
+	function sound(key: { note: number; velocity: number } | null): void {
+		if (key?.note === forwardedNote) return;
+		if (forwardedNote !== null) void device.playNote(forwardedNote, false);
+		forwardedNote = key?.note ?? null;
+		if (key && device.connected) {
+			sendVelocity(key.velocity);
+			void device.playNote(key.note, true);
+		}
+	}
+
+	function forwardNote(note: number, velocity: number): void {
+		const i = heldKeys.findIndex((k) => k.note === note);
+		if (i >= 0) heldKeys.splice(i, 1);
+		if (velocity > 0) heldKeys.push({ note, velocity });
+		sound(heldKeys.at(-1) ?? null);
+	}
 
 	function onMessage(profileId: string, data: Uint8Array): void {
 		if (!devices.selfActive) return;
@@ -74,7 +116,7 @@ export function useMidiControl(ctx: TargetContext): void {
 
 		const mapping = profile.mappings.find((x) => x.msg === m.msg && x.channel === m.channel && x.number === m.number);
 		if (!mapping) {
-			if (m.msg === 'note' && profile.noteForward && m.channel === profile.noteChannel) void device.playNote(m.number, m.value > 0);
+			if (m.msg === 'note' && profile.noteForward && m.channel === profile.noteChannel) forwardNote(m.number, m.value);
 			return;
 		}
 		if (learnProbe?.profileId === profile.id && learnProbe.target === mapping.target) {

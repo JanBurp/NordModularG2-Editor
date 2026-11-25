@@ -127,6 +127,7 @@ cJSON *g2_get_patch_file(const char *slot_str, const char *filename);
  * trip when the caller only wants the bytes). */
 cJSON *g2_get_perf_file(const char *filename, int return_bytes);
 cJSON *g2_get_resources(const char *slot_str); /* returns {"va":[...], "fx":[...]} */
+cJSON *g2_get_current_note(const char *slot_str); /* returns a hex string "69..." (C_CURRENT_NOTE_2 chunk) */
 cJSON *g2_list(int filter, int bank_filter);
 
 /* Control commands */

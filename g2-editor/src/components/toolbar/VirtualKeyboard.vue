@@ -13,6 +13,18 @@
 			</div>
 		</div>
 
+		<div class="flex flex-col gap-2 px-2 py-2 shrink-0 justify-center">
+			<span class="text-xs">Show notes:</span>
+			<label class="flex items-center gap-2 cursor-pointer" @mouseenter="showHint('keyboardStoredNotes')" @mouseleave="clearHint">
+				<CheckBox v-model="settings.showStoredNotes" />
+				<span class="text-xs text-content-secondary" @click="settings.toggleShowStoredNotes()">Stored</span>
+			</label>
+			<label class="flex items-center gap-2 cursor-pointer" @mouseenter="showHint('keyboardPollNotes')" @mouseleave="clearHint">
+				<CheckBox v-model="settings.pollPlayingNotes" />
+				<span class="text-xs text-content-secondary" @click="settings.togglePollPlayingNotes()">Playing</span>
+			</label>
+		</div>
+
 		<div ref="keysEl" class="relative h-18 flex-1 bg-surface-1 overflow-hidden touch-none">
 			<div
 				v-for="k in keys"
@@ -28,24 +40,25 @@
 				<div v-if="k.note % 12 === 0" class="absolute bottom-4 text-xs leading-none text-neutral-500 pointer-events-none w-full text-center">
 					{{ midiNoteName(k.note) }}
 				</div>
-				<span
-					v-if="(k.note === soundingNote && dotVisible) || lastPlayed.has(k.note)"
-					class="absolute left-1/2 -translate-x-1/2 w-3 h-3 rounded-full"
-					:class="[k.black ? 'bg-white bottom-2' : 'bg-black bottom-4', k.note === soundingNote && dotVisible ? '' : 'opacity-25']"
-				/>
+				<span v-if="dotFull(k.note) || lastPlayed.has(k.note)" class="absolute left-1/2 -translate-x-1/2 w-3 h-3 rounded-full" :class="dotClass(k)" />
 			</div>
 		</div>
 	</div>
 </template>
 
 <script setup lang="ts">
-	import { computed, onMounted, onUnmounted, ref } from 'vue';
+	import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 	import Button from './Button.vue';
-	import { useDeviceStore } from '../../store/device';
+	import CheckBox from '../common/CheckBox.vue';
+	import { noteSentRecently, useDeviceStore } from '../../store/device';
 	import { useSlotsStore } from '../../store/slots';
 	import { useUiStore } from '../../store/ui';
+	import { useLedStore } from '../../store/led';
+	import { useSettingsStore } from '../../store/settings';
+	import { getModule } from '../../renderer/nmg2mods';
 	import { MidiNote as midiNoteName } from '../../renderer/parammap';
 	import { isBlackNote } from '../../renderer/pianoRoll';
+	import { parseCurrentVoices, playedNotes, type CurrentVoice } from '../../parser/nmg2PatchParser';
 	import { useStatusHint } from '../../composables/useStatusHint';
 
 	const { showHint, clearHint } = useStatusHint();
@@ -76,11 +89,110 @@
 	const device = useDeviceStore();
 	const slotsStore = useSlotsStore();
 	const uiStore = useUiStore();
+	const ledStore = useLedStore();
+	const settings = useSettingsStore();
 
-	// Notes the G2 last played in the focused slot's patch (saved in the patch), shown as dimmed dots.
+	// Full dot: a note the editor is sounding now (always shown) or, with setting Playing, a key played
+	// on the G2. The Virtual Keyboard's own note follows its Repeat blink; others (e.g. MIDI note
+	// forward) come from the device store.
+	function dotFull(note: number): boolean {
+		return note === soundingNote.value ? dotVisible.value : device.heldNotes.includes(note) || g2Held.value.has(note);
+	}
+
+	function dotClass(k: KeyInfo): string {
+		if (dotFull(k.note)) return k.black ? 'bg-white bottom-2' : 'bg-black bottom-4';
+		return k.black ? 'bg-neutral-500 bottom-2' : 'bg-neutral-300 bottom-4'; // dimmed, without opacity so it stays visible on black keys
+	}
+
+	// Dimmed dot (setting Stored): the focused slot's G2 voice table, i.e. what the G2 would store with
+	// the patch now. Live while polling (setting Playing; get-current-note, ~7 ms a request), else the
+	// notes saved in the patch. The poll runs only while this keyboard is shown (mounted via v-if).
+	const CURRENT_NOTE_POLL_MS = 100;
+	const liveNotes = ref<number[] | null>(null);
+	// Keys played into the G2 itself (e.g. its MIDI IN), guessed from successive polls (there is no held
+	// flag; hardware-captured 2026-11-25):
+	// - press: a voice's note or attack changed;
+	// - release: the last-event note changed to a held note without a press of it (a release only
+	//   rewrites last.note). Missed when the released note was already the last event, or when several
+	//   events fall between two polls;
+	// - silence: an Env module's LED in the focused patch went off, so nothing sounds any more; this
+	//   clears whatever the two rules above missed, at the latest once the envelope has faded.
+	const SENT_BY_EDITOR_MS = 500; // the editor's own notes (always 127/127) are shown via heldNotes
+	let prev: { last: CurrentVoice; voices: CurrentVoice[] } | null = null;
+	let prevSlot: string | null = null; // slot `prev` was read from
+	const heldVoices = ref(new Map<number, number>()); // voice index → held note
+	const g2Held = computed(() => new Set(heldVoices.value.values()));
+
+	function trackHeld(cur: { last: CurrentVoice; voices: CurrentVoice[] }) {
+		const held = new Map(heldVoices.value);
+		if (prev?.voices.length === cur.voices.length) {
+			const pressed = new Set<number>();
+			cur.voices.forEach((v, i) => {
+				const p = prev!.voices[i];
+				if (v.note === p.note && v.attack === p.attack) return;
+				pressed.add(v.note);
+				if (noteSentRecently(v.note, SENT_BY_EDITOR_MS)) held.delete(i);
+				else held.set(i, v.note);
+			});
+			const n = cur.last.note;
+			if (n !== prev.last.note && !pressed.has(n)) for (const [i, h] of held) if (h === n) held.delete(i);
+		}
+		prev = cur;
+		heldVoices.value = held;
+	}
+
+	// Any LED on of an Env module with KB on (keyboard-gated) in the focused slot's voice area. LEDs are
+	// pushed by the G2, not polled. Envelopes without a KB button (EnvH, EnvD) or with KB off may be
+	// gated by anything (LFO, sequencer), so they say nothing about the keyboard.
+	const envLedOn = computed(() => {
+		const slot = uiStore.slotInFocus;
+		const modules = slot ? (slotsStore.getPatchForSlot(slot)?.areas[1]?.modules ?? []) : [];
+		return modules.some((m) => {
+			const def = getModule(m.type);
+			const kb = def?.params?.findIndex((p) => p.name === 'KB') ?? -1;
+			return def?.page?.name === 'Env' && kb >= 0 && m.lv?.[uiStore.variation * m.pcnt + kb] === 1 && ledStore.getLedState('va', m.index, 'led-0');
+		});
+	});
+	watch(envLedOn, (on) => {
+		if (!on) heldVoices.value = new Map();
+	});
+
+	function resetLive() {
+		liveNotes.value = null;
+		prev = null;
+		heldVoices.value = new Map();
+	}
+	let notePollTimer: ReturnType<typeof setInterval> | null = null;
+	let notePollPending = false; // skip a tick while the previous request is still in the daemon queue
+
+	async function pollCurrentNotes() {
+		const slot = uiStore.slotInFocus;
+		if (!slot || !device.connected || !settings.pollPlayingNotes) {
+			resetLive();
+			return;
+		}
+		if (notePollPending || document.hidden) return; // no polling while the window is minimised/hidden
+		notePollPending = true;
+		try {
+			const hex: string = JSON.parse(await window.cli.run(['get-current-note', slot]));
+			const bytes = Uint8Array.from(hex.match(/../g) ?? [], (h) => parseInt(h, 16));
+			if (slot !== uiStore.slotInFocus || slot !== prevSlot) resetLive(); // another slot's table: start over
+			prevSlot = slot;
+			if (slot !== uiStore.slotInFocus) return;
+			const cur = parseCurrentVoices(bytes.subarray(3)); // skip the section header
+			liveNotes.value = playedNotes(cur.voices);
+			trackHeld(cur);
+		} catch {
+			resetLive();
+		} finally {
+			notePollPending = false;
+		}
+	}
+
 	const lastPlayed = computed(() => {
 		const slot = uiStore.slotInFocus;
-		return new Set(slot ? (slotsStore.getPatchForSlot(slot)?.currentNotes ?? []) : []);
+		if (!settings.showStoredNotes) return new Set<number>();
+		return new Set(liveNotes.value ?? (slot ? (slotsStore.getPatchForSlot(slot)?.currentNotes ?? []) : []));
 	});
 
 	const keysEl = ref<HTMLElement | null>(null);
@@ -240,6 +352,7 @@
 	onMounted(() => {
 		window.addEventListener('pointerup', releaseKey);
 		window.addEventListener('pointercancel', releaseKey);
+		notePollTimer = setInterval(pollCurrentNotes, CURRENT_NOTE_POLL_MS);
 		if (keysEl.value) {
 			resizeObserver = new ResizeObserver((entries) => {
 				containerWidth.value = entries[0].contentRect.width;
@@ -252,6 +365,7 @@
 		window.removeEventListener('pointerup', releaseKey);
 		window.removeEventListener('pointercancel', releaseKey);
 		resizeObserver?.disconnect();
+		if (notePollTimer !== null) clearInterval(notePollTimer);
 		stopRepeatTimer();
 		// Drone and Repeat deliberately do not survive a close, and any sounding note is silenced —
 		// reopening the toolbar should never inherit a drone.

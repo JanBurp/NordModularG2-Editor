@@ -73,6 +73,30 @@ class BitReader {
 	}
 }
 
+export interface CurrentVoice {
+	note: number;
+	attack: number; // note-on velocity; 0 = voice never played (idle default 64/0/0)
+	release: number; // note-off velocity
+}
+
+// C_CURRENT_NOTE_2 ($69) section data: the G2's last key event, then one {note, attack, release}
+// entry per voice (7 bits each, count stored as count-1). A key press overwrites a voice's note and
+// attack and sets `last` to it. A key release sets only last.note (attack kept, release velocity in
+// the voice's release field); there is no held flag. Hardware-captured 2026-11-25.
+export function parseCurrentVoices(data: Uint8Array): { last: CurrentVoice; voices: CurrentVoice[] } {
+	const r = new BitReader();
+	r.reset(data);
+	const entry = (): CurrentVoice => ({ note: r.read(7, 'currentNote'), attack: r.read(7, 'currentNote'), release: r.read(7, 'currentNote') });
+	const last = entry();
+	const count = r.read(5, 'currentNote') + 1;
+	return { last, voices: Array.from({ length: count }, entry) };
+}
+
+// The distinct notes of the voices that were ever played.
+export function playedNotes(voices: CurrentVoice[]): number[] {
+	return [...new Set(voices.filter((v) => v.attack > 0).map((v) => v.note))];
+}
+
 // Reads one knob-slot record: a presence bit, then (when present) location/moduleIndex/isLed/
 // paramIndex, plus — for the Global Knobs variant — a trailing 2-bit slot field (0-3 = A-D).
 // Shared by G2Parser.parseKnobs and parseGlobalKnobsChunk, which differ only in that trailing
@@ -198,7 +222,12 @@ class G2Parser {
 
 		const g2section: Record<number, [string, (data: Uint8Array) => string | undefined | void]> = {
 			[SectionType.PATCH_DESC]: ['Patch Description', (d) => this.parsePatchDesc(d)],
-			[SectionType.CURRENT_NOTE]: ['Current Notes', (d) => this.parseCurrentNotes(d)],
+			[SectionType.CURRENT_NOTE]: [
+				'Current Notes',
+				(d) => {
+					this.currentNotes[this.aof >> 1] = playedNotes(parseCurrentVoices(d).voices);
+				},
+			],
 			[SectionType.MODULE_NAMES]: ['Module Names', (d) => this.parseModuleNames(d)],
 			[SectionType.MODULE_LIST]: ['Module List', (d) => this.parseModuleList(d)],
 			[SectionType.SEPARATOR]: ['Text Pad', (d) => this.parseTextPad(d)],
@@ -697,23 +726,6 @@ class G2Parser {
 
 	getGlobalKnobs(): GlobalParamPageAssignment[] {
 		return this.globalKnobsData;
-	}
-
-	// C_CURRENT_NOTE_2 ($69): the G2's last key event, then one {note, attack, release} entry per voice
-	// (7 bits each, count stored as count-1). An entry never played has attack 0 (idle default 64/0/0),
-	// so the notes kept are the distinct ones with a non-zero attack velocity.
-	private parseCurrentNotes(data: Uint8Array): void {
-		const notes = new Set<number>();
-		const entry = (first: boolean) => {
-			const note = first ? this.getBits(7, data) : this.getBits(7);
-			const attack = this.getBits(7);
-			this.getBits(7);
-			if (attack > 0) notes.add(note);
-		};
-		entry(true);
-		const count = this.getBits(5) + 1;
-		for (let i = 0; i < count; i++) entry(false);
-		this.currentNotes[this.aof >> 1] = [...notes];
 	}
 
 	private parsePatchDesc(data: Uint8Array): void {
