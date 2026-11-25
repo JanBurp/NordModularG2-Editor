@@ -33,7 +33,7 @@ Click **+** in the **Add controller** row below the profiles and pick its **MIDI
 | Pickup | Ordinary knobs: the value only follows once the knob passes the current value (no jumps). |
 | Rel. 2s compl. / Rel. offset 64 / Rel. sign bit | Endless encoders. Learn picks one automatically when the first two turns repeat an encoder step; check your controller's manual if the direction is wrong. |
 
-The editor sends values back on the MIDI Out port, so motorised faders, LED rings and button LEDs follow the editor. **Focused parameter** is the parameter the arrow keys change, on the canvas or a toolbar knob (Morph Groups, Parameter Pages, Patch Level); when the focus moves, the controller receives the new parameter's value. With **Play notes**, notes on the chosen channel play the G2 over USB.
+The editor sends values back on the MIDI Out port, so motorised faders, LED rings and button LEDs follow the editor. **Focused parameter** is the parameter the arrow keys change, on the canvas or a toolbar knob (Morph Groups, Parameter Pages, Patch Level); when the focus moves, the controller receives the new parameter's value. With **Play notes**, notes on any channel play the keyed slots through the Virtual Keyboard, which must be open; they behave like clicks on its keys (Drone and Repeat included).
 
 The save icon in a profile's header saves it to a `.g2midi` file named after the profile; the folder icon in the **Add controller** row loads one or more of these files. The file name becomes the profile name, and a profile with the same name is replaced (it keeps its checkbox state), so an edited file can be imported again. The trash icon removes a profile.
 

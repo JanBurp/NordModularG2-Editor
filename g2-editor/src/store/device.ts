@@ -37,6 +37,13 @@ export function noteSentRecently(note: number, ms: number): boolean {
 	return Date.now() - (noteSentAt.get(note) ?? -Infinity) < ms;
 }
 
+// A note-on that reaches the G2 within ~20 ms of a note-off is ignored and the released note keeps
+// sounding (hardware-verified 2026-11-25: 0 and 20 ms stick, 50 ms and more are fine). So play-notes
+// go out one after another, and a note-on waits until NOTE_OFF_GAP_MS after the last note-off was sent.
+const NOTE_OFF_GAP_MS = 50;
+let noteChain: Promise<unknown> = Promise.resolve();
+let noteOffSentAt = -Infinity;
+
 export const useDeviceStore = defineStore('device', {
 	state: () => ({
 		status: DeviceStatus.Disconnected,
@@ -248,7 +255,13 @@ export const useDeviceStore = defineStore('device', {
 			if (!on) this.heldNotes = this.heldNotes.filter((n) => n !== note); // also when disconnected meanwhile
 			if (this.status !== DeviceStatus.Connected) return Promise.resolve();
 			if (on && !this.heldNotes.includes(note)) this.heldNotes = [...this.heldNotes, note];
-			return window.cli.run(['play-note', String(note), on ? '1' : '0']).catch((err: unknown) => console.error('play-note failed:', err));
+			const send = async () => {
+				const wait = on ? noteOffSentAt + NOTE_OFF_GAP_MS - Date.now() : 0;
+				if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+				await window.cli.run(['play-note', String(note), on ? '1' : '0']).catch((err: unknown) => console.error('play-note failed:', err));
+				if (!on) noteOffSentAt = Date.now();
+			};
+			return (noteChain = noteChain.then(send));
 		},
 
 		toggleSlotKey(slot: SlotLabel) {

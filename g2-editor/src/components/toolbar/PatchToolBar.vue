@@ -53,6 +53,7 @@
 	import { computed, ref } from 'vue';
 
 	import ToolBar from './ToolBar.vue';
+	import ToolBarDivider from './ToolBarDivider.vue';
 	import ToolBarLabel from './ToolBarLabel.vue';
 	import ToolBarText from './ToolBarText.vue';
 	import BtnGroup from './BtnGroup.vue';

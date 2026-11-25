@@ -33,11 +33,7 @@
 			</SettingsRow>
 			<p v-if="midiPortErrors[profile.inPort]" class="text-xs text-red-500">{{ midiPortErrors[profile.inPort] }}</p>
 			<SettingsRow label="Play notes">
-				<div class="flex items-center gap-2">
-					<CheckBox :model-value="profile.noteForward" @update:model-value="profile.noteForward = $event" />
-					<span class="text-xs text-content-secondary whitespace-nowrap">on channel</span>
-					<NumberInput :model-value="profile.noteChannel" :min="1" :max="16" class="w-14" @update:model-value="profile.noteChannel = $event" />
-				</div>
+				<CheckBox :model-value="profile.noteForward" @update:model-value="profile.noteForward = $event" />
 			</SettingsRow>
 			<SettingsRow label="Send CC to G2">
 				<div class="flex items-center gap-2">

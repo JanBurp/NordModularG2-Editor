@@ -21,20 +21,19 @@ export interface ControllerProfile {
 	enabled: boolean;
 	inPort: string;
 	outPort: string;
-	noteForward: boolean; // notes on noteChannel play the G2 (play-note over USB)
-	noteChannel: number; // 1-16
+	noteForward: boolean; // notes play the keyed slots (play-note over USB)
 	mirror: boolean; // G2-CC mirror on these ports (see midi/ccMirror.ts)
 	mappings: MidiMapping[];
 }
 
 // A profile on disk (<name>.g2midi): everything but the name (the file name), id and On switch.
-type ProfileFile = Pick<ControllerProfile, 'inPort' | 'outPort' | 'noteForward' | 'noteChannel' | 'mirror' | 'mappings'>;
+type ProfileFile = Pick<ControllerProfile, 'inPort' | 'outPort' | 'noteForward' | 'mirror' | 'mappings'>;
 const FILE_FORMAT = 'g2-editor-midi-profile';
 const MODES: readonly MappingMode[] = ['absolute', 'pickup', ...RELATIVE_MODES];
 
 export function profileToFile(p: ControllerProfile): string {
-	const { inPort, outPort, noteForward, noteChannel, mirror, mappings } = p;
-	return JSON.stringify({ format: FILE_FORMAT, version: 1, inPort, outPort, noteForward, noteChannel, mirror, mappings }, null, '\t');
+	const { inPort, outPort, noteForward, mirror, mappings } = p;
+	return JSON.stringify({ format: FILE_FORMAT, version: 1, inPort, outPort, noteForward, mirror, mappings }, null, '\t');
 }
 
 const isInt = (v: unknown, min: number, max: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
@@ -47,7 +46,6 @@ export function profileFromFile(json: string): ProfileFile {
 		typeof f.inPort === 'string' &&
 		typeof f.outPort === 'string' &&
 		typeof f.noteForward === 'boolean' &&
-		isInt(f.noteChannel, 1, 16) &&
 		Array.isArray(f.mappings) &&
 		f.mappings.every(
 			(m: MidiMapping) =>
@@ -59,7 +57,7 @@ export function profileFromFile(json: string): ProfileFile {
 		);
 	if (!ok) throw new Error('invalid MIDI controller profile');
 	const mappings = f.mappings.map(({ target, msg, channel, number, mode }: MidiMapping) => ({ target, msg, channel, number, mode }));
-	return { inPort: f.inPort, outPort: f.outPort, noteForward: f.noteForward, noteChannel: f.noteChannel, mirror: f.mirror === true, mappings };
+	return { inPort: f.inPort, outPort: f.outPort, noteForward: f.noteForward, mirror: f.mirror === true, mappings };
 }
 
 export const useMidiStore = defineStore('midi', {
@@ -77,7 +75,6 @@ export const useMidiStore = defineStore('midi', {
 				inPort: '',
 				outPort: '',
 				noteForward: false,
-				noteChannel: 1,
 				mirror: false,
 				mappings: [],
 			};

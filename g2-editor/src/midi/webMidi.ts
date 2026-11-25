@@ -61,9 +61,28 @@ function queueRefresh(): void {
 	});
 }
 
+// The first request at startup can stay pending forever (seen in Electron on macOS 2026-11-25, no error),
+// while a later one is granted. So ask again every REQUEST_RETRY_MS until one of them settles.
+const REQUEST_RETRY_MS = 2000;
+function requestAccess(): Promise<MIDIAccess> {
+	if (!navigator.requestMIDIAccess) return Promise.reject(new Error('Web MIDI unavailable'));
+	return new Promise((resolve, reject) => {
+		let settled = false;
+		const attempt = () => {
+			if (settled) return;
+			navigator
+				.requestMIDIAccess({ sysex: false })
+				.then(resolve, reject)
+				.finally(() => (settled = true));
+			setTimeout(attempt, REQUEST_RETRY_MS);
+		};
+		attempt();
+	});
+}
+
 export function initMidi(): Promise<void> {
 	if (!requested) {
-		requested = (navigator.requestMIDIAccess?.({ sysex: false }) ?? Promise.reject(new Error('Web MIDI unavailable')))
+		requested = requestAccess()
 			.then((a) => {
 				access = a;
 				a.onstatechange = refresh;

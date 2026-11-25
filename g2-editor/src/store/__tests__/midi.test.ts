@@ -8,7 +8,7 @@ describe('MIDI controller profile files', () => {
 	function sample() {
 		const midi = useMidiStore();
 		const p = midi.addProfile();
-		Object.assign(p, { name: 'BCR2000', inPort: 'BCR In', outPort: 'BCR Out', noteForward: true, noteChannel: 3, mirror: true });
+		Object.assign(p, { name: 'BCR2000', inPort: 'BCR In', outPort: 'BCR Out', noteForward: true, mirror: true });
 		midi.setMapping(p.id, { target: 'morph:0', msg: 'cc', channel: 2, number: 81, mode: 'pickup' });
 		midi.setMapping(p.id, { target: 'variation:1', msg: 'note', channel: 10, number: 36, mode: 'absolute' });
 		return p;
@@ -19,7 +19,7 @@ describe('MIDI controller profile files', () => {
 		const json = profileToFile(p);
 		expect(json).not.toContain('BCR2000');
 		expect(json).not.toContain(p.id);
-		expect(profileFromFile(json)).toEqual({ inPort: 'BCR In', outPort: 'BCR Out', noteForward: true, noteChannel: 3, mirror: true, mappings: p.mappings });
+		expect(profileFromFile(json)).toEqual({ inPort: 'BCR In', outPort: 'BCR Out', noteForward: true, mirror: true, mappings: p.mappings });
 	});
 
 	it('reads a file without the mirror switch as mirror off', () => {

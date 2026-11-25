@@ -116,7 +116,7 @@ export function useMidiControl(ctx: TargetContext): void {
 
 		const mapping = profile.mappings.find((x) => x.msg === m.msg && x.channel === m.channel && x.number === m.number);
 		if (!mapping) {
-			if (m.msg === 'note' && profile.noteForward && m.channel === profile.noteChannel) forwardNote(m.number, m.value);
+			if (m.msg === 'note' && profile.noteForward) forwardNote(m.number, m.value);
 			return;
 		}
 		if (learnProbe?.profileId === profile.id && learnProbe.target === mapping.target) {
