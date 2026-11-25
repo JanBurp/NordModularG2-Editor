@@ -12,6 +12,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - VU Meter Graph
 - MIDI CC's over USB: Editor sends/receives the patches' MIDI CCs over the computer's MIDI ports.
 - MIDI controlling the editor: focused parameter, morph knobs, Parameter Pages, variations, slots, clock, and more. With Learn, pickup/relative modes and value feedback.
+- Polling for played notes on G2 shows all played and/or stored notes.
 - Mini Mutator in Patch Toolbar (with keycommands)
 - Copy param(s) to all/other Variations (in ContextMenu's and Edit menu)
 
