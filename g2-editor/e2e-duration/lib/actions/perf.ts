@@ -1,5 +1,5 @@
 import { sleep } from '../cli';
-import { type ActionCtx, type ActionDef, ensureShown, fillDialog, int, orSkip, pick, SLOTS, UI_TIMEOUT_MS, waitIdle } from './ctx';
+import { type ActionCtx, type ActionDef, cliRun, ensureShown, fillDialog, int, orSkip, pick, SLOTS, UI_TIMEOUT_MS, waitIdle } from './ctx';
 import { openSection } from './patch';
 
 const RESTORE_AFTER_MS = 1500;
@@ -25,14 +25,18 @@ export const PERF_ACTIONS: ActionDef[] = [
 		},
 	},
 	{
-		// Shift-click toggles a slot's Active, Meta-click its Key; both toggled back.
+		// Shift-click toggles a slot's Active, Meta-click its Key; both toggled back. Deselecting the only
+		// selected slot drops its Key for good (official CPerformance::SetSlotSelection), so Key instead then.
 		name: 'slotActiveKey',
 		weight: 1,
 		enabled: isPerf,
 		enabledBy: 'togglePerfMode',
 		run: async (c) => {
 			const i = int(c, 4);
-			const shift = c.rnd() < 0.5;
+			const reply = JSON.parse(await cliRun(c.page, ['get-perf-settings']));
+			const slots: { active: boolean }[] = (reply.data ?? reply).slots ?? [];
+			const onlyActive = slots[i]?.active && slots.filter((s) => s.active).length === 1;
+			const shift = c.rnd() < 0.5 && !onlyActive;
 			const btn = c.page.locator(`[data-testid="slot-${i}"]`);
 			const mod = shift ? 'Shift' : 'Meta';
 			await roundTrip(
