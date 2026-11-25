@@ -60,4 +60,23 @@ describe('applyIncoming', () => {
 		expect(applyIncoming('pickup', 64, 64, 127, p)).toBe(64);
 		expect(p.latched).toBe(true);
 	});
+
+	it('pickup latches when the knob jumps across the value downwards', () => {
+		const p = fresh();
+		expect(applyIncoming('pickup', 100, 64, 127, p)).toBeNull();
+		expect(applyIncoming('pickup', 20, 64, 127, p)).toBe(20);
+	});
+
+	it('pickup compares in controller units for small ranges', () => {
+		const p = fresh();
+		expect(applyIncoming('pickup', 0, 1, 1, p)).toBeNull(); // value 1 sits at CC 64
+		expect(applyIncoming('pickup', 64, 1, 1, p)).toBe(1);
+	});
+
+	it.each(['rel2c', 'relBin', 'relSign'] as const)('%s clamps at both ends', (mode) => {
+		const up = mode === 'relBin' ? 127 : 63;
+		const down = mode === 'rel2c' ? 65 : mode === 'relBin' ? 0 : 127;
+		expect(applyIncoming(mode, up, 3, 4, fresh())).toBe(4);
+		expect(applyIncoming(mode, down, 3, 4, fresh())).toBe(0);
+	});
 });

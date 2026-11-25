@@ -6,7 +6,7 @@ import { useSlotsStore } from '@/store/slots';
 import { useMidiStore } from '@/store/midi';
 import { useUiStore } from '@/store/ui';
 import { defaultPatchParams } from '@/store/slotHelpers';
-import { patchParamKey, patchParamSection } from '@/types/patch';
+import { PATCH_PARAM_KEYS, patchParamKey, patchParamSection } from '@/types/patch';
 
 const sent: number[][] = [];
 let inbound: ((data: Uint8Array) => void) | null = null;
@@ -56,6 +56,13 @@ describe('patch section helpers', () => {
 		expect(patchParamKey(1, 0)).toBeUndefined(); // morph section is not a patch setting
 		expect(patchParamSection('arpType')).toEqual({ section: 6, local: 2 });
 		expect(patchParamSection('octaveShift')).toEqual({ section: 7, local: 0 });
+	});
+
+	it('round-trips every patch setting', () => {
+		for (const key of PATCH_PARAM_KEYS) {
+			const at = patchParamSection(key)!;
+			expect(patchParamKey(at.section, at.local)).toBe(key);
+		}
 	});
 });
 
@@ -124,6 +131,54 @@ describe('G2-CC mirror', () => {
 		expect(inbound).toBeNull();
 		slots.slots.A.variations![0].patch.morphDials[0] = 127;
 		await nextTick();
+		expect(sent).toEqual([]);
+	});
+
+	it('runs/stops the clock on CC#80 of the Global channel', () => {
+		setup();
+		const device = useDeviceStore();
+		const spy = vi.spyOn(device, 'setClockRunning').mockResolvedValue();
+		inbound!(new Uint8Array([0xbf, 80, 127]));
+		inbound!(new Uint8Array([0xbf, 80, 0]));
+		expect(spy.mock.calls).toEqual([[true], [false]]);
+	});
+
+	it('plays a Global-channel CC into the focused slot in Patch mode', () => {
+		const { slots } = setup();
+		inbound!(new Uint8Array([0xbf, 7, 0]));
+		expect(slots.slots.A.variations![0].patch.patchVol).toBe(0);
+	});
+
+	it('plays a Global-channel CC into the keyboard slots in Performance mode', () => {
+		const { slots } = setup();
+		const device = useDeviceStore();
+		device.device!.mode = 'Performance';
+		device.device!.slots = [{ slot: 'A', active: true, key: false }] as any;
+		inbound!(new Uint8Array([0xbf, 7, 0]));
+		expect(slots.slots.A.variations![0].patch.patchVol).toBe(100);
+		device.device!.slots = [{ slot: 'A', active: true, key: true }] as any;
+		inbound!(new Uint8Array([0xbf, 7, 0]));
+		expect(slots.slots.A.variations![0].patch.patchVol).toBe(0);
+	});
+
+	it('never sends for a slot with an invalid channel', async () => {
+		const { slots } = setup();
+		slots.slots.C.patch = { description: { variation: 0 }, areas: [] } as any;
+		slots.slots.C.variations = slots.slots.A.variations!.map((v) => ({ ...v, patch: { ...v.patch } })) as any;
+		slots.slots.C.controllers = [{ cc: 21, location: 2, moduleIndex: 2, paramIndex: 0 }];
+		await nextTick();
+		sendMirrorSnapshot(useMidiStore().profiles[0].id);
+		expect(sent.some((b) => b[1] === 21)).toBe(false);
+	});
+
+	it('sends nothing to a profile without an output port', async () => {
+		const { slots, profile } = setup();
+		profile.outPort = '';
+		await nextTick();
+		sent.length = 0;
+		slots.slots.A.variations![0].patch.morphDials[0] = 127;
+		await nextTick();
+		sendMirrorSnapshot(profile.id);
 		expect(sent).toEqual([]);
 	});
 });

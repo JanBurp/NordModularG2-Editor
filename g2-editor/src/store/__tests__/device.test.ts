@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { useDeviceStore, DeviceStatus } from '@/store/device';
+import { useDeviceStore, DeviceStatus, noteSentRecently } from '@/store/device';
 
 beforeEach(() => {
 	setActivePinia(createPinia());
@@ -93,5 +93,49 @@ describe('updateSynthSettings — remembered performance origin', () => {
 		store.updateSynthSettings(ev(2, 6));
 
 		expect(store.storedLocation.perf).toEqual({ bank: 3, location: 7 });
+	});
+});
+
+describe('playNote', () => {
+	const calls = () => (globalThis as any).window.cli.run.mock.calls.map((c: string[][]) => c[0].join(' '));
+
+	it('tracks held notes and sends play-note in order', async () => {
+		const store = useDeviceStore();
+		store.status = DeviceStatus.Connected;
+		void store.playNote(60, true);
+		expect(store.heldNotes).toEqual([60]);
+		await store.playNote(62, true);
+		expect(store.heldNotes).toEqual([60, 62]);
+		await store.playNote(60, false);
+		expect(store.heldNotes).toEqual([62]);
+		expect(calls()).toEqual(['play-note 60 1', 'play-note 62 1', 'play-note 60 0']);
+		expect(noteSentRecently(60, 1000)).toBe(true);
+		expect(noteSentRecently(61, 1000)).toBe(false);
+	});
+
+	it('holds a note-on back until 50 ms after the last note-off', async () => {
+		vi.useFakeTimers();
+		try {
+			const store = useDeviceStore();
+			store.status = DeviceStatus.Connected;
+			await store.playNote(60, false);
+			const on = store.playNote(64, true);
+			await vi.advanceTimersByTimeAsync(40);
+			expect(calls()).toEqual(['play-note 60 0']);
+			await vi.advanceTimersByTimeAsync(20);
+			await on;
+			expect(calls()).toEqual(['play-note 60 0', 'play-note 64 1']);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('sends nothing when disconnected, but a note-off still clears the held note', async () => {
+		const store = useDeviceStore();
+		store.heldNotes = [60];
+		await store.playNote(61, true);
+		await store.playNote(60, false);
+		expect(store.heldNotes).toEqual([]);
+		expect(calls()).toEqual([]);
 	});
 });

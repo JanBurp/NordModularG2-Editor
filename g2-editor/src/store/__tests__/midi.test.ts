@@ -53,3 +53,47 @@ describe('MIDI controller profile files', () => {
 		expect(midi.profiles[1].inPort).toBe('BCR In');
 	});
 });
+
+describe('MIDI store', () => {
+	beforeEach(() => setActivePinia(createPinia()));
+
+	it('one message drives one target, and a target has one mapping', () => {
+		const midi = useMidiStore();
+		const p = midi.addProfile();
+		midi.setMapping(p.id, { target: 'a', msg: 'cc', channel: 1, number: 10, mode: 'absolute' });
+		midi.setMapping(p.id, { target: 'b', msg: 'cc', channel: 1, number: 11, mode: 'absolute' });
+		midi.setMapping(p.id, { target: 'a', msg: 'cc', channel: 1, number: 12, mode: 'absolute' }); // same target
+		midi.setMapping(p.id, { target: 'c', msg: 'cc', channel: 1, number: 11, mode: 'pickup' }); // same message
+		expect(p.mappings.map((m) => `${m.target}:${m.number}`)).toEqual(['a:12', 'c:11']);
+		midi.setMapping(p.id, { target: 'd', msg: 'note', channel: 1, number: 12, mode: 'absolute' }); // note ≠ cc
+		expect(p.mappings).toHaveLength(3);
+		midi.removeMapping(p.id, 'a');
+		expect(p.mappings.map((m) => m.target)).toEqual(['c', 'd']);
+	});
+
+	it('removing a profile cancels its Learn', () => {
+		const midi = useMidiStore();
+		const p = midi.addProfile();
+		const q = midi.addProfile();
+		midi.startLearn(q.id, 'a');
+		midi.removeProfile(p.id);
+		expect(midi.learning).not.toBeNull();
+		midi.removeProfile(q.id);
+		expect(midi.learning).toBeNull();
+		expect(midi.profiles).toEqual([]);
+	});
+
+	it.each([
+		['number', 128],
+		['mode', 'fast'],
+		['msg', 'pitchbend'],
+		['channel', 0],
+	])('rejects a mapping with a bad %s', (field, value) => {
+		const midi = useMidiStore();
+		const p = midi.addProfile();
+		midi.setMapping(p.id, { target: 'a', msg: 'cc', channel: 1, number: 10, mode: 'absolute' });
+		const f = JSON.parse(profileToFile(p));
+		f.mappings[0][field] = value;
+		expect(() => profileFromFile(JSON.stringify(f))).toThrow('invalid');
+	});
+});

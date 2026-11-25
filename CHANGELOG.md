@@ -11,8 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### New
 - VU Meter Graph
 - MIDI controlling the editor: focused parameter, morph knobs, Parameter Pages, variations, slots, clock, and more. With Learn, pickup/relative modes and value feedback.
-- MIDI CC's over USB: Editor sends MIDI CCs as param changes over USB.
-- MIDI note over USB: Editor sends MIDI note (mono, fixed velocity) over USB.
+- MIDI CC's over USB: Editor sends MIDI CCs (from midi controller) as param changes over USB.
+- MIDI note over USB: Editor sends MIDI note (from midi controller, mono, fixed velocity) over USB.
 - Polling for played notes on G2 shows all played and/or stored notes.
 - Mini Mutator in Patch Toolbar (with keycommands)
 - Copy param(s) to all/other Variations (in ContextMenu's and Edit menu)
