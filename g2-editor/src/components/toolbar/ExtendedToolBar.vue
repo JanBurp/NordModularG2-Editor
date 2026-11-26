@@ -2,8 +2,9 @@
 	<!-- Narrowing steps, by the toolbar's width (@container/toolbar in ToolBar.vue):
 	       < 1550px  the Undo/New/Init column hides
 	       < 1502px  the 'Hidden' category hides (ModulePicker.vue)
+	       < 1489px  every ToolBarLabel hides, so PatchToolBar.vue keeps to one row
 	       < 1414px  the load meter goes compact (CPU.vue, CPUpart.vue)
-	       < 1356px  the load meter moves to PatchToolBar.vue as a mini meter, and every ToolBarLabel hides
+	       < 1356px  the load meter hides
 	       then      the ModulePicker shrinks, icons scaled so every module stays visible, down to its flex basis
 	       then      the groups wrap
 	     Spacing is gap, not margins, so wrapped rows start flush left.
