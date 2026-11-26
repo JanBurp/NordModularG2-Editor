@@ -72,15 +72,7 @@
 				:modes="instance.modes"
 				:module-id="instance.type"
 			/>
-			<ModuleValueDisplay
-				v-else-if="entry.ve.type === 'valueDisplay'"
-				:ve="entry.ve"
-				:params="moduleDef.params || []"
-				:values="localLv"
-				:modes="instance.modes"
-				:modeDefs="moduleDef.modes || []"
-				:override-text="instance.type === 68 && entry.ve.ref === 0 && localLv[2] === 1 ? 'MASTER' : undefined"
-			/>
+			<ModuleValueDisplay v-else-if="entry.ve.type === 'valueDisplay'" :ve="entry.ve" :module-def="moduleDef" :values="localLv" :modes="instance.modes" />
 			<ModuleVeLed
 				v-else-if="entry.ve.type === 'led' || entry.ve.type === 'ledArray'"
 				:ve="entry.ve"

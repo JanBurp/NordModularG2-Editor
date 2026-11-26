@@ -1,4 +1,5 @@
-import { MidiNote, OscFreq, adsrL, adsrT, filterFreq, filterFreq1, filterFreq2, getParam, lfoP, pitchShuttle, rateBPM, rateLo } from '../renderer/parammap';
+import { MidiNote, OscFreq, adsrL, adsrT, filterFreq, filterFreq1, filterFreq2, getParam, lfoP, rateBPM } from '../renderer/parammap';
+import { officialParamText, from0to100, pitchShuttle } from '../renderer/paramText';
 
 import type { ModuleDefinition } from '../types';
 import { clamp } from './math';
@@ -13,11 +14,11 @@ export const paramFormattingFunctions: Record<string, (i: number) => string> = {
 	filterFreq1,
 	filterFreq2,
 	MidiNote,
+	from0to100,
 };
 
 export const paramFormattingFunctionsWithArgs: Record<string, (i: number, con: unknown, tw: unknown) => string | undefined> = {
 	OscFreq,
-	rateLo,
 };
 
 export function isKnob(n: string): boolean {
@@ -68,27 +69,9 @@ export function parseDefin(defin: string[]): Array<{ numVal: number; label: stri
 		.sort((a, b) => a.numVal - b.numVal);
 }
 
-export function calcDefinOptions(
-	value: number,
-	options: Array<{ numVal: number; label: string }>,
-	extraReplacements?: Record<string, string>,
-	isClkMode?: boolean,
-): string {
+export function calcDefinOptions(value: number, options: Array<{ numVal: number; label: string }>, extraReplacements?: Record<string, string>): string {
 	const exact = options.find((o) => o.numVal === value);
 	if (exact) return applyDefinReplacements(exact.label, extraReplacements);
-
-	if (isClkMode) {
-		let nearest = options[0];
-		let minDist = Math.abs(value - options[0].numVal);
-		for (const opt of options) {
-			const dist = Math.abs(value - opt.numVal);
-			if (dist <= minDist) {
-				minDist = dist;
-				nearest = opt;
-			}
-		}
-		return applyDefinReplacements(nearest.label, extraReplacements);
-	}
 
 	for (let i = 0; i < options.length - 1; i++) {
 		const curr = options[i];
@@ -137,70 +120,9 @@ export function formatValue(value: number, paramType: string): string {
 	return String(value);
 }
 
-function getContextFromRef(
-	refIndices: number[],
-	params: ModuleDefinition['params'] | undefined,
-	modeValues: number[] | undefined,
-	modeDefs: ModuleDefinition['modes'] | undefined,
-	values: number[],
-	paramCount: number,
-): Record<string, number> {
-	const context: Record<string, number> = {};
-	if (!params) return context;
-	for (let i = 1; i < refIndices.length; i++) {
-		const idx = refIndices[i];
-		if (idx < paramCount) {
-			const param = params[idx];
-			if (param) {
-				context[param.type] = values[idx] ?? 64;
-			}
-		} else {
-			const modeIdx = idx - paramCount;
-			const modeDef = modeDefs?.[modeIdx];
-			const modeValue = modeValues?.[modeIdx];
-			if (modeDef && modeValue !== undefined) {
-				context[modeDef.type] = modeValue;
-			}
-		}
-	}
-	return context;
-}
-
-function getDefinIndexFromContext(context: Record<string, number>, comments: string | undefined, maxIndex: number): { definIndex: number; isClkMode: boolean } {
-	if (!comments) return { definIndex: 0, isClkMode: false };
-	const match = comments.match(/Determined by \[(\w+)\]/);
-	if (!match) return { definIndex: 0, isClkMode: false };
-
-	const delayRangeParam = match[1];
-	const delayValue = context[delayRangeParam];
-	if (delayValue === undefined) return { definIndex: 0, isClkMode: false };
-
-	const andByMatch = comments.match(/and(?: by)? \[(\w+)\]/);
-	if (andByMatch) {
-		const timeClkParam = andByMatch[1];
-		const timeClkValue = context[timeClkParam];
-		if (timeClkValue !== undefined) {
-			if (timeClkValue === 1) {
-				return { definIndex: maxIndex, isClkMode: true };
-			}
-			return { definIndex: Math.min(delayValue, maxIndex), isClkMode: false };
-		}
-	}
-
-	return { definIndex: Math.min(delayValue, maxIndex), isClkMode: false };
-}
-
-export function formatCombinedValue(
-	refIndices: number[],
-	funcName: string | undefined,
-	params: ModuleDefinition['params'],
-	values: number[],
-	modeValues?: number[],
-	modeDefs?: ModuleDefinition['modes'],
-): string {
+function formatCombinedValue(refIndices: number[], funcName: string | undefined, params: ModuleDefinition['params'], values: number[]): string {
 	if (!params) return '';
 
-	const paramCount = params.length;
 	const firstParam = params[refIndices[0]];
 	if (!firstParam) return '';
 
@@ -235,23 +157,22 @@ export function formatCombinedValue(
 	}
 
 	if (p.defin && p.defin.length > 1) {
-		const context = getContextFromRef(refIndices, params, modeValues, modeDefs, values, paramCount);
-		const { definIndex, isClkMode } = getDefinIndexFromContext(context, p.comments, p.defin.length - 1);
-		const options = parseDefin([p.defin[definIndex]]);
-		const value = values[refIndices[0]] ?? 64;
-		return calcDefinOptions(value, options, undefined, isClkMode);
+		return calcDefinOptions(values[refIndices[0]] ?? 64, parseDefin([p.defin[0]]));
 	}
 
 	return refIndices.map((idx) => values[idx] ?? 64).join(' ');
 }
 
-// The text a param shows on the module: the combined display it leads (e.g. Osc Freq =
-// [coarse, fine, FreqMode], so the mode param drives the text), else its own formatted value.
+// The text a param shows on the module: the official text (e.g. Reverb Time on Room Type, see
+// paramText.ts), else the combined display it leads (e.g. Osc Freq = [coarse, fine,
+// FreqMode]), else its own formatted value.
 export function formatParamDisplay(moduleDef: ModuleDefinition, paramIndex: number, values: number[], modes?: number[]): string {
 	const param = moduleDef.params?.[paramIndex];
 	if (!param) return String(values[paramIndex] ?? '');
+	const official = officialParamText(moduleDef.id, paramIndex, values, modes);
+	if (official !== undefined) return official;
 	const combined = moduleDef.ve?.find((e) => e.type === 'valueDisplay' && Array.isArray(e.ref) && e.ref[0] === paramIndex);
-	if (combined) return formatCombinedValue(combined.ref as number[], combined.func, moduleDef.params, values, modes, moduleDef.modes);
+	if (combined) return formatCombinedValue(combined.ref as number[], combined.func, moduleDef.params, values);
 	return formatValue(values[paramIndex] ?? 64, param.type);
 }
 

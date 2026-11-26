@@ -9,35 +9,18 @@
 		font-size="8"
 		text-anchor="middle"
 	>
-		<template v-if="overrideText !== undefined">{{ overrideText }}</template>
-		<template v-else-if="t === 'number' && typeof ve.ref === 'number' && ve.ref !== null">
-			{{ formatValue(getParamValue(ve.ref), props.params[ve.ref]?.type || '') }}
-		</template>
-		<template v-else-if="Array.isArray(ve.ref)">
-			{{ formatCombinedValue(ve.ref, ve.func, props.params, values, props.modes, props.modeDefs) }}
-		</template>
+		{{ formatParamDisplay(moduleDef, Array.isArray(ve.ref) ? ve.ref[0] : ve.ref, values, modes) }}
 	</text>
 </template>
 <script setup lang="ts">
 	import { PANEL } from '@/constants/colors';
-	import { computed } from 'vue';
-	import type { VisualElement, ModuleMode } from '../../types';
-	import { formatValue, formatCombinedValue } from '@/utils/moduleControls';
+	import type { VisualElement, ModuleDefinition } from '../../types';
+	import { formatParamDisplay } from '@/utils/moduleControls';
 
-	const props = defineProps<{
+	defineProps<{
 		ve: VisualElement;
-		params: any[];
+		moduleDef: ModuleDefinition;
 		values: number[];
 		modes?: number[];
-		modeDefs?: ModuleMode[];
-		overrideText?: string;
 	}>();
-
-	function getParamValue(index: number): number {
-		return props.values[index] ?? 64;
-	}
-
-	const t = computed(() => {
-		return typeof props.ve.ref;
-	});
 </script>

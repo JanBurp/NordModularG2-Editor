@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getParam, pitchShuttle } from '../parammap';
+import { getParam } from '../parammap';
+import { pitchShuttle } from '../paramText';
 import { getAllModules } from '../nmg2mods';
 import type { ParamDefinition } from '../../types';
 

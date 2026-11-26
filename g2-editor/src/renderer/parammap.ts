@@ -1,7 +1,7 @@
 import type { ParamDefinition } from '../types/index.ts';
+import { DELAY_SYNC } from './paramText';
 
-const CLK_FORMAT =
-	'0 ~ 1/64T, 4 ~ 1/64, 8 ~ 1/32T, 12 ~ 1/64D, 16 ~ 1/32, 20 ~ 1/16T, 24 ~ 1/32D, 28 ~ 1/16, 32 ~ 1/16, 36 ~ 1/8T, 40 ~ 1/8T, 44 ~ 1/16D, 48 ~ 1/16D, 52 ~ 1/8, 56 ~ 1/8, 60 ~ 1/4T, 64 ~ 1/4T, 68 ~ 1/8D, 72 ~ 1/8D, 76 ~ 1/4, 80 ~ 1/4, 84 ~ 1/2T, 88 ~ 1/2T, 92 ~ 1/4D, 96 ~ 1/4D, 100 ~ 1/2, 104 ~ 1/2, 108 ~ 1/1T, 112 ~ 1/2D, 116 ~ 1/1, 120 ~ 1/1D, 124 ~ 2/1';
+const CLK_FORMAT = DELAY_SYNC.map((t, i) => `${i * 4} ~ ${t}`).join(', ');
 
 // prettier-ignore
 const parammap: Record<string, ParamDefinition> = {
@@ -77,16 +77,16 @@ const parammap: Record<string, ParamDefinition> = {
 	KeyQuantCapture: { width: 32, low: 0, high: 1, def: 0, defin: ['0 ~ Closest, 1 ~ Evenly'], comments: '' },
 	LevAmpGain: { low: 0, high: 127, def: 64, defin: ['0 ~ x0.00, 64 ~ x1.00, 127 ~ x4.00'], comments: '' },
 	LevBipUni: { low: 0, high: 127, def: 0, defin: ['0 ~ -64, 64 ~ 0, 127 ~ 64', '0 ~ 0, 64 ~ 50, 127 ~ 100'], comments: 'Bip, Uni. Determined by [BipUni] setting' },
-	Level_100: { low: 0, high: 127, def: 0, defin: ['0 ~ 0, 64 ~ 50, 127 ~ 100'], comments: 'Can be used to denote a =not necessarily linear) 0 .. 100 range or a percentage' },
+	Level_100: { f: 'from0to100', low: 0, high: 127, def: 0, defin: ['0 ~ 0, 64 ~ 50, 127 ~ 100'], comments: 'Can be used to denote a =not necessarily linear) 0 .. 100 range or a percentage' },
 	Level_200: { low: 0, high: 127, def: 0, defin: ['0 ~ 0, 64 ~ 100, 127 ~ 200'], comments: 'Percentage' },
 	LevModAmRm: { low: 0, high: 127, def: 64, defin: ['0 ~ None, 64 ~ AM, 127 ~ RM'], comments: '' },
 	LevScaledB: { low: 0, high: 127, def: 64, defin: ['0 ~ -8.0 dB, 64 ~ 0.0 dB, 127 ~ 8.0 dB'], comments: '' },
 	LfoA_Waveform: { mode: 'HR', names: ['', '', '', '', '', ''], width: 17, bmp: 'LfoAWave', low: 0, high: 5, def: 0, defin: ['0 ~ Sine, 1 ~ Tri, 2 ~ Saw, 3 ~ Aqr, 4 ~ RndStep, 5 ~ Rnd'], comments: '' },
 	LfoB_Waveform: { mode: 'HR', names: ['', '', '', ''], width: 17, bmp: 'LfoBWave', low: 0, high: 3, def: 0, defin: ['0 ~ Sine, 1 ~ Tri, 2 ~ Saw, 3 ~ Square'], comments: '' },
-	LfoRange_3: { width: 41, f: 'rateLo', low: 0, high: 3, def: 1, defin: ['0 ~ Sub, 1 ~ Lo, 2 ~ Hi, 3 ~ BPM'], comments: 'Determines [LfoRate_3]' },
-	LfoRange_4: { width: 41, f: 'rateLo', low: 0, high: 4, def: 0, defin: ['0 ~ Rate Sub, 1 ~ Rate Lo, 2 ~ Rate Hi, 3 ~ BPM, 4 ~ Clock'], comments: 'Determines [LfoRate_4]' },
-	LfoRate_3: { f: 'rateLo', low: 0, high: 127, def: 1, defin: ['0 ~ 699s, 127 ~ 5.46s', '1 ~ 62.9s, 127 ~ 24.4 Hz', '2 ~ 0.26 Hz, 127 ~ 392 Hz', '3 ~ 24, 127 ~ 214'], comments: 'Sub, Lo, Hi, BPM =BPM is the same as for RateBpm). Determined by [LfoRange_3]' },
-	LfoRate_4: { f: 'rateLo', low: 0, high: 127, def: 1, defin: ['0 ~ 699s, 127 ~ 5.46s', '1 ~ 62.9s, 127 ~ 24.4 Hz', '2 ~ 0.26 Hz, 127 ~ 392 Hz', '3 ~ 24, 127 ~ 214', '4 ~ 64/1, 64 ~ 1/4D, 127 ~ 1/64T'], comments: 'Sub, Lo, Hi, BPM, Clock =BPM is the same as for RateBpm). Determined by [LfoRange_4]' },
+	LfoRange_3: { width: 41, low: 0, high: 3, def: 1, defin: ['0 ~ Sub, 1 ~ Lo, 2 ~ Hi, 3 ~ BPM'], comments: 'Determines [LfoRate_3]' },
+	LfoRange_4: { width: 41, low: 0, high: 4, def: 0, defin: ['0 ~ Rate Sub, 1 ~ Rate Lo, 2 ~ Rate Hi, 3 ~ BPM, 4 ~ Clock'], comments: 'Determines [LfoRate_4]' },
+	LfoRate_3: { low: 0, high: 127, def: 1, defin: ['0 ~ 699s, 127 ~ 5.46s', '1 ~ 62.9s, 127 ~ 24.4 Hz', '2 ~ 0.26 Hz, 127 ~ 392 Hz', '3 ~ 24, 127 ~ 214'], comments: 'Sub, Lo, Hi, BPM =BPM is the same as for RateBpm). Determined by [LfoRange_3]' },
+	LfoRate_4: { low: 0, high: 127, def: 1, defin: ['0 ~ 699s, 127 ~ 5.46s', '1 ~ 62.9s, 127 ~ 24.4 Hz', '2 ~ 0.26 Hz, 127 ~ 392 Hz', '3 ~ 24, 127 ~ 214', '4 ~ 64/1, 64 ~ 1/4D, 127 ~ 1/64T'], comments: 'Sub, Lo, Hi, BPM, Clock =BPM is the same as for RateBpm). Determined by [LfoRange_4]' },
 	LfoShpA__Waveform: { mode: 'HR', names: ['', '', '', '', '', ''], width: 17, bmp: 'LfoShpAWave', low: 0, high: 5, def: 0, defin: ['0 ~ Sine, 1 ~ CosBell, 2 ~ TriBell, 3 ~ Saw2Tri, 4 ~ Sqr2Tri, 5 ~ Sqr'], comments: '' },
 	LfoShpAPW: { low: 0, high: 127, def: 0, defin: ['0 ~ 1%, 64 ~ 50%, 127 ~ 98%'], comments: '' },
 	LfoWaveform_1: { width: 22, img: 'ModeLfoC', low: 0, high: 7, def: 0, defin: ['0 ~ Sine, 1 ~ Tri, 2 ~ Saw, 3 ~ Square, 4 ~ RndStep, 5 ~ Rnd, 6 ~ RndPulse, 7 ~ RndRoundedPulse'], comments: '' },
@@ -224,70 +224,6 @@ export function lfoP(i: number): number {
 export function rateBPM(i: number): string {
 	i = Math.floor(i);
 	return ((i < 32 && 24 + i * 2) || (i > 95 && -40 + i * 2) || 56 + i) + 'BPM';
-}
-
-// Scratch ratio — official ParamText::PitchShuttle: 1/16 per step from centre, top step pinned to x4.00
-export function pitchShuttle(i: number): string {
-	if (i === 64) return 'x0';
-	if (i === 127) return 'x4.00';
-	return (i < 64 ? '- x' : 'x') + (Math.abs(i - 64) / 16).toFixed(2);
-}
-
-const _clk = [
-	'64/1',
-	'48/1',
-	'32/1',
-	'24/1',
-	'16/1',
-	'12/1',
-	'8/1',
-	'6/1',
-	'4/1',
-	'3/1',
-	'2/1',
-	'1/1D',
-	'1/1',
-	'1/2D',
-	'1/1T',
-	'1/2',
-	'1/4D',
-	'1/2T',
-	'1/4',
-	'1/8D',
-	'1/4T',
-	'1/8',
-	'1/16D',
-	'1/8T',
-	'1/16',
-	'1/32D',
-	'1/16T',
-	'1/32',
-	'1/64D',
-	'1/32T',
-	'1/64',
-	'1/64T',
-];
-
-function numberFormat(value: number) {
-	return (Math.round(value * 100) / 100).toFixed(1);
-}
-
-export function rateLo(i: number, con: unknown, tw: unknown): string | undefined {
-	if (!tw) return;
-	const ca = (tw as { ca?: number[] }).ca;
-	if (!ca) return;
-	const c0 = (con as Record<string, { l: number }>)[ca[0]];
-	const c1 = (con as Record<string, { l: number }>)[ca[1]];
-	if (!c0 || !c1) return;
-	i = c0.l;
-	const bf = [{ b: 0.09259, f: 1.06733 }, { b: 0.64, f: 1.05946309436 }, { b: 10.3, f: 1.05946309436 }, 0, 1][c1.l];
-	if (bf === undefined) return;
-	if (bf == 0) return rateBPM(i).slice(0, -3);
-	if (bf == 1) return _clk[i >> 2];
-	const r = (bf as { b: number; f: number }).b / Math.pow((bf as { b: number; f: number }).f, 64 - Math.floor(i));
-	const sec = numberFormat(1 / r);
-	// sec.toFixed(1);
-	return (r < 0.1 && sec + 's') || r.toFixed((r < 10 && 2) || 1) + 'Hz';
 }
 
 export function OscFreq(i: number, con: unknown, tw: unknown): string | undefined {

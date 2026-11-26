@@ -178,7 +178,7 @@ describe('parameters', () => {
 	});
 });
 
-// Shown values: FltLP's Freq (13.751Hz at raw 0, 554.40Hz at 64, 21.10kHz at 127) and its Kbt switch (Off at 0).
+// Shown values: FltLP's Freq (13.75Hz at raw 0, 554.4Hz at 64, 21.1kHz at 127) and its Kbt switch (Off at 0).
 describe('parameter display values', () => {
 	const flt = getAllModules().find((m) => m.short === 'FltLP')!;
 	const FREQ = flt.params!.findIndex((p) => p.name === 'Freq');
@@ -197,7 +197,7 @@ describe('parameter display values', () => {
 	const freqOf = (moduleIndex: number) => items().find((i) => i.moduleIndex === moduleIndex && i.paramIndex === FREQ)!;
 
 	it('items carry the shown value', () => {
-		expect(freqOf(2).display).toBe('554.40Hz');
+		expect(freqOf(2).display).toBe('554.4Hz');
 		expect(items().find((i) => i.paramIndex === KBT)!.display).toBe('Off');
 	});
 
@@ -222,7 +222,7 @@ describe('parameter display values', () => {
 	});
 
 	it('a number without a unit counts in the base unit (Hz)', () => {
-		expect(find('Freq >500')).toEqual(['2:Freq', '3:Freq']); // 554.40Hz and 21.10kHz
+		expect(find('Freq >500')).toEqual(['2:Freq', '3:Freq']); // 554.4Hz and 21.1kHz
 		expect(find('Freq <=21100')).toEqual(['1:Freq', '2:Freq', '3:Freq']);
 		expect(find('Freq =21')).toEqual([]); // 21 Hz, not 21.10kHz
 	});
@@ -234,8 +234,8 @@ describe('parameter display values', () => {
 
 	it('Replace sets a shown value, nearest available; a number without a unit counts in Hz', () => {
 		const label = (replacement: string) => paramValueLabel(flt, FREQ, values(computeValueChanges([freqOf(2)], replacement).changes[0].value));
-		expect(label('1kHz')).toBe('987.83Hz'); // the nearest to 1 kHz
-		expect(label('1000')).toBe('987.83Hz');
+		expect(label('1kHz')).toBe('987.8Hz'); // the nearest to 1 kHz
+		expect(label('1000')).toBe('987.8Hz');
 		expect(parseUxNumber(label('1500'))).toBeCloseTo(1500, -2); // 1500 Hz, not 1.5 Hz
 	});
 
@@ -245,7 +245,7 @@ describe('parameter display values', () => {
 		const plus100 = computeValueChanges([freqOf(2)], '+=100').changes[0].value;
 		expect(parseUxNumber(paramValueLabel(flt, FREQ, values(plus100)))).toBeCloseTo(654, -2);
 		const top = computeValueChanges([freqOf(3)], '-=1200').changes[0].value; // 21.10kHz − 1200 Hz, also on a kHz value
-		expect(paramValueLabel(flt, FREQ, values(top))).toBe('19.91kHz');
+		expect(paramValueLabel(flt, FREQ, values(top))).toBe('19.9kHz');
 		expect(computeValueChanges([freqOf(3)], '-=1.2').changes).toEqual([]); // 1.2 Hz: nearest is still 21.10kHz
 	});
 

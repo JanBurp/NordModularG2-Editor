@@ -124,7 +124,7 @@ export function useParamPageCells() {
 		const value = moduleValues?.[paramIndex] ?? 64;
 		const paramMeta = paramDef ? getParam(paramDef.type) : undefined;
 		let label = paramDef?.name ?? String(paramIndex);
-		let valueLabel = moduleInfo?.moduleDef ? formatParamDisplay(moduleInfo.moduleDef, paramIndex, moduleValues ?? []) : String(value);
+		let valueLabel = moduleInfo?.moduleDef ? formatParamDisplay(moduleInfo.moduleDef, paramIndex, moduleValues ?? [], moduleInfo.mod.modes) : String(value);
 		// User-renamed switch options: show the same text as the canvas switch (useSwitch.ts)
 		const userLabel = moduleInfo?.mod.paramLabels?.find((l) => l.paramIndex === paramIndex);
 		if (userLabel && paramDef && paramMeta) {

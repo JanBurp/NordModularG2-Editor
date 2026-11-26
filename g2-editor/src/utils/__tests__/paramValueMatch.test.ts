@@ -118,8 +118,8 @@ describe('matchParamValues', () => {
 		expect(parseUxNumber(freq[0].label)).toBeCloseTo(1500, -2); // not a value showing 1.5
 	});
 
-	it('envelope sustain level (adsrL, numeric formatter): 32 lists the value showing 32', () => {
-		expect(matchParamValues(optionsFor('EnvLevel', false), '32')[0]).toEqual({ raw: 64, label: '32' });
+	it('envelope sustain level (official UniPol): 32 lists the value showing 32.0', () => {
+		expect(matchParamValues(optionsFor('EnvLevel', false), '32')[0]).toEqual({ raw: 64, label: '32.0' });
 	});
 
 	it('LFO phase (lfoP, numeric formatter): 180 lists the value showing 180', () => {
