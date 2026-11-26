@@ -28,6 +28,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - Parameter values where off of several modules (Reverb Time, Delay times, Osc Coarse, Compressor Threshold, EnvFollow, NoiseGate)
+- Fix DX router graph preview
 
 ## [0.8.3] - 2026-11-19
 

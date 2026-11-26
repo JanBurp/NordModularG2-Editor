@@ -33,7 +33,7 @@
 				<path :d="result.d" :stroke="colors.dxLine" fill="none" />
 				<g v-for="node in result.nodes" :key="node.label" :transform="`translate(${node.x},${node.y})`">
 					<rect width="18" height="11" :fill="colors.dxNodeBg" />
-					<text x="6.5" y="9" :fill="colors.dxNodeText">{{ node.label }}</text>
+					<text x="6.5" y="9" :fill="colors.dxNodeText" font-size="9">{{ node.label }}</text>
 				</g>
 			</template>
 		</svg>
