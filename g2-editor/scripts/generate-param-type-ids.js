@@ -80,7 +80,7 @@ fs.rmSync(work, { recursive: true, force: true });
 
 // PANL layouts → [text function id, ...argument refs] per param. Two PANL files reuse a module name
 // for a module we don't have (739 LevCLevMult "LevMult" has a knob, ours has none; 831 FXDelay
-// "Delay"); a few names differ.
+// "Delay"); a few names differ. A module missing from the binary (Resonator) gets its texts from PANL only.
 const SKIP = new Set(['739.txt', '831.txt']);
 const ALIAS = { Compress: 'Compressor', Eq3band: 'Eq3Band', Resonator: 'Res' };
 const typeByShort = {};
@@ -91,8 +91,10 @@ for (const file of fs.readdirSync(panlDir).sort()) {
 	if (SKIP.has(file)) continue;
 	const text = fs.readFileSync(path.join(panlDir, file), 'latin1');
 	const name = text.match(/\n\s*Name:"([^"]+)"/)?.[1];
-	const entry = table.get(typeByShort[ALIAS[name] ?? name]);
-	if (!entry) continue;
+	const type = typeByShort[ALIAS[name] ?? name];
+	if (type === undefined) continue;
+	if (!table.has(type)) table.set(type, { name: ALIAS[name] ?? name, ids: [], deps: {} });
+	const entry = table.get(type);
 	const fields = {};
 	const infos = {};
 	for (const block of text.split('<#').slice(1)) {
@@ -102,7 +104,8 @@ for (const file of fs.readdirSync(panlDir).sort()) {
 			// a field counts for its MasterRef only if it shows that param (FltPhase's field shows param 1)
 			const master = args.includes(Number(prop('MasterRef'))) ? Number(prop('MasterRef')) : args.length === 1 ? args[0] : undefined;
 			if (master !== undefined && args.length <= 3) fields[master] ??= [Number(prop('Text Func')), ...args];
-		} else if (block.startsWith('Knob')) infos[Number(prop('CodeRef'))] ??= [Number(prop('InfoFunc')), Number(prop('CodeRef'))];
+		} else if (block.startsWith('Knob') || block.startsWith('ButtonIncDec'))
+			infos[Number(prop('CodeRef'))] ??= [Number(prop('InfoFunc')), Number(prop('CodeRef'))];
 	}
 	entry.text = { ...infos, ...entry.deps, ...fields };
 }

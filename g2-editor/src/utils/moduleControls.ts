@@ -1,25 +1,8 @@
-import { MidiNote, OscFreq, adsrL, adsrT, filterFreq, filterFreq1, filterFreq2, getParam, lfoP, rateBPM } from '../renderer/parammap';
-import { officialParamText, from0to100, pitchShuttle } from '../renderer/paramText';
+import { MidiNote, getParam } from '../renderer/parammap';
+import { officialParamText } from '../renderer/paramText';
 
 import type { ModuleDefinition } from '../types';
 import { clamp } from './math';
-
-export const paramFormattingFunctions: Record<string, (i: number) => string> = {
-	adsrT,
-	adsrL: (i) => String(adsrL(i)),
-	lfoP: (i) => String(lfoP(i)),
-	rateBPM,
-	pitchShuttle,
-	filterFreq,
-	filterFreq1,
-	filterFreq2,
-	MidiNote,
-	from0to100,
-};
-
-export const paramFormattingFunctionsWithArgs: Record<string, (i: number, con: unknown, tw: unknown) => string | undefined> = {
-	OscFreq,
-};
 
 export function isKnob(n: string): boolean {
 	return ['KnobBig', 'KnobMedium', 'KnobSmall', 'KnobReset'].includes(n);
@@ -104,14 +87,6 @@ export function calcDefinOptions(value: number, options: Array<{ numVal: number;
 export function formatValue(value: number, paramType: string): string {
 	const p = getParam(paramType);
 	if (!p) return String(value);
-
-	if (p.f && paramFormattingFunctions[p.f]) {
-		try {
-			return paramFormattingFunctions[p.f](value) || String(value);
-		} catch {
-			return String(value);
-		}
-	}
 	if (p.defin && p.defin.length > 0) {
 		const options = parseDefin(p.defin);
 		return calcDefinOptions(value, options);
@@ -120,60 +95,12 @@ export function formatValue(value: number, paramType: string): string {
 	return String(value);
 }
 
-function formatCombinedValue(refIndices: number[], funcName: string | undefined, params: ModuleDefinition['params'], values: number[]): string {
-	if (!params) return '';
-
-	const firstParam = params[refIndices[0]];
-	if (!firstParam) return '';
-
-	const p = getParam(firstParam.type);
-	if (!p) return '';
-
-	const formatFunc = funcName || p.f;
-
-	if (formatFunc && paramFormattingFunctionsWithArgs[formatFunc]) {
-		try {
-			const controls: { l: number; p: unknown }[] = [];
-
-			params.forEach((param, idx) => {
-				controls[idx] = {
-					l: values[idx] ?? 64,
-					p: getParam(param.type),
-				};
-			});
-
-			const tw = {
-				ca: refIndices,
-			};
-
-			const result = paramFormattingFunctionsWithArgs[formatFunc](0, controls, tw);
-
-			if (result && result !== 'undefined') {
-				return result;
-			}
-		} catch (e) {
-			console.error('Format error:', formatFunc, e);
-		}
-	}
-
-	if (p.defin && p.defin.length > 1) {
-		return calcDefinOptions(values[refIndices[0]] ?? 64, parseDefin([p.defin[0]]));
-	}
-
-	return refIndices.map((idx) => values[idx] ?? 64).join(' ');
-}
-
 // The text a param shows on the module: the official text (e.g. Reverb Time on Room Type, see
-// paramText.ts), else the combined display it leads (e.g. Osc Freq = [coarse, fine,
-// FreqMode]), else its own formatted value.
+// paramText.ts), else its own value from its param type's value table.
 export function formatParamDisplay(moduleDef: ModuleDefinition, paramIndex: number, values: number[], modes?: number[]): string {
 	const param = moduleDef.params?.[paramIndex];
 	if (!param) return String(values[paramIndex] ?? '');
-	const official = officialParamText(moduleDef.id, paramIndex, values, modes);
-	if (official !== undefined) return official;
-	const combined = moduleDef.ve?.find((e) => e.type === 'valueDisplay' && Array.isArray(e.ref) && e.ref[0] === paramIndex);
-	if (combined) return formatCombinedValue(combined.ref as number[], combined.func, moduleDef.params, values);
-	return formatValue(values[paramIndex] ?? 64, param.type);
+	return officialParamText(moduleDef.id, paramIndex, values, modes) ?? formatValue(values[paramIndex] ?? 64, param.type);
 }
 
 // A param's display text at `value` (the other params of a combined display from `values`).

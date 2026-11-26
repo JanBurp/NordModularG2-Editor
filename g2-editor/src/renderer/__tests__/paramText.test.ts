@@ -83,6 +83,12 @@ describe('official dependent value texts', () => {
 		expect(text(180, 3, 3, { 2: 1, 4: 99 })).toBe('9772 Hz');
 	});
 
+	it('Resonator (PANL only, not in the binary) and LevScaler BP (ButtonIncDec InfoFunc)', () => {
+		expect(text(56, 0, 69, { 1: 64, 4: 1 })).toBe('440.00Hz');
+		expect(text(56, 0, 127, { 1: 64, 4: 2 })).toBe('x38.055');
+		expect(text(115, 1, 60)).toBe('C4');
+	});
+
 	it('DrumSynth SlaveRatio: integer ratio only on exact octaves (DrumSlvMult)', () => {
 		expect(text(58, 1, 0)).toBe('1:1');
 		expect(text(58, 1, 48)).toBe('2:1');

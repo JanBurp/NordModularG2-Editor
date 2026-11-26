@@ -27,7 +27,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Better visible hover/selected param
 
 ### Fixed
-- Parameter values where off of several modules (Reverb Time, Delay times, Osc Coarse, Compressor Threshold, EnvFollow, NoiseGate)
+- Parameter values were off for several modules (Reverb Time, Delay times, Osc Coarse, Resonator Freq, Level Scaler BP, Compressor Threshold, EnvFollow, NoiseGate)
 - Fix DX router graph preview
 
 ## [0.8.3] - 2026-11-19

@@ -12,7 +12,7 @@ function fix(x: number, digits: number): string {
 }
 
 // ParamText::Default / From0to100: 0..100 in 1/128 steps, round quarters and 127 shown whole.
-export function from0to100(v: number): string {
+function from0to100(v: number): string {
 	if (v === 127) return '100';
 	if (v % 32 === 0) return String((v * 100) / 128);
 	return fix((v * 100) / 128, 1);

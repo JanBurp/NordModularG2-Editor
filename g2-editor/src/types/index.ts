@@ -173,7 +173,6 @@ export interface ParamDefinition {
 	comments?: string;
 	mode?: string;
 	bmp?: string;
-	f?: string;
 	w?: number;
 	maskh?: number;
 	rows?: number;
