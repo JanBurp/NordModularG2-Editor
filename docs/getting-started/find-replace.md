@@ -47,7 +47,7 @@ With **Params** on, add a condition after a parameter name. A condition limits t
 
 | Condition | Finds parameters whose value |
 |---|---|
-| `=440Hz` `>1kHz` `<=-6dB` | as shown on the module (units Hz/kHz, dB, ms/s… scale as expected) |
+| `=440Hz` `>1kHz` `<=-6dB` | as shown on the module (units Hz/kHz, dB, ms/s… scale as expected; a number without a unit counts in Hz or ms) |
 | `=Saw` `!=Off` | shows this name (switches, waveforms) |
 | `>#64` `=#0` | raw value (0-127) |
 | `morph:` `morph:Wheel` | is assigned to a Morph Group (any, or by name) |
@@ -57,7 +57,7 @@ With **Params** on, add a condition after a parameter name. A condition limits t
 
 The operators are `=`, `!=`, `<`, `>`, `<=` and `>=`. Several conditions must all be true. A condition without a name searches all parameters.
 
-A number is compared to the precision you type: `=554` finds 554.40Hz, `=0.55kHz` too. This also counts for `<` and `>`: `>1kHz` does not find 1.047kHz (that rounds to 1kHz). Type more digits for a finer test: `>1.00kHz`.
+`=` and `!=` compare to the precision you type: `=554` finds 554.40Hz, `=0.55kHz` too. `<` and `>` compare exactly: `>1kHz` finds 1.047kHz. Without a unit, a number counts in Hz or ms: `>500` finds 554.40Hz and 1.32kHz, `>200` finds 1.2s.
 
 Examples: `Cutoff >1kHz`, `Attack >#64`, `Wave =Saw`, `Freq morph:`.
 
@@ -101,10 +101,12 @@ The G2 stores module names up to 16 characters and labels up to 7, plain ASCII o
 
 | Replace | Sets |
 |---|---|
-| `440Hz` `-6dB` `Saw` | this shown value, or the nearest one the parameter has (as **Set Value**) |
-| `+=1` `-=3dB` `+=100Hz` | a change of the shown value; without a unit in the value's own unit (`+=0.1` on 1.32kHz adds 100 Hz) |
+| `440Hz` `-6dB` `Saw` | this shown value, or the nearest one the parameter has |
+| `+=1` `-=3dB` `+=100Hz` | a change of the shown value (`+=100` on 1.32kHz gives 1.42kHz) |
 | `#64` | this raw value |
 | `#+=10` `#-=5` | raw steps, within the parameter's range |
+
+As in Find, a number without a unit counts in Hz or ms: `1500` sets 1.5kHz, `-=200` on 1.2s gives 1.0s.
 
 The values are set in the current variation. A value a parameter can't take (`Saw` on a frequency) is skipped and listed in a message. A change smaller than the parameter's step can round back to the same value.
 

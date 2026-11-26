@@ -9,6 +9,7 @@ import {
 	computeValueChanges,
 	compileQuery,
 	findMatches,
+	isRenameItem,
 	itemKey,
 	parseQuery,
 	searchItems,
@@ -47,7 +48,7 @@ function makePatch(): Patch {
 
 const re = (term: string, caseSensitive = false, regex = false) => buildMatcher(term, { caseSensitive, regex }) as RegExp;
 const texts = (items: SearchItem[]) => items.map((i) => i.text);
-const names = (items: SearchItem[]) => items.filter((i): i is RenameItem => i.kind === 'module' || i.kind === 'param' || i.kind === 'morph');
+const names = (items: SearchItem[]) => items.filter(isRenameItem);
 
 describe('buildMatcher', () => {
 	it('returns null for an empty term and an error for an invalid regex', () => {
@@ -214,24 +215,38 @@ describe('parameter display values', () => {
 		expect(find('Kbt !=Off')).toEqual([]);
 	});
 
+	it('< and > compare exactly, = keeps the precision typed', () => {
+		expect(find('Freq >21kHz')).toEqual(['3:Freq']); // 21.10kHz
+		expect(find('Freq =21kHz')).toEqual(['3:Freq']);
+		expect(find('Freq <554.5Hz')).toEqual(['1:Freq', '2:Freq']);
+	});
+
+	it('a number without a unit counts in the base unit (Hz)', () => {
+		expect(find('Freq >500')).toEqual(['2:Freq', '3:Freq']); // 554.40Hz and 21.10kHz
+		expect(find('Freq <=21100')).toEqual(['1:Freq', '2:Freq', '3:Freq']);
+		expect(find('Freq =21')).toEqual([]); // 21 Hz, not 21.10kHz
+	});
+
 	it('>#n compares the raw value', () => {
 		expect(find('Freq >#64')).toEqual(['3:Freq']);
 		expect(find('Freq =#0')).toEqual(['1:Freq']);
 	});
 
-	it('Replace sets a shown value, nearest available', () => {
-		const { changes } = computeValueChanges([freqOf(2)], '1kHz');
-		expect(paramValueLabel(flt, FREQ, values(changes[0].value))).toBe('987.83Hz'); // the nearest to 1 kHz
+	it('Replace sets a shown value, nearest available; a number without a unit counts in Hz', () => {
+		const label = (replacement: string) => paramValueLabel(flt, FREQ, values(computeValueChanges([freqOf(2)], replacement).changes[0].value));
+		expect(label('1kHz')).toBe('987.83Hz'); // the nearest to 1 kHz
+		expect(label('1000')).toBe('987.83Hz');
+		expect(parseUxNumber(label('1500'))).toBeCloseTo(1500, -2); // 1500 Hz, not 1.5 Hz
 	});
 
-	it('Replace += / -= changes the shown value, in the value’s own unit without a unit', () => {
+	it('Replace += / -= changes the shown value; without a unit in Hz', () => {
 		const plus1k = computeValueChanges([freqOf(2)], '+=1kHz').changes[0].value;
 		expect(parseUxNumber(paramValueLabel(flt, FREQ, values(plus1k)))).toBeCloseTo(1554, -2);
-		const plus100 = computeValueChanges([freqOf(2)], '+=100').changes[0].value; // 100 Hz: the value shows Hz
+		const plus100 = computeValueChanges([freqOf(2)], '+=100').changes[0].value;
 		expect(parseUxNumber(paramValueLabel(flt, FREQ, values(plus100)))).toBeCloseTo(654, -2);
-		const top = computeValueChanges([freqOf(3)], '-=1.2').changes[0].value; // 21.10kHz − 1.2 kHz: the value shows kHz
+		const top = computeValueChanges([freqOf(3)], '-=1200').changes[0].value; // 21.10kHz − 1200 Hz, also on a kHz value
 		expect(paramValueLabel(flt, FREQ, values(top))).toBe('19.91kHz');
-		expect(computeValueChanges([freqOf(3)], '-=0.1').changes).toEqual([]); // nearest is still 21.10kHz
+		expect(computeValueChanges([freqOf(3)], '-=1.2').changes).toEqual([]); // 1.2 Hz: nearest is still 21.10kHz
 	});
 
 	it('Replace skips values a parameter does not have', () => {
@@ -284,9 +299,56 @@ describe('combined queries: | either, & in one module, ! not, type:/name:', () =
 		expect(found(`type:${plain.short}`, ['morph'])).toEqual([`type:${plain.short} ${plain.long}`, `type:${plain.short} ${plain.long}`]);
 	});
 
+	it('only parts finding names highlight', () => {
+		const q = (term: string) => compileQuery(term, { caseSensitive: false, regex: false }, ['module']) as Query;
+		expect(splitMatches('OscFilt', q('Osc | type:Filt').highlight)).toEqual([
+			{ text: 'Osc', hit: true },
+			{ text: 'Filt', hit: false },
+		]);
+		expect(splitMatches('OscFilt', q('Osc | Filt >#0').highlight)).toEqual([
+			{ text: 'Osc', hit: true },
+			{ text: 'Filt', hit: false },
+		]);
+		expect(splitMatches('OscFilt', q('type:Osc').highlight)).toEqual([{ text: 'OscFilt', hit: false }]);
+	});
+
 	it('Replace uses the pattern that found each item ($1 per branch)', () => {
 		const { matches, reOf } = run('Osc (B) | (Fx)Osc', ['module'], true);
 		const { changes } = computeReplacements(matches as RenameItem[], (i) => reOf.get(itemKey(i))!, '$1x');
 		expect(texts(changes)).toEqual(['Bx', 'Fxx']);
+	});
+});
+
+describe('edge cases', () => {
+	const run = (term: string, scope: SearchItem['kind'][] = ['module'], ctx: ParamContext = paramContext) =>
+		searchItems(collectItems(makePatch(), ctx), compileQuery(term, { caseSensitive: false, regex: false }, scope) as Query).matches;
+
+	it('an empty Replace changes no parameter value', () => {
+		const item = { area: 'voice', moduleIndex: 1, paramIndex: 0, value: 100, low: 0, high: 127, display: '100', options: () => [] } as unknown as ValueItem;
+		expect(computeValueChanges([item], '')).toEqual({ changes: [], skipped: [] });
+		expect(computeValueChanges([item], '  ')).toEqual({ changes: [], skipped: [] });
+	});
+
+	it('a part with only ! finds every item of the scope in the other modules', () => {
+		expect(texts(run('!Osc B'))).toEqual([labelled.short, 'FxOsc']); // VA first, then FX
+	});
+
+	it('type: and name: combine with &', () => {
+		expect(run(`name:FxOsc & type:${plain.short}`)).toMatchObject([{ kind: 'type', area: 'fx', moduleIndex: 3 }]);
+	});
+
+	it('knob: ignores LED assignments, free: then finds the param', () => {
+		const led: ParamContext = { ...paramContext, paramPages: paramContext.paramPages!.map((k) => ({ ...k, isLed: 1 })), controllers: [] };
+		const morphless = { ...led, variation: { ...led.variation!, patch: { morphAssignments: [] } } as never };
+		expect(run('knob:', ['module'], led)).toEqual([]);
+		expect(run('free:', ['module'], morphless)).toContainEqual(expect.objectContaining({ kind: 'value', moduleIndex: 1, paramIndex: knobbed }));
+	});
+
+	it('{n} works next to regex groups', () => {
+		const items: RenameItem[] = [
+			{ kind: 'module', area: 'voice', moduleIndex: 1, text: 'Osc' },
+			{ kind: 'module', area: 'voice', moduleIndex: 2, text: 'Osc' },
+		];
+		expect(texts(computeReplacements(items, re('(O)sc', false, true), '$1-{n}').changes)).toEqual(['O-1', 'O-2']);
 	});
 });

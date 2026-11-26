@@ -27,6 +27,7 @@ export type ValueItem = ModuleRef & {
 };
 export type SearchItem = RenameChange | TypeItem | ValueItem;
 export type RenameItem = RenameChange;
+export const isRenameItem = (i: SearchItem): i is RenameItem => i.kind === 'module' || i.kind === 'param' || i.kind === 'morph';
 
 export interface SearchOptions {
 	caseSensitive: boolean;
@@ -121,17 +122,17 @@ const COMPARE = {
 	'>=': (d: number) => d >= 0,
 } as const;
 
-// The test of a value condition on a parameter. #n compares the raw value; a number compares the shown value
-// (= to the precision typed: =1.3 matches 1.32kHz, =440Hz matches 440.00Hz); other text an exact label (=Saw).
+// The test of a value condition on a parameter. #n compares the raw value; a number compares the shown value,
+// unit-scaled, without a unit in the base unit (>500 finds 554.40Hz and 1.32kHz; >200 finds 1.2s), = and != to
+// the precision typed (=554 matches 554.40Hz, =1.3kHz matches 1.32kHz); other text an exact label (=Saw).
 function valueCondition(op: keyof typeof COMPARE, raw: boolean, typed: string): ParamCondition {
 	const cmp = COMPARE[op];
 	if (raw) return (i) => cmp(Math.sign(i.value - Number(typed)));
 	if (!UX_QUERY.test(typed)) return (i) => (op === '=' || op === '!=') && cmp(i.display.trim().toLowerCase() === typed.toLowerCase() ? 0 : 1);
-	const scaled = /[a-z%]$/i.test(typed);
-	const target = parseUxNumber(typed, scaled)!;
-	const tolerance = 0.5 * 10 ** -(typed.match(/\.(\d+)/)?.[1].length ?? 0) * (scaled ? uxUnitScale(typed) : 1);
+	const target = parseUxNumber(typed)!;
+	const tolerance = op === '=' || op === '!=' ? 0.5 * 10 ** -(typed.match(/\.(\d+)/)?.[1].length ?? 0) * uxUnitScale(typed) : 0;
 	return (i) => {
-		const n = parseUxNumber(i.display, scaled);
+		const n = parseUxNumber(i.display);
 		if (n === null) return op === '!=';
 		return cmp(Math.abs(n - target) < tolerance ? 0 : Math.sign(n - target));
 	};
@@ -192,7 +193,7 @@ export interface QueryPart {
 }
 export interface Query {
 	branches: { target: QueryPart; filters: QueryPart[] }[];
-	highlight: RegExp; // the found parts' names, for highlighting
+	highlight: RegExp; // the found names' parts, for highlighting
 	kinds: Kind[]; // what is found
 	needsValues: boolean; // a part searches parameters
 }
@@ -224,7 +225,9 @@ export function compileQuery(term: string, options: SearchOptions, scope: Kind[]
 		branches.push({ target, filters: parts.filter((p) => p !== target) });
 	}
 	if (!branches.length) return null;
-	const sources = [...new Set(branches.map((b) => b.target.re.source).filter((src) => src !== '(?:)'))];
+	// Only parts finding names (module names, labels, Morph Groups) highlight: types and parameters aren't shown as text.
+	const names = branches.filter((b) => b.target.kinds.some((k) => k === 'module' || k === 'param' || k === 'morph'));
+	const sources = [...new Set(names.map((b) => b.target.re.source).filter((src) => src !== '(?:)'))];
 	return {
 		branches,
 		highlight: sources.length ? new RegExp(sources.map((src) => `(?:${src})`).join('|'), options.caseSensitive ? 'g' : 'gi') : matchAll(),
@@ -236,7 +239,12 @@ export function compileQuery(term: string, options: SearchOptions, scope: Kind[]
 // The found items, in `items` order, and per item (itemKey) the name pattern that found it (for Replace's $1).
 export function searchItems(items: SearchItem[], query: Query): { matches: SearchItem[]; reOf: Map<string, RegExp> } {
 	const byModule = new Map<string, SearchItem[]>();
-	for (const i of items) if (i.kind !== 'morph') byModule.set(`${i.area}:${i.moduleIndex}`, [...(byModule.get(`${i.area}:${i.moduleIndex}`) ?? []), i]);
+	for (const i of items) {
+		if (i.kind === 'morph') continue;
+		const key = `${i.area}:${i.moduleIndex}`;
+		if (!byModule.has(key)) byModule.set(key, []);
+		byModule.get(key)!.push(i);
+	}
 	const test = (p: QueryPart, i: SearchItem) => p.kinds.includes(i.kind) && matchesItem(i, p.re, p.conditions);
 	const reOf = new Map<string, RegExp>();
 	for (const { target, filters } of query.branches) {
@@ -294,9 +302,19 @@ export function computeReplacements(
 	return { changes, skipped };
 }
 
-// The raw value Replace gives a found parameter, or why it can't:
-// - 440Hz, -6dB, +12, Saw: the shown value, nearest available (as the Set Value dialog);
-// - +=1, -=3dB: a change of the shown value; without a unit in the value's own unit (+=0.1 on 1.32kHz = +100 Hz);
+// The raw value whose shown value is nearest to `target` (unit-scaled: Hz, ms), or undefined for non-numeric labels.
+function nearestRaw(i: ValueItem, target: number): number | undefined {
+	return i
+		.options()
+		.map((o) => ({ raw: o.raw, n: parseUxNumber(o.label) }))
+		.filter((o): o is { raw: number; n: number } => o.n !== null)
+		.sort((a, b) => Math.abs(a.n - target) - Math.abs(b.n - target) || a.raw - b.raw)[0]?.raw;
+}
+
+// The raw value Replace gives a found parameter, or why it can't. Numbers count as in Find: unit-scaled,
+// without a unit in the base unit (Hz, ms):
+// - 440Hz, -6dB, +12, 1500, Saw: the shown value, nearest available (as the Set Value dialog);
+// - +=1, -=3dB, +=100: a change of the shown value (+=100 on 1.32kHz = 1.42kHz);
 // - #64, #+=10, #-=5: a raw value or raw steps, clamped to the param's range.
 function newValue(i: ValueItem, replacement: string): number | string {
 	const t = replacement.trim();
@@ -305,18 +323,11 @@ function newValue(i: ValueItem, replacement: string): number | string {
 		const n = Number(raw[2]);
 		return Math.min(i.high, Math.max(i.low, raw[1] === '+=' ? i.value + n : raw[1] === '-=' ? i.value - n : n));
 	}
-	const rel = /^(\+=|-=)(.+)$/.exec(t);
+	const rel = /^(\+=|-=)\s*(.+)$/.exec(t);
 	if (rel) {
 		const current = parseUxNumber(i.display);
-		const delta = UX_QUERY.test(rel[2].trim()) ? parseUxNumber(rel[2], /[a-z%]$/i.test(rel[2])) : null;
-		if (current === null || delta === null) return 'not a number';
-		const target = current + (rel[1] === '+=' ? 1 : -1) * delta * (/[a-z%]$/i.test(rel[2]) ? 1 : uxUnitScale(i.display));
-		const nearest = i
-			.options()
-			.map((o) => ({ raw: o.raw, n: parseUxNumber(o.label) }))
-			.filter((o): o is { raw: number; n: number } => o.n !== null)
-			.sort((a, b) => Math.abs(a.n - target) - Math.abs(b.n - target) || a.raw - b.raw)[0];
-		return nearest?.raw ?? 'not a number';
+		if (current === null || !UX_QUERY.test(rel[2])) return 'not a number';
+		return nearestRaw(i, current + (rel[1] === '+=' ? 1 : -1) * parseUxNumber(rel[2])!) ?? 'not a number';
 	}
 	return matchParamValues(i.options(), t)[0]?.raw ?? 'no such value';
 }
@@ -325,6 +336,7 @@ function newValue(i: ValueItem, replacement: string): number | string {
 export function computeValueChanges(matches: ValueItem[], replacement: string): { changes: ParamChange[]; skipped: SkippedItem[] } {
 	const changes: ParamChange[] = [];
 	const skipped: SkippedItem[] = [];
+	if (!replacement.trim()) return { changes, skipped }; // an empty Replace leaves values alone (it would pick the lowest)
 	for (const i of matches) {
 		const value = newValue(i, replacement);
 		if (typeof value === 'string') skipped.push({ item: i, newText: replacement.trim(), reason: value });

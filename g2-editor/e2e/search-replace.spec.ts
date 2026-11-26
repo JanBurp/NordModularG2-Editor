@@ -84,16 +84,16 @@ test.describe('find & replace', () => {
 		await expect(page.getByTestId('search-replacement')).toHaveAttribute('placeholder', 'New name, {n} = number');
 		await page.getByTitle('Search parameter names').click();
 		await expect(page.getByTestId('search-term')).toHaveAttribute('placeholder', 'Name, param, label or morph');
-		await page.getByTestId('search-term').fill('Freq >1kHz');
+		await page.getByTestId('search-term').fill('Freq >2kHz');
 		await expect(page.getByTestId('search-count')).toHaveText(/^Voice 1\s+FX 0$/);
 		await expect(page.getByTestId('search-replacement')).toHaveAttribute('placeholder', 'Value: 440Hz, +=1 or #64'); // conditions: params only
 		await expect(page.locator('[data-testid="canvas-va"] .param-highlight circle')).toHaveCount(1); // circled like a selected param
 
 		// Either FltLP1's Freq, or the name of the module without such a Freq
-		await page.getByTestId('search-term').fill('Freq >1kHz | !Freq >1kHz & name:');
+		await page.getByTestId('search-term').fill('Freq >2kHz | !Freq >2kHz & name:');
 		await expect(page.getByTestId('search-count')).toHaveText(/^Voice 1\/1\s+FX 0\/0$/);
 		await expect(page.locator('[data-testid="canvas-va"] [data-module-short="FltLP"].selected')).toHaveCount(2);
-		await page.getByTestId('search-term').fill('Freq >1kHz');
+		await page.getByTestId('search-term').fill('Freq >2kHz');
 		await page.getByTestId('search-term').press('Tab');
 		await expect(page.getByTestId('search-replacement')).toBeFocused();
 		await page.getByTestId('search-replacement').press('Shift+Tab');
@@ -126,6 +126,22 @@ test.describe('find & replace', () => {
 		await expect(page.locator('[data-testid="canvas-va"] .knob-spin-v')).toHaveCount(0);
 		await page.getByTestId('search-term').press('Enter');
 		await expect(page.locator('[data-testid="canvas-va"] .knob-spin-v')).toHaveCount(1);
+	});
+
+	test('split view: stepping to a found FX param selects in FX and puts its arrows there', async ({ page, sendMenuAction }) => {
+		await sendMenuAction('new-patch');
+		await page.locator('[data-testid="area-2"]').click();
+		await dropModuleOnCanvas(page, FLT_LP, 0, 0, 'va');
+		await dropModuleOnCanvas(page, FLT_LP, 0, 0, 'fx');
+
+		await sendMenuAction('toggle-search-replace');
+		await page.getByTitle('Search parameter names').click();
+		await page.getByTestId('search-term').fill('Freq >#0');
+		await page.getByTestId('search-term').press('Enter'); // the VA Freq
+		await expect(page.locator('[data-testid="canvas-va"] .knob-spin-v')).toHaveCount(1);
+		await page.getByTestId('search-term').press('Enter'); // the FX Freq
+		await expect(page.locator('[data-testid="canvas-fx"] .knob-spin-v')).toHaveCount(1);
+		await expect(page.locator('[data-testid="canvas-va"] .knob-spin-v')).toHaveCount(0);
 	});
 
 	test('moving the mouse onto the canvas leaves Find, so Delete deletes the found (selected) modules', async ({ page, sendMenuAction }) => {

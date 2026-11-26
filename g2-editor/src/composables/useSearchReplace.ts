@@ -2,6 +2,7 @@ import { computed, effectScope, ref, watch } from 'vue';
 import { useSlotsStore } from '@/store/slots';
 import { useUiStore } from '@/store/ui';
 import { useSettingsStore } from '@/store/settings';
+import { useHistoryStore } from '@/store/history';
 import { storeToRefs } from 'pinia';
 import { showToast } from './useToast';
 import { revealModule } from './useRevealModule';
@@ -10,10 +11,10 @@ import {
 	compileQuery,
 	computeReplacements,
 	computeValueChanges,
+	isRenameItem,
 	itemKey,
 	searchItems,
 	splitMatches,
-	type RenameItem,
 	type SearchItem,
 	type ValueItem,
 } from '@/utils/searchReplace';
@@ -32,6 +33,7 @@ function createSearchReplace() {
 	const currentIndex = ref(0);
 	const nextNumber = ref(1); // the # of the next single Replace
 	const revealed = ref(false); // has the current match been jumped to since the search changed?
+	const revealedArea = ref<'voice' | 'fx' | null>(null); // area of the match last jumped to
 	const slotsStore = useSlotsStore();
 	const uiStore = useUiStore();
 	const settingsStore = useSettingsStore();
@@ -84,6 +86,7 @@ function createSearchReplace() {
 	// A found parameter becomes the selected param as by keyboard navigation, so it's marked also with Focus on hover.
 	async function reveal(item: SearchItem | null): Promise<void> {
 		if (!item || item.kind === 'morph') return;
+		revealedArea.value = item.area; // in split view the selection follows it (see below)
 		await revealModule(item.area, item.moduleIndex, false);
 		if (item.kind === 'value') uiStore.setSelectedParam(item.moduleIndex, item.paramIndex, true);
 	}
@@ -107,23 +110,27 @@ function createSearchReplace() {
 		void reveal(current.value);
 	}
 
-	// Names are renamed ({n} numbers them from `first`), parameters get the value in Replace (one undo step).
+	// Names are renamed ({n} numbers them from `first`), parameters get the value in Replace: one undo step.
 	async function replace(items: SearchItem[], first = 1): Promise<void> {
 		if (!matcher.value || items.length === 0) return;
 		const reOf = found.value.reOf; // before setting values changes the matches
-		const names = items.filter((i): i is RenameItem => i.kind === 'module' || i.kind === 'param' || i.kind === 'morph');
+		const names = items.filter(isRenameItem);
 		const values = items.filter((i): i is ValueItem => i.kind === 'value');
-		if (values.length) {
-			const { changes, skipped } = computeValueChanges(values, replacement.value);
-			if (changes.length) await slotsStore.setParamsMulti(changes, uiStore.variation);
+		await useHistoryStore().group(uiStore.slotInFocus, async () => {
+			if (values.length) {
+				const { changes, skipped } = computeValueChanges(values, replacement.value);
+				if (changes.length) await slotsStore.setParamsMulti(changes, uiStore.variation);
+				if (skipped.length > 0)
+					showToast(
+						`Set ${changes.length}, skipped ${skipped.length}: ` + skipped.map((s) => `${s.item.text} "${s.newText}" (${s.reason})`).join(', '),
+					);
+			}
+			if (!names.length) return;
+			const { changes, skipped } = computeReplacements(names, (i) => reOf.get(itemKey(i))!, replacement.value, first);
+			await slotsStore.renameItems(changes);
 			if (skipped.length > 0)
-				showToast(`Set ${changes.length}, skipped ${skipped.length}: ` + skipped.map((s) => `${s.item.text} "${s.newText}" (${s.reason})`).join(', '));
-		}
-		if (!names.length) return;
-		const { changes, skipped } = computeReplacements(names, (i) => reOf.get(itemKey(i))!, replacement.value, first);
-		await slotsStore.renameItems(changes);
-		if (skipped.length > 0)
-			showToast(`Renamed ${changes.length}, skipped ${skipped.length}: ` + skipped.map((s) => `"${s.newText}" (${s.reason})`).join(', '));
+				showToast(`Renamed ${changes.length}, skipped ${skipped.length}: ` + skipped.map((s) => `"${s.newText}" (${s.reason})`).join(', '));
+		});
 	}
 
 	// Replaces the current match and moves on to the next one. A replaced item drops out of the
@@ -132,7 +139,7 @@ function createSearchReplace() {
 		const item = current.value;
 		if (!item) return;
 		const index = matches.value.indexOf(item);
-		await replace([item], nextNumber.value++);
+		await replace([item], isRenameItem(item) ? nextNumber.value++ : nextNumber.value); // {n} counts renamed names only
 		const n = matches.value.length;
 		if (n === 0) return;
 		currentIndex.value = (matchKeys.value.has(itemKey(item)) ? index + 1 : index) % n;
@@ -141,17 +148,19 @@ function createSearchReplace() {
 	}
 
 	// While searching, the found modules in the active area are the canvas selection, so every selection
-	// action (move, copy, colour, delete, copy to variations) works on them.
+	// action (move, copy, colour, delete, copy to variations) works on them. In split view both areas show,
+	// so the area of the match last jumped to (the selection holds one area only).
 	watch(
 		() => {
 			if (!searching.value) return null;
-			const area = uiStore.activeArea === 1 ? 'voice' : 'fx';
-			return [...matchedModules.value].filter((k) => k.startsWith(`${area}:`)).join(',');
+			const area = uiStore.area === 2 && revealedArea.value ? revealedArea.value : uiStore.activeArea === 1 ? 'voice' : 'fx';
+			const ids = [...matchedModules.value].filter((k) => k.startsWith(`${area}:`)).map((k) => k.split(':')[1]);
+			return `${area}|${ids.join(',')}`; // a string, so only a real change re-selects
 		},
 		(found) => {
 			if (found === null) return;
-			const area = uiStore.activeArea === 1 ? 'va' : 'fx';
-			uiStore.selectModules(found ? found.split(',').map((k) => Number(k.split(':')[1])) : [], area);
+			const [area, ids] = found.split('|');
+			uiStore.selectModules(ids ? ids.split(',').map(Number) : [], area === 'voice' ? 'va' : 'fx');
 		},
 	);
 

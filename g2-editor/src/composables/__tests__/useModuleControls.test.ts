@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { parseDefin, calcDefinOptions, applyDefinReplacements, definReplacements } from '../../utils/moduleControls';
+import {
+	parseDefin,
+	calcDefinOptions,
+	applyDefinReplacements,
+	definReplacements,
+	paramValueLabel,
+	paramValueOptions,
+	uxUnitScale,
+} from '../../utils/moduleControls';
+import { getAllModules } from '@/renderer/nmg2mods';
 
 describe('parseDefin', () => {
 	it('parses simple string labels', () => {
@@ -266,5 +275,32 @@ describe('applyDefinReplacements', () => {
 	it('definReplacements is exported and contains both {+-} and {00}', () => {
 		expect(definReplacements['{+-}']).toBe('±');
 		expect(definReplacements['{00}']).toBe('∞');
+	});
+});
+
+// Shared by the Set Value dialog and Find & Replace (shown values, Replace by value).
+describe('paramValueLabel / paramValueOptions', () => {
+	const osc = getAllModules().find((m) => m.short === 'OscB')!;
+	const MODE = osc.params!.findIndex((p) => p.name === 'FreqMode');
+	const COARSE = osc.params!.findIndex((p) => p.name === 'FreqCoarse');
+	const values = (mode: number) => osc.params!.map((_, i) => (i === MODE ? mode : i === COARSE ? 64 : 0));
+
+	it('a selector shows its names, every raw value once', () => {
+		expect(paramValueOptions(osc, MODE, values(0))).toEqual([
+			{ raw: 0, label: 'Semi' },
+			{ raw: 1, label: 'Freq' },
+			{ raw: 2, label: 'Fac' },
+			{ raw: 3, label: 'Part' },
+		]);
+		expect(paramValueOptions(osc, COARSE, values(0))).toHaveLength(128);
+	});
+
+	it('a mode-dependent display follows the other params', () => {
+		expect(paramValueLabel(osc, COARSE, values(1))).toBe('320.24Hz');
+		expect(paramValueLabel(osc, COARSE, values(2))).toBe('x0.971532');
+	});
+
+	it('uxUnitScale scales kHz and s to Hz and ms', () => {
+		expect([uxUnitScale('1.32kHz'), uxUnitScale('440Hz'), uxUnitScale('-6dB'), uxUnitScale('1.2s')]).toEqual([1000, 1, 1, 1000]);
 	});
 });

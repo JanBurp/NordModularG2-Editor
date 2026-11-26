@@ -175,3 +175,34 @@ describe('coalescing is cleared by undo/redo', () => {
 		expect(store.slots.A.coalescing.size).toBe(0);
 	});
 });
+
+describe('group', () => {
+	it('merges the entries recorded inside into one, undone in reverse and redone in order', async () => {
+		const store = useHistoryStore();
+		const earlier = entry();
+		store.record('A', earlier);
+		const order: string[] = [];
+		const step = (name: string): HistoryEntry => ({
+			undo: async () => void order.push(`undo ${name}`),
+			redo: async () => void order.push(`redo ${name}`),
+		});
+		await store.group('A', async () => {
+			store.record('A', step('a'));
+			store.record('A', step('b'));
+		});
+		expect(store.slots['A'].past).toHaveLength(2);
+		expect(store.slots['A'].past[0]).toStrictEqual(earlier); // Pinia proxies the entries
+		await store.popUndo('A')!.undo();
+		await store.popRedo('A')!.redo();
+		expect(order).toEqual(['undo b', 'undo a', 'redo a', 'redo b']);
+	});
+
+	it('leaves a single entry (or none) as it is', async () => {
+		const store = useHistoryStore();
+		const only = entry();
+		await store.group('A', async () => store.record('A', only));
+		expect(store.slots['A'].past).toEqual([only]);
+		await store.group('A', async () => {});
+		expect(store.slots['A'].past).toEqual([only]);
+	});
+});

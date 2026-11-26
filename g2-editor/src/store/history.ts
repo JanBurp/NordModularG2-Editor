@@ -70,6 +70,28 @@ export const useHistoryStore = defineStore('history', {
 			h.past = [...h.past.slice(-(MAX_HISTORY - 1)), entry];
 		},
 
+		// Runs `run` and merges the entries it records into one, so a single Undo reverts them all (in reverse order).
+		async group(slot: SlotLabel, run: () => Promise<void>): Promise<void> {
+			const h = this.slots[slot];
+			const before = h.past[h.past.length - 1];
+			await run();
+			const from = before ? h.past.lastIndexOf(before) + 1 : 0;
+			const entries = h.past.slice(from);
+			if (entries.length < 2) return;
+			this.clearCoalescing(slot); // a coalescing entry is now inside the group
+			h.past = [
+				...h.past.slice(0, from),
+				{
+					undo: async () => {
+						for (const e of [...entries].reverse()) await e.undo();
+					},
+					redo: async () => {
+						for (const e of entries) await e.redo();
+					},
+				},
+			];
+		},
+
 		clearCoalescing(slot: SlotLabel): void {
 			const h = this.slots[slot];
 			for (const state of h.coalescing.values()) {

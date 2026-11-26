@@ -332,12 +332,12 @@ const UX_UNIT_SCALE: Record<string, number> = { k: 1000, khz: 1000, s: 1000 };
 const UX_NUMBER = /^(-?)\s*x?([+\-±]?)(\d*\.?\d+)\s*([a-z%]*)/i;
 
 // Leading number of a display label or typed query ("440.00Hz", "1.5s", "±32", "-30 dB", "x1.5", "- x1.00").
-// `scaled` normalises the unit; unscaled compares the bare numbers.
-export function parseUxNumber(text: string, scaled = true): number | null {
+// The unit is normalised (UX_UNIT_SCALE).
+export function parseUxNumber(text: string): number | null {
 	const m = text.trim().match(UX_NUMBER);
 	if (!m) return null;
 	const n = parseFloat(m[3]) * ((m[1] === '-') !== (m[2] === '-') ? -1 : 1);
-	return scaled ? n * uxUnitScale(text) : n;
+	return n * uxUnitScale(text);
 }
 
 // The multiplier of a label's unit to the common base ("1.32kHz" → 1000, "440Hz" → 1, "-6dB" → 1).
@@ -346,8 +346,8 @@ export function uxUnitScale(text: string): number {
 }
 
 // Typed query → matching param values. "#64" picks raw value 64; a plain number (optionally with
-// a unit) lists the nearest values — unit-normalised only when the query has a unit, so "1.3"
-// also finds "1.32kHz"; anything else ("C#3", "Bip", "1/16", "3:1") is a substring match.
+// a unit) lists the nearest values, unit-normalised; without a unit in the base unit (Hz, ms), so "1500"
+// finds "1.50kHz"; anything else ("C#3", "Bip", "1/16", "3:1") is a substring match.
 // Identical labels are collapsed to their first raw value.
 export function matchParamValues(options: ParamValueOption[], query: string): ParamValueOption[] {
 	const q = query.trim();
@@ -360,10 +360,9 @@ export function matchParamValues(options: ParamValueOption[], query: string): Pa
 
 	const numeric = q.match(/^-?\s*x?[+\-±]?\d*\.?\d+\s*[a-z%]*$/i);
 	if (numeric) {
-		const scaled = /[a-z%]$/i.test(q);
-		const target = parseUxNumber(q, scaled)!;
+		const target = parseUxNumber(q)!; // unit-scaled; without a unit in the base unit (1500 = 1.5kHz, 200 = 200ms)
 		const nearest = firstOfLabel
-			.map((o) => ({ o, n: parseUxNumber(o.label, scaled) }))
+			.map((o) => ({ o, n: parseUxNumber(o.label) }))
 			.filter((x): x is { o: ParamValueOption; n: number } => x.n !== null)
 			.sort((a, b) => Math.abs(a.n - target) - Math.abs(b.n - target) || a.o.raw - b.o.raw)
 			.map((x) => x.o);
