@@ -3,7 +3,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import { useUiStore } from '@/store/ui';
 import { useSlotsStore } from '@/store/slots';
 import type { SlotLabel } from '@/store/slots';
-import { insertEntry, usePatchClipboard } from '../usePatchClipboard';
+import { useHistoryStore } from '@/store/history';
+import { insertEntry, moveEntryToArea, usePatchClipboard } from '../usePatchClipboard';
 
 function makeModule(index: number, overrides: Record<string, unknown> = {}) {
 	return { index, type: 1, horiz: 0, vert: 0, pcnt: 2, lv: [0, 0], modes: [0], ...overrides };
@@ -219,5 +220,70 @@ describe('usePatchClipboard — hasClipboard', () => {
 		first.copySelection();
 
 		expect(second.hasClipboard.value).toBe(true);
+	});
+});
+
+describe('moveEntryToArea (module drag across the split bar)', () => {
+	const entryOf = (modules: any[], area: 'va' | 'fx') => ({ modules, cables: [], area, copiedVariation: 0, morphs: [], knobs: [], midi: [] }) as any;
+
+	it('a move deletes the originals first, then pastes them into the other area with their assignments, as one undo step', async () => {
+		const slotsStore = useSlotsStore();
+		seedArea(slotsStore, 'A', 1, [makeModule(3)]);
+		seedArea(slotsStore, 'A', 0, []);
+		const calls: string[] = [];
+		const delSpy = vi.spyOn(slotsStore, 'deleteSelection').mockImplementation(async () => void calls.push('delete'));
+		const pasteSpy = vi.spyOn(slotsStore, 'paste').mockImplementation(async () => void calls.push('paste'));
+		const groupSpy = vi.spyOn(useHistoryStore(), 'group');
+
+		await moveEntryToArea(entryOf([makeModule(3, { horiz: 2, vert: 4 })], 'va'), 'va', { col: 1, row: 1, area: 'fx' }, false);
+
+		expect(calls).toEqual(['delete', 'paste']);
+		expect(groupSpy).toHaveBeenCalledTimes(1);
+		expect(delSpy.mock.calls[0].slice(0, 3)).toEqual([[3], [], 'voice']);
+		const [, , area, , assignments] = pasteSpy.mock.calls[0];
+		expect(area).toBe('fx');
+		expect(assignments).toEqual({ knobs: [], midi: [] });
+	});
+
+	it('a copy only pastes, without knob/MIDI CC assignments', async () => {
+		const slotsStore = useSlotsStore();
+		seedArea(slotsStore, 'A', 0, []);
+		const delSpy = vi.spyOn(slotsStore, 'deleteSelection').mockResolvedValue(undefined);
+		const pasteSpy = vi.spyOn(slotsStore, 'paste').mockResolvedValue(undefined as any);
+
+		await moveEntryToArea(entryOf([makeModule(3)], 'va'), 'va', { col: 0, row: 0, area: 'fx' }, true);
+
+		expect(delSpy).not.toHaveBeenCalled();
+		expect(pasteSpy.mock.calls[0][2]).toBe('fx');
+		expect(pasteSpy.mock.calls[0][4]).toBeUndefined();
+	});
+
+	it('modules not allowed in the target area (Fx-In in Voice) stay where they are', async () => {
+		const slotsStore = useSlotsStore();
+		seedArea(slotsStore, 'A', 1, []);
+		const delSpy = vi.spyOn(slotsStore, 'deleteSelection').mockResolvedValue(undefined);
+		const pasteSpy = vi.spyOn(slotsStore, 'paste').mockResolvedValue(undefined as any);
+
+		await moveEntryToArea(entryOf([makeModule(3, { type: 127 })], 'fx'), 'fx', { col: 0, row: 0, area: 'va' }, false);
+
+		expect(delSpy).not.toHaveBeenCalled();
+		expect(pasteSpy).not.toHaveBeenCalled();
+	});
+
+	it('a full target area cancels the move without deleting anything', async () => {
+		const slotsStore = useSlotsStore();
+		seedArea(
+			slotsStore,
+			'A',
+			0,
+			Array.from({ length: 127 }, (_, i) => makeModule(i + 1)),
+		);
+		const delSpy = vi.spyOn(slotsStore, 'deleteSelection').mockResolvedValue(undefined);
+		const pasteSpy = vi.spyOn(slotsStore, 'paste').mockResolvedValue(undefined as any);
+
+		await moveEntryToArea(entryOf([makeModule(3)], 'va'), 'va', { col: 0, row: 0, area: 'fx' }, false);
+
+		expect(delSpy).not.toHaveBeenCalled();
+		expect(pasteSpy).not.toHaveBeenCalled();
 	});
 });

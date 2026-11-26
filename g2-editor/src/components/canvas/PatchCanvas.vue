@@ -125,7 +125,7 @@
 	import { useModuleSelecting } from '../../composables/useModuleSelecting';
 	import { useModuleDrag } from '../../composables/useModuleDrag';
 	import { useModuleDrop } from '../../composables/useModuleDrop';
-	import { buildClipboardEntry } from '../../composables/usePatchClipboard';
+	import { buildClipboardEntry, moveEntryToArea } from '../../composables/usePatchClipboard';
 	import { useLibrary } from '../../composables/useLibrary';
 	import { remoteDragGhosts } from '../../composables/useRemoteModuleDrop';
 	import { useUiStore } from '../../store/ui';
@@ -356,6 +356,8 @@
 			useLibrary().openSaveDialog();
 		},
 		(indices) => buildClipboardEntry(indices, props.area === 'va' ? 'voice' : 'fx'),
+		props.area as 'va' | 'fx',
+		(entry, target, isCopy) => moveEntryToArea(entry, props.area as 'va' | 'fx', target, isCopy).catch(console.error),
 	);
 	const libraryGhostOrigin = computed(() => (overLibrary.value ? (svgRef.value?.getBoundingClientRect() ?? null) : null));
 	const remoteGhosts = computed(() => remoteDragGhosts(uiStore.remoteDrag, props.area as 'va' | 'fx'));

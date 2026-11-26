@@ -1,6 +1,10 @@
 <template>
 	<!-- Patch window split bar (manual: "Patch window split bar"): drag to resize, buttons switch the area -->
-	<div class="flex shrink-0 items-center h-2.5 bg-surface-1 border-y border-line-subtle cursor-row-resize select-none" @mousedown="emit('dragStart', $event)">
+	<div
+		data-area-split-bar
+		class="flex shrink-0 items-center h-2.5 bg-surface-1 border-y border-line-subtle cursor-row-resize select-none"
+		@mousedown="emit('dragStart', $event)"
+	>
 		<button
 			v-for="btn in BUTTONS"
 			:key="btn.mode"
