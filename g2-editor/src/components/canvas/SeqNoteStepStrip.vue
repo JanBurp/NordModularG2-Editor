@@ -26,11 +26,12 @@
 		/>
 		<polygon v-if="outOfRangeAbove" :points="topTrianglePoints" :fill="morphFillColor" pointer-events="none" />
 		<polygon v-if="outOfRangeBelow" :points="bottomTrianglePoints" :fill="morphFillColor" pointer-events="none" />
-		<rect v-if="highlight" :x="x" :y="stripTop + stripHeight" :width="width" height="2" :fill="PANEL.highlight" pointer-events="none" />
+		<ParamHighlight v-if="highlight" :box="{ x, y: stripTop, width, height: stripHeight }" />
 	</g>
 </template>
 <script setup lang="ts">
-	import { CONTROL, PANEL, SEQNOTE } from '@/constants/colors';
+	import ParamHighlight from './ParamHighlight.vue';
+	import { CONTROL, SEQNOTE } from '@/constants/colors';
 	import { computed } from 'vue';
 	import { blackNoteRowYs, visibleNoteWindow } from '../../renderer/pianoRoll';
 	import { usePianoRollNoteInteraction } from '../../composables/usePianoRollNoteInteraction';

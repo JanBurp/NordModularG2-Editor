@@ -1,6 +1,7 @@
 import { clamp } from '@/utils/math';
 import { defineStore } from 'pinia';
 import type { PatchSortMode } from '@/utils/sortPatches';
+import type { SearchItem } from '@/utils/searchReplace';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type PaneTab = 'browser' | 'modules' | 'library' | 'midicc' | 'morph' | 'overview' | 'mutator' | 'text' | 'settings' | '';
@@ -41,6 +42,11 @@ export const useSettingsStore = defineStore('settings', {
 		showStoredNotes: true as boolean, // Virtual Keyboard: grey dots for the G2's stored (last played) notes
 		pollPlayingNotes: true as boolean, // Virtual Keyboard: poll the G2 for keys played on it (black dots)
 		showMeterGraph: false as boolean,
+		showSearchReplace: false as boolean, // Find & Replace toolbar (Tools → Find & Replace)
+		// Find & Replace options: the scope buttons (in toolbar order, also of the counter), Match case, Regular expression
+		searchInclude: { module: true, type: false, value: false, param: true, morph: true } as Record<SearchItem['kind'], boolean>,
+		searchCaseSensitive: false as boolean,
+		searchRegex: false as boolean,
 		meterGraphHeight: 180 as number, // px
 		showParamPages: false as boolean,
 		showStatusBar: true as boolean,
@@ -92,6 +98,9 @@ export const useSettingsStore = defineStore('settings', {
 		},
 		toggleMeterGraph() {
 			this.showMeterGraph = !this.showMeterGraph;
+		},
+		toggleSearchReplace() {
+			this.showSearchReplace = !this.showSearchReplace;
 		},
 		toggleParamPages() {
 			this.showParamPages = !this.showParamPages;

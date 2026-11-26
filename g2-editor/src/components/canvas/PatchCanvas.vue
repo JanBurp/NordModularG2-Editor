@@ -71,6 +71,8 @@
 			<CtrlValuesOverlay :modules="props.modules as ModuleInstance[]" :area-label="props.area as 'fx' | 'va'" />
 			<MorphDragHintOverlay :modules="props.modules as ModuleInstance[]" :area-label="props.area as 'fx' | 'va'" />
 			<ValueHintOverlay :modules="props.modules as ModuleInstance[]" :area-label="props.area as 'fx' | 'va'" />
+			<!-- ParamHighlight.vue draws the highlighted params' frames into this layer, above modules, cables and badges, below the knob arrows. -->
+			<g ref="paramHighlightLayerRef" />
 			<KnobSpinOverlay :modules="props.modules as ModuleInstance[]" :area-label="props.area as 'fx' | 'va'" @change="onParamChange" />
 			<!-- Rendered last so it always paints above every module/overlay, regardless of draw order above. -->
 			<GhostCable :modules="props.modules as any[]" :ghost="ghostCableForArea" @confirm="onGhostConfirm" />
@@ -203,6 +205,8 @@
 	provide('patchCanvasSvg', svgRef);
 	const cableLayerRef = ref<SVGGElement | null>(null);
 	provide('patchCanvasCableLayer', cableLayerRef);
+	const paramHighlightLayerRef = ref<SVGGElement | null>(null);
+	provide('paramHighlightLayer', paramHighlightLayerRef);
 	const cablesRef = ref<InstanceType<typeof Cables> | null>(null);
 	const selectionRectEl = ref<HTMLDivElement | null>(null);
 

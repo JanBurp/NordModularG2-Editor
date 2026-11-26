@@ -52,7 +52,7 @@ export function usePatchOperations(areaGetter?: () => 'voice' | 'fx') {
 		}
 	}
 
-	// Shared by deleteUnusedModules/deleteUnusedCables/deleteModulesWhere below: walks both areas, lets the caller
+	// Shared by deleteUnusedModules/deleteUnusedCables below: walks both areas, lets the caller
 	// compute which modules/cables to drop for that area's data, and skips the store call when
 	// there's nothing to delete. The per-area undo entries are merged into one so a single Undo
 	// restores both areas.
@@ -86,11 +86,6 @@ export function usePatchOperations(areaGetter?: () => 'voice' | 'fx') {
 				},
 			});
 		}
-	}
-
-	// Deletes the picked modules of both areas as one undo step (Find & Replace → Delete Found Modules).
-	async function deleteModulesWhere(pick: (area: 'voice' | 'fx', module: any) => boolean): Promise<void> {
-		await deleteUnusedInAreas((modules, _cables, area) => ({ moduleIds: modules.filter((m: any) => pick(area, m)).map((m: any) => m.index as number) }));
 	}
 
 	async function deleteUnusedModules(): Promise<void> {
@@ -266,7 +261,6 @@ export function usePatchOperations(areaGetter?: () => 'voice' | 'fx') {
 		currentModules,
 		deleteSelection,
 		deleteUnusedModules,
-		deleteModulesWhere,
 		deleteUnusedCables,
 		handleModuleMove,
 		handleModuleDrop,

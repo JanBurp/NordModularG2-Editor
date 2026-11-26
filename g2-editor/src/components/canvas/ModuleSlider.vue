@@ -29,11 +29,12 @@
 			@touchstart.passive="onDragMouseDown"
 		/>
 
-		<!-- Selected param underline -->
-		<rect v-if="highlight" x="0" y="63" width="10" height="2" :fill="PANEL.highlight" pointer-events="none" />
+		<!-- Highlighted param: a frame around the control -->
+		<ParamHighlight v-if="highlight" :x="param.x" :y="param.y" :box="{ x: 0, y: 0, width: 10, height: 62 }" />
 	</g>
 </template>
 <script setup lang="ts">
+	import ParamHighlight from './ParamHighlight.vue';
 	import { CONTROL, PANEL } from '@/constants/colors';
 	import { computed } from 'vue';
 	import type { ModuleParam } from '../../types';

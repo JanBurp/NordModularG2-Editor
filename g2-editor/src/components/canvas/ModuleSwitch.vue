@@ -127,11 +127,12 @@
 			pointer-events="none"
 		/>
 
-		<!-- Selected param underline -->
-		<rect v-if="highlight" x="0" :y="underline.y" :width="underline.width" height="1.5" :fill="PANEL.highlight" pointer-events="none" />
+		<!-- Highlighted param: a frame around the whole control -->
+		<ParamHighlight v-if="highlight" :x="param.x" :y="param.y" :box="{ x: 0, y: 0, ...frame }" />
 	</g>
 </template>
 <script setup lang="ts">
+	import ParamHighlight from './ParamHighlight.vue';
 	import { CONTROL, GRAPH_COLORS, PANEL } from '@/constants/colors';
 	import { computed, toRef } from 'vue';
 	import type { ModuleParam, ParamLabel } from '../../types';
@@ -210,11 +211,11 @@
 		return activeIndex.value;
 	});
 
-	// Selected param underline: below the whole control, so under all buttons in VR/HR mode (a column or rows of buttons).
-	const underline = computed(() => {
+	// Highlighted param frame: around the whole control, so around all buttons in VR/HR mode (a column or rows of buttons).
+	const frame = computed(() => {
 		const n = singleButtonMode.value ? 1 : Math.max(1, displayNames.value.length);
 		const xs = Array.from({ length: n }, (_, i) => getButtonX(i));
-		return { width: Math.max(...xs) + width.value, y: getButtonY(n - 1) + (singleButtonMode.value ? height.value : 11) + 1 };
+		return { width: Math.max(...xs) + width.value, height: getButtonY(n - 1) + (singleButtonMode.value ? height.value : 11) };
 	});
 </script>
 <style scoped>

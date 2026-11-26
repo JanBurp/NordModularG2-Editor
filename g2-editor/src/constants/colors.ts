@@ -17,7 +17,7 @@ export const PANEL = {
 	sendSymbol: '#646464', // the "send" bitmap
 	ink: '#000', // text, jack holes, LED rims
 	white: '#FFF', // selected module title, knob highlight, light frames
-	highlight: 'white', // underline of the highlighted (keyboard-focused) param
+	highlight: 'white', // frame/circle around the highlighted param (keyboard-focused or found)
 	hover: '#666', // outline of a hovered control
 	dragging: '#888', // outline of a knob being dragged
 	groupLabel: '#999', // group label bar
@@ -25,6 +25,9 @@ export const PANEL = {
 	valueText: '#FFF', // value display text
 	mutationLock: '#e00', // frame of a mutation-locked module (Patch Mutator open)
 } as const;
+
+/** Frame/circle around the highlighted param (ParamHighlight.vue): line width and gap between the control's edge and the line. */
+export const PARAM_HIGHLIGHT = { width: 1.5, gap: 1 } as const;
 
 /** Module panel background shading (SvgGradientDefs g116-g119). */
 export const PANEL_SHADE = {

@@ -59,7 +59,7 @@
 			@patch-name-click="() => openPatchNameDialog(patchName)"
 		/>
 		<ParameterPages v-if="currentPatch && !uiStore.showBankOrganizer && settingsStore.showParamPages && settingsStore.toolbarMode !== 'compact'" />
-		<SearchReplaceBar v-if="currentPatch && !uiStore.showBankOrganizer && uiStore.showSearchReplace" />
+		<SearchReplaceBar v-if="currentPatch && !uiStore.showBankOrganizer && settingsStore.showSearchReplace" />
 		<ParamDragGhost />
 		<ToolbarValueHint />
 		<KnobDragCursor />

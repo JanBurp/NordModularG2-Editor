@@ -304,6 +304,29 @@ export interface ParamValueOption {
 	label: string;
 }
 
+// The label a param shows at its value in `values`: a selector's name, else the module's display text
+// (mode-dependent displays such as Osc FreqMode or the Delay range use the other params and `modes`).
+export function paramValueLabel(moduleDef: ModuleDefinition, paramIndex: number, values: number[], modes?: number[]): string {
+	const p = moduleDef.params?.[paramIndex];
+	const def = p && getParam(p.type);
+	const raw = values[paramIndex];
+	return ((def?.names?.length ?? 0) > 1 && def!.names![raw - def!.low]) || formatParamDisplay(moduleDef, paramIndex, values, modes);
+}
+
+// Every raw value low..high of a param with the label the module would show for it.
+export function paramValueOptions(moduleDef: ModuleDefinition, paramIndex: number, values: number[], modes?: number[]): ParamValueOption[] {
+	const p = moduleDef.params?.[paramIndex];
+	const def = p && getParam(p.type);
+	if (!def) return [];
+	const v = [...values];
+	const result: ParamValueOption[] = [];
+	for (let raw = def.low; raw <= def.high; raw++) {
+		v[paramIndex] = raw;
+		result.push({ raw, label: paramValueLabel(moduleDef, paramIndex, v, modes) });
+	}
+	return result;
+}
+
 // Unit multipliers to a common base (Hz, ms); anything else (dB, BPM, %, …) is taken as-is.
 const UX_UNIT_SCALE: Record<string, number> = { k: 1000, khz: 1000, s: 1000 };
 const UX_NUMBER = /^(-?)\s*x?([+\-±]?)(\d*\.?\d+)\s*([a-z%]*)/i;
@@ -314,7 +337,12 @@ export function parseUxNumber(text: string, scaled = true): number | null {
 	const m = text.trim().match(UX_NUMBER);
 	if (!m) return null;
 	const n = parseFloat(m[3]) * ((m[1] === '-') !== (m[2] === '-') ? -1 : 1);
-	return scaled ? n * (UX_UNIT_SCALE[m[4].toLowerCase()] ?? 1) : n;
+	return scaled ? n * uxUnitScale(text) : n;
+}
+
+// The multiplier of a label's unit to the common base ("1.32kHz" → 1000, "440Hz" → 1, "-6dB" → 1).
+export function uxUnitScale(text: string): number {
+	return UX_UNIT_SCALE[text.trim().match(UX_NUMBER)?.[4].toLowerCase() ?? ''] ?? 1;
 }
 
 // Typed query → matching param values. "#64" picks raw value 64; a plain number (optionally with

@@ -345,7 +345,7 @@ export function useElectronMenuActions(options: MenuActionOptions): { runMenuAct
 				// Open but not focused: focus it instead of closing.
 				const input = document.querySelector<HTMLInputElement>('[data-search-replace] input');
 				if (input && !input.closest('[data-search-replace]')!.contains(document.activeElement)) input.focus();
-				else uiStore.toggleSearchReplace();
+				else useSettingsStore().toggleSearchReplace();
 				break;
 			}
 			case 'toggle-parameter-pages':
