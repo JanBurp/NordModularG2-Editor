@@ -23,6 +23,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Find & Replace: found modules are now a normal selection
 - Find & Replace: bar visibility, scope buttons, Match case and Regular expression are remembered
 - Set Value: a number without a unit counts in Hz or ms (1500 = 1.5kHz, 200 = 200ms), as in Find & Replace
+- ModulePicker has a full module preview
 
 ## [0.8.3] - 2026-11-19
 

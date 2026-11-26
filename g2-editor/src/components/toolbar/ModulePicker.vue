@@ -7,6 +7,7 @@
 		:style="{ flex: `1 1 ${MIN_PICKER_WIDTH}px`, '--picker-full': fullWidthPx + 'px', '--picker-base': pickerWidthPx + 'px' }"
 		tabindex="0"
 		@keydown="onKeydown"
+		@blur="hidePreview()"
 	>
 		<!-- short window (useShortWindow): the category rows become a dropdown in front of the icon strip -->
 		<Select
@@ -40,39 +41,43 @@
 		</div>
 		<!-- @container: icons, gaps and spacers scale together with the strip's width, so even the widest
 		     category always shows every module -->
-		<div class="@container flex items-center h-8 min-w-0 overflow-hidden" :class="{ 'flex-1': short }" :style="iconVars">
+		<div ref="stripRef" class="@container flex items-center h-8 min-w-0 overflow-hidden" :class="{ 'flex-1': short }" :style="iconVars">
 			<template v-for="(m, i) in modules" :key="m.id">
 				<img
 					v-if="graphics[m.id]"
 					:src="graphics[m.id]"
-					:title="m.long || m.short"
 					:class="['w-(--icon) h-(--icon) shrink-0 bg-white cursor-grab', i === focusedIndex ? 'ring-2 ring-amber-300' : '']"
 					:style="{ marginLeft: i === 0 ? undefined : hasToolbarGapBefore(modules, i) ? 'var(--spacer)' : 'var(--gap)' }"
 					draggable="true"
-					@dragstart="(e) => handleDragStart(e, m.id)"
+					@dragstart="(e) => onIconDragStart(e, m.id)"
 					@dragend="handleDragEnd"
-					@mouseenter="showHint('modulePickerModule')"
-					@mouseleave="clearHint"
+					@mouseenter="onIconEnter(i)"
+					@mouseleave="onIconLeave"
 					:alt="m.long || m.short"
 				/>
 				<div
 					v-else
-					:title="m.long || m.short"
 					:class="[
 						'w-(--icon) h-(--icon) shrink-0 flex items-center justify-center text-center text-[8px] leading-none bg-surface-2 border border-line-default rounded cursor-grab overflow-hidden px-0.5',
 						i === focusedIndex ? 'ring-2 ring-amber-300' : '',
 					]"
 					:style="{ marginLeft: i === 0 ? undefined : hasToolbarGapBefore(modules, i) ? 'var(--spacer)' : 'var(--gap)' }"
 					draggable="true"
-					@dragstart="(e) => handleDragStart(e, m.id)"
+					@dragstart="(e) => onIconDragStart(e, m.id)"
 					@dragend="handleDragEnd"
-					@mouseenter="showHint('modulePickerModule')"
-					@mouseleave="clearHint"
+					@mouseenter="onIconEnter(i)"
+					@mouseleave="onIconLeave"
 				>
 					{{ m.short }}
 				</div>
 			</template>
 		</div>
+		<!-- full-size preview of the hovered or keyboard-selected icon, below the toolbar -->
+		<Teleport to="body">
+			<div v-if="preview" class="fixed z-50 pointer-events-none shadow-lg" :style="previewPos">
+				<ModulePreview :module="preview.module" />
+			</div>
+		</Teleport>
 	</ToolBarGroup>
 </template>
 
@@ -89,6 +94,8 @@
 	import { useShortWindow } from '../../composables/useShortWindow';
 	import Select from '../common/Select.vue';
 	import ToolBarGroup from './ToolBarGroup.vue';
+	import ModulePreview from '../common/ModulePreview.vue';
+	import type { ModuleDefinition } from '@/types';
 
 	const { showHint, clearHint } = useStatusHint();
 	const short = useShortWindow();
@@ -104,11 +111,58 @@
 	const modules = computed(() => getModulesByCategory(selectedCategory.value));
 
 	const { selectedIndex: focusedIndex, navigate, reset: resetFocusedIndex } = useListNav(() => modules.value.length);
-	watch(selectedCategory, () => resetFocusedIndex());
+	watch(selectedCategory, () => {
+		resetFocusedIndex();
+		hidePreview();
+	});
 	// Hidden category can disappear (toggle); fall back instead of showing a stale/empty selection
 	watch(categories, (cats) => {
 		if (!cats.includes(selectedCategory.value)) selectedCategory.value = cats[0];
 	});
+
+	// Preview pop-up: after a short delay on hover (at once when moving on from another icon's preview),
+	// at once for the keyboard selection (, and .)
+	const stripRef = ref<HTMLElement>();
+	const preview = ref<{ module: ModuleDefinition; left: number; bottom: number } | null>(null);
+	const PREVIEW_WIDTH = 256; // ModulePreview's svg width
+	const HOVER_DELAY = 100; // ms
+	let previewTimer: ReturnType<typeof setTimeout> | undefined;
+	const previewPos = computed(() => {
+		const { left, bottom } = preview.value!;
+		return { left: Math.max(0, Math.min(left, window.innerWidth - PREVIEW_WIDTH)) + 'px', top: bottom + 4 + 'px' };
+	});
+
+	function showPreview(i: number, delay = 0) {
+		clearTimeout(previewTimer);
+		previewTimer = setTimeout(() => {
+			const icon = stripRef.value?.children[i]; // one element per module
+			const module = modules.value[i];
+			if (!icon || !module) return;
+			const { left, bottom } = icon.getBoundingClientRect();
+			preview.value = { module, left, bottom };
+		}, delay);
+	}
+
+	function hidePreview(delay = 0) {
+		clearTimeout(previewTimer);
+		if (delay) previewTimer = setTimeout(() => (preview.value = null), delay);
+		else preview.value = null;
+	}
+
+	function onIconEnter(i: number) {
+		showHint('modulePickerModule');
+		showPreview(i, preview.value ? 0 : HOVER_DELAY);
+	}
+
+	function onIconLeave() {
+		clearHint();
+		hidePreview(HOVER_DELAY); // keeps the preview up while crossing the gap to the next icon
+	}
+
+	function onIconDragStart(e: DragEvent, moduleId: number) {
+		hidePreview();
+		handleDragStart(e, moduleId);
+	}
 
 	function cycleCategory(direction: 1 | -1) {
 		const idx = categories.value.indexOf(selectedCategory.value);
@@ -126,9 +180,11 @@
 		} else if (e.key === '.' || e.key === '>') {
 			e.preventDefault();
 			navigate(1);
+			showPreview(focusedIndex.value);
 		} else if (e.key === ',' || e.key === '<') {
 			e.preventDefault();
 			navigate(-1);
+			showPreview(focusedIndex.value);
 		} else if (e.key === 'Enter') {
 			e.preventDefault();
 			const mod = modules.value[focusedIndex.value];

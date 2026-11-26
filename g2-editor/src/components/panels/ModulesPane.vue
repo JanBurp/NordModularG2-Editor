@@ -54,9 +54,7 @@
 								@mouseenter="showHint('moduleItem')"
 								@mouseleave="clearHint"
 							>
-								<svg width="256" :height="getModuleHeight(module)" xmlns="http://www.w3.org/2000/svg" style="pointer-events: none">
-									<Module :instance="getModuleInstance(module.id)" />
-								</svg>
+								<ModulePreview :module="module" />
 							</div>
 							<div
 								v-if="(ui.helpAllModules || helpModule?.id === module.id) && helpFor(module.id, module.short)"
@@ -75,13 +73,13 @@
 </template>
 
 <script setup lang="ts">
-	import { ref, reactive, computed, watch, nextTick, onMounted } from 'vue';
-	import Module from '../canvas/Module.vue';
+	import { ref, computed, watch, nextTick, onMounted } from 'vue';
+	import ModulePreview from '../common/ModulePreview.vue';
 	import SearchInput from '../common/SearchInput.vue';
 	import StateMessage from '../browser/StateMessage.vue';
 	import Icon from '../common/Icon.vue';
 	import CategoryHeader from '../common/CategoryHeader.vue';
-	import { getModule, getDefaultParamValues, getAllCategories, getModulesByCategory as getModulesByCategoryRaw } from '../../renderer/nmg2mods';
+	import { getModule, getAllCategories, getModulesByCategory as getModulesByCategoryRaw } from '../../renderer/nmg2mods';
 	import { filterCategoryModules } from '../../renderer/moduleSearch';
 	import type { ModuleDefinition } from '@/types';
 	import { useUiStore } from '@/store/ui';
@@ -251,8 +249,6 @@
 		},
 	);
 
-	const moduleInstances = reactive(new Map());
-
 	const allExpanded = computed(() => categories.value.every((c) => expandedCategories.value.includes(c)));
 
 	function toggleAllCategories() {
@@ -284,21 +280,6 @@
 
 	function getModuleHeight(module: ModuleDefinition) {
 		return (module.height || 2) * 16;
-	}
-
-	function getModuleInstance(moduleId: number) {
-		if (!moduleInstances.has(moduleId)) {
-			moduleInstances.set(moduleId, {
-				type: moduleId,
-				index: 0,
-				horiz: 0,
-				vert: 0,
-				colour: 0,
-				lv: getDefaultParamValues(moduleId),
-				modes: [],
-			});
-		}
-		return moduleInstances.get(moduleId);
 	}
 
 	function navigate(direction: 1 | -1) {
