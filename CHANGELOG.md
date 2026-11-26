@@ -9,6 +9,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### New
+- Drag 'n Drop between Voice/FX area
 - VU Meter Graph
 - MIDI controlling the editor: focused parameter, morph knobs, Parameter Pages, variations, slots, clock, and more. With Learn, pickup/relative modes and value feedback.
 - MIDI CC's over USB: Editor sends MIDI CCs (from midi controller) as param changes over USB.

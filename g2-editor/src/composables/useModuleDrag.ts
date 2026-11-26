@@ -142,6 +142,7 @@ export function useModuleDrag(
 	// Split view: the split bar decides the drop area; on the bar itself the previous area stays.
 	// In the other area the ghost is drawn by that canvas, through ui.remoteDrag (PatchCanvas.vue).
 	function updateAreaTarget(e: MouseEvent) {
+		if (isOutsideWindow(e)) return clearAreaGhost();
 		const bar = ui.area === 2 ? document.querySelector('[data-area-split-bar]')?.getBoundingClientRect() : null;
 		if (!bar) targetArea = sourceArea;
 		else if (e.clientY < bar.top) targetArea = 'va';
@@ -166,6 +167,12 @@ export function useModuleDrag(
 		ui.remoteDrag = null;
 	}
 
+	function resetAreaDrag() {
+		clearAreaGhost();
+		areaEntry = null;
+		targetArea = sourceArea;
+	}
+
 	function isOverLibrary(e: MouseEvent) {
 		return !!(e.target as Element | null)?.closest?.('[data-library-drop]');
 	}
@@ -185,9 +192,7 @@ export function useModuleDrag(
 		const drag = dragState.value;
 		const areaTarget = areaDrop.value;
 		const entry = areaEntry;
-		clearAreaGhost();
-		areaEntry = null;
-		targetArea = sourceArea;
+		resetAreaDrag();
 		dragState.value = null;
 		overLibrary.value = false;
 		ui.draggingModules = false;
@@ -222,9 +227,7 @@ export function useModuleDrag(
 		dragMoved = false;
 		if (remoteEntry) window.electronAPI?.drag?.leave();
 		remoteEntry = null;
-		clearAreaGhost();
-		areaEntry = null;
-		targetArea = sourceArea;
+		resetAreaDrag();
 		document.body.style.cursor = '';
 		window.removeEventListener('mousemove', onModuleDragMove);
 		window.removeEventListener('mouseup', onModuleDragEnd);

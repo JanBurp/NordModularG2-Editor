@@ -245,6 +245,25 @@ describe('moveEntryToArea (module drag across the split bar)', () => {
 		expect(assignments).toEqual({ knobs: [], midi: [] });
 	});
 
+	it('a failing paste after the delete shows a toast and leaves one undo step', async () => {
+		const slotsStore = useSlotsStore();
+		seedArea(slotsStore, 'A', 1, [makeModule(3)]);
+		seedArea(slotsStore, 'A', 0, []);
+		const hist = useHistoryStore();
+		vi.spyOn(slotsStore, 'deleteSelection').mockImplementation(async () => hist.record('A', { undo: async () => {}, redo: async () => {} }));
+		vi.spyOn(slotsStore, 'paste').mockImplementation(async () => {
+			hist.record('A', { undo: async () => {}, redo: async () => {} });
+			throw new Error('NACK');
+		});
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+
+		await moveEntryToArea(entryOf([makeModule(3)], 'va'), 'va', { col: 0, row: 0, area: 'fx' }, false);
+
+		expect(hist.slots['A'].past).toHaveLength(1);
+		const { useToast } = await import('../useToast');
+		expect(useToast().toasts.map((t) => t.message)).toContain('Moving the modules failed — Undo restores them.');
+	});
+
 	it('a copy only pastes, without knob/MIDI CC assignments', async () => {
 		const slotsStore = useSlotsStore();
 		seedArea(slotsStore, 'A', 0, []);
@@ -268,6 +287,20 @@ describe('moveEntryToArea (module drag across the split bar)', () => {
 
 		expect(delSpy).not.toHaveBeenCalled();
 		expect(pasteSpy).not.toHaveBeenCalled();
+	});
+
+	it('with Fx-In left out, the other modules still land where their ghost was', async () => {
+		const slotsStore = useSlotsStore();
+		seedArea(slotsStore, 'A', 0, [makeModule(1, { type: 127 }), makeModule(2, { horiz: 2, vert: 3 })]);
+		seedArea(slotsStore, 'A', 1, []);
+		vi.spyOn(slotsStore, 'deleteSelection').mockResolvedValue(undefined);
+		const pasteSpy = vi.spyOn(slotsStore, 'paste').mockResolvedValue(undefined as any);
+
+		const modules = [makeModule(1, { type: 127 }), makeModule(2, { horiz: 2, vert: 3 })];
+		await moveEntryToArea(entryOf(modules, 'fx'), 'fx', { col: 5, row: 1, area: 'va' }, false);
+
+		const [entries] = pasteSpy.mock.calls[0];
+		expect(entries.map((e: any) => [e.col, e.row])).toEqual([[7, 4]]);
 	});
 
 	it('a full target area cancels the move without deleting anything', async () => {

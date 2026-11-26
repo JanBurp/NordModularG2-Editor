@@ -71,25 +71,30 @@ export const useHistoryStore = defineStore('history', {
 		},
 
 		// Runs `run` and merges the entries it records into one, so a single Undo reverts them all (in reverse order).
+		// Also when `run` throws: what it did until then is still one Undo step (the error propagates).
 		async group(slot: SlotLabel, run: () => Promise<void>): Promise<void> {
 			const h = this.slots[slot];
 			const before = h.past[h.past.length - 1];
-			await run();
-			const from = before ? h.past.lastIndexOf(before) + 1 : 0;
-			const entries = h.past.slice(from);
-			if (entries.length < 2) return;
-			this.clearCoalescing(slot); // a coalescing entry is now inside the group
-			h.past = [
-				...h.past.slice(0, from),
-				{
-					undo: async () => {
-						for (const e of [...entries].reverse()) await e.undo();
-					},
-					redo: async () => {
-						for (const e of entries) await e.redo();
-					},
-				},
-			];
+			try {
+				await run();
+			} finally {
+				const from = before ? h.past.lastIndexOf(before) + 1 : 0;
+				const entries = h.past.slice(from);
+				if (entries.length >= 2) {
+					this.clearCoalescing(slot); // a coalescing entry is now inside the group
+					h.past = [
+						...h.past.slice(0, from),
+						{
+							undo: async () => {
+								for (const e of [...entries].reverse()) await e.undo();
+							},
+							redo: async () => {
+								for (const e of entries) await e.redo();
+							},
+						},
+					];
+				}
+			}
 		},
 
 		clearCoalescing(slot: SlotLabel): void {

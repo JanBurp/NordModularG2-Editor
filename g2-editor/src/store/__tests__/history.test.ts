@@ -205,4 +205,15 @@ describe('group', () => {
 		await store.group('A', async () => {});
 		expect(store.slots['A'].past).toEqual([only]);
 	});
+
+	it('still merges what was recorded when run throws, and rethrows', async () => {
+		const store = useHistoryStore();
+		const run = store.group('A', async () => {
+			store.record('A', entry());
+			store.record('A', entry());
+			throw new Error('boom');
+		});
+		await expect(run).rejects.toThrow('boom');
+		expect(store.slots['A'].past).toHaveLength(1);
+	});
 });
