@@ -592,6 +592,7 @@
 	import { useSlotManagement } from './composables/useSlotManagement';
 	import { useCcMirror } from './midi/ccMirror';
 	import { useMidiControl } from './midi/controlEngine';
+	import { usePatchAdjusterCommit } from './composables/usePatchAdjusterCommit';
 	import { useUndoTarget } from './composables/useUndoTarget';
 	import { useElectronMenuActions } from './composables/useElectronMenuActions';
 	import { useRemoteModuleDrop } from './composables/useRemoteModuleDrop';
@@ -925,6 +926,7 @@
 	});
 	const moduleKeyboard = useModuleKeyboard();
 	const undoTarget = useUndoTarget();
+	usePatchAdjusterCommit();
 	useMidiControl({
 		selectSlot: (i) => void handleSlotClick(i),
 		cycleSlot,

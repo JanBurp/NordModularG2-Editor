@@ -8,6 +8,7 @@ import { computed } from 'vue';
 import { SLOT_LABELS } from '@/constants';
 import { useDeviceStore } from '@/store/device';
 import { useMutatorStore } from '@/store/mutator';
+import { usePatchAdjusterStore } from '@/store/patchAdjuster';
 import { useUiStore } from '@/store/ui';
 import { useSettingsStore } from '@/store/settings';
 import { useCableVisibility } from '@/composables/useCableVisibility';
@@ -18,6 +19,7 @@ import { keyTargetKnob } from '@/components/common/Knob.vue';
 import { PATCH_MORPH_MODULE_ID } from '@/parser/constants';
 import { MORPH_NAMES, PATCH_PARAM_KEYS, PATCH_PARAM_MAX, patchParamSection, type PatchParamVariation } from '@/types/patch';
 import { KNOBS_PER_PAGE, PAGE_LETTERS } from '@/renderer/paramPages';
+import { ADJUSTER_KNOBS } from '@/renderer/patchAdjusterMap';
 import { clamp } from '@/utils/math';
 
 type Value = { value: number; max: number };
@@ -82,7 +84,7 @@ const PATCH_SETTING_LABELS: Partial<Record<keyof PatchParamVariation, string>> =
 
 // A press-only button.
 // The order of the groups in the Settings assignments table.
-const GROUP_ORDER = ['Patch', 'Clock', 'Global', 'Focus', 'Morph', 'Parameter Pages', 'Slots', 'Variations', 'Patch Settings', 'Mutator', 'Editor'];
+const GROUP_ORDER = ['Patch', 'Clock', 'Global', 'Focus', 'Morph', 'Parameter Pages', 'Slots', 'Variations', 'Patch Settings', 'Adjuster', 'Mutator', 'Editor'];
 
 const button = (id: string, group: string, label: string, action: () => unknown, on?: () => boolean): ButtonTarget => ({
 	id,
@@ -97,6 +99,7 @@ export function buildTargets(ctx: TargetContext): MidiTarget[] {
 	const ui = useUiStore();
 	const device = useDeviceStore();
 	const mutator = useMutatorStore();
+	const adjuster = usePatchAdjusterStore();
 	const pages = useParamPageCells();
 	const valueHint = useValueHint();
 	const settings = useSettingsStore();
@@ -265,6 +268,18 @@ export function buildTargets(ctx: TargetContext): MidiTarget[] {
 		button('variationNext', 'Variations', 'Next variation', () => ctx.selectVariation((ui.variation + 1) % VARIATIONS)),
 		button('variationPrev', 'Variations', 'Previous variation', () => ctx.selectVariation((ui.variation + VARIATIONS - 1) % VARIATIONS)),
 	);
+
+	// Patch Adjuster (focused slot/variation), the knobs of the Mutator pane. 0..127, centre 64.
+	for (const { knob, label } of ADJUSTER_KNOBS)
+		targets.push({
+			id: `adjuster:${knob}`,
+			group: 'Adjuster',
+			label,
+			kind: 'continuous',
+			get: () => ({ value: adjuster.knobs[knob], max: 127 }),
+			set: (v) => adjuster.setKnob(knob, v),
+			identity: where,
+		});
 
 	// Patch Mutator (focused slot), the same actions as its pane. Knobs 0..127 like the pane's knobs.
 	const mutatorKnob = (id: string, label: string, get: () => number, set: (v: number) => void): ContinuousTarget => ({
