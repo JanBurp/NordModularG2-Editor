@@ -1,4 +1,4 @@
-import { getAllModules } from '../../../src/renderer/nmg2mods';
+import { getAllModules, HIDDEN_MODULE_IDS } from '../../../src/renderer/nmg2mods';
 import type { ModuleDefinition } from '../../../src/types';
 
 /** Every user-addable module type in turn: a type stays pending until it has really been added; then the next cycle starts. */
@@ -8,7 +8,7 @@ export class ModuleQueue {
 	private firstCycleDone = false;
 
 	constructor(private readonly rnd: () => number) {
-		this.all = getAllModules().filter((m) => m.page?.name !== 'Hidden');
+		this.all = getAllModules().filter((m) => !HIDDEN_MODULE_IDS.has(m.id));
 		this.pending = [...this.all];
 	}
 

@@ -146,7 +146,6 @@ describe('module toolbar order matches the official editor', () => {
 			'Logic',
 			'Seq',
 			'MIDI',
-			'Hidden',
 		]);
 	});
 
@@ -156,6 +155,7 @@ describe('module toolbar order matches the official editor', () => {
 			return mods.map((m, i) => (hasToolbarGapBefore(mods, i) ? '| ' : '') + m.short).join(' ');
 		};
 		expect(layout('In/Out')).toBe('2-Out 4-Out | 2-In 4-In | Fx-In | Keyboard MonoKey Device | Status | NoteDet | Name');
+		expect(layout('Filter')).toMatch(/ \| Driver Res$/);
 		expect(layout('Mixer')).toBe(
 			'Mix1-1A Mix1-1S | Mix2-1A Mix2-1B Mix4-1A Mix4-1B Mix4-1C Mix4-1S | Mix8-1A Mix8-1B MixFader | MixStereo | Pan X-Fade Fade1-2 Fade2-1',
 		);

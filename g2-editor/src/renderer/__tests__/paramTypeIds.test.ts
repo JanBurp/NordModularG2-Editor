@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAllModules } from '../nmg2mods';
+import { getAllModules, HIDDEN_MODULE_IDS } from '../nmg2mods';
 import { PARAM_TYPE_IDS } from '../paramTypeIds';
 
 describe('PARAM_TYPE_IDS', () => {
@@ -7,7 +7,7 @@ describe('PARAM_TYPE_IDS', () => {
 	it('has one id per nmg2mods param for every non-hidden module with params', () => {
 		for (const def of getAllModules()) {
 			const n = def.params?.length ?? 0;
-			if (n === 0 || def.page?.name === 'Hidden') continue;
+			if (n === 0 || HIDDEN_MODULE_IDS.has(def.id)) continue;
 			expect(PARAM_TYPE_IDS[def.id]?.length, `${def.short} (${def.id})`).toBe(n);
 		}
 	});

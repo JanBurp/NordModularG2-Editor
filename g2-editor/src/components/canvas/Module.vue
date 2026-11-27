@@ -306,6 +306,7 @@
 	import { useMeterGraphStore } from '../../store/meterGraph';
 	import { canPasteParams, moduleActionTargets } from '../../store/slotHelpers';
 	import { useSettingsStore } from '../../store/settings';
+	import { useVisibleModules } from '../../composables/useVisibleModules';
 	import { useDeviceStore } from '../../store/device';
 	import { buildCCMenuItems } from '../../composables/useMidiCC';
 	import { parseDragPayload } from '../../utils/dragPayload';
@@ -492,7 +493,10 @@
 		return getModule(instance.value.type) || null;
 	});
 
-	const replaceCandidates = computed<ModuleDefinition[]>(() => getReplaceCandidates(instance.value.type, props.areaLabel === 'va' ? 'voice' : 'fx'));
+	const { isVisible } = useVisibleModules();
+	const replaceCandidates = computed<ModuleDefinition[]>(() =>
+		getReplaceCandidates(instance.value.type, props.areaLabel === 'va' ? 'voice' : 'fx').filter(isVisible),
+	);
 
 	function buildReplaceMenuItems(): ContextMenuItem[] {
 		return replaceCandidates.value.map((def) => ({

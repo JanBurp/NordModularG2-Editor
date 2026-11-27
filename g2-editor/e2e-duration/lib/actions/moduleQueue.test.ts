@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { isValidInArea } from '../../../src/renderer/nmg2mods';
+import { HIDDEN_MODULE_IDS, isValidInArea } from '../../../src/renderer/nmg2mods';
 import { ModuleQueue } from './moduleQueue';
 
 describe('ModuleQueue', () => {
 	it('excludes Hidden modules', () => {
 		const q = new ModuleQueue(Math.random);
 		expect(q.all.length).toBeGreaterThan(150);
-		expect(q.all.some((m) => m.page?.name === 'Hidden')).toBe(false);
+		expect(q.all.some((m) => HIDDEN_MODULE_IDS.has(m.id))).toBe(false);
 	});
 
 	it('keeps a type pending until it is added', () => {

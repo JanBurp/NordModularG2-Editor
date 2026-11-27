@@ -107,7 +107,7 @@
 	import type { JackEnd } from '../../store/slotHelpers';
 	import type { ModuleInstance } from '../../types';
 	import type { ContextMenuItem } from '../../types';
-	import { getModule, getAllCategories, getModulesByCategory } from '../../renderer/nmg2mods';
+	import { getModule } from '../../renderer/nmg2mods';
 	import '../../renderer/svgStyles.css';
 	import Module from './Module.vue';
 	import Cables from './Cables.vue';
@@ -132,6 +132,7 @@
 	import { useSlotsStore } from '../../store/slots';
 	import { useSettingsStore } from '../../store/settings';
 	import { useContextMenu } from '../../composables/useContextMenu';
+	import { useVisibleModules } from '../../composables/useVisibleModules';
 	import { useAddModule } from '../../composables/useAddModule';
 	import { useJackPatching } from '../../composables/useJackPatching';
 	import { useGhostCable } from '../../composables/useGhostCable';
@@ -211,6 +212,7 @@
 	const selectionRectEl = ref<HTMLDivElement | null>(null);
 
 	const settingsStore = useSettingsStore();
+	const { categories, modulesOf } = useVisibleModules();
 	const slotsStore = useSlotsStore();
 	const zoom = computed(() => settingsStore.canvasZoom);
 
@@ -377,10 +379,9 @@
 		const { col, row } = grid;
 		const area = props.area as 'va' | 'fx';
 
-		const cats = settingsStore.hidden_modules ? getAllCategories() : getAllCategories().filter((c) => c !== 'Hidden');
-		const items: ContextMenuItem[] = cats.map((cat) => ({
+		const items: ContextMenuItem[] = categories.map((cat) => ({
 			label: cat,
-			children: getModulesByCategory(cat).map((m) => ({
+			children: modulesOf(cat).map((m) => ({
 				label: m.long || m.short,
 				icon: graphics.value[m.id],
 				action: () => addModuleAt(m.id, col, row, area),

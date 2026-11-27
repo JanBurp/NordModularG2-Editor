@@ -80,7 +80,6 @@
 	import Icon from '../common/Icon.vue';
 	import CategoryHeader from '../common/CategoryHeader.vue';
 	import { getModule, getAllCategories, getModulesByCategory as getModulesByCategoryRaw } from '../../renderer/nmg2mods';
-	import { filterCategoryModules } from '../../renderer/moduleSearch';
 	import type { ModuleDefinition } from '@/types';
 	import { useUiStore } from '@/store/ui';
 	import { useSettingsStore } from '@/store/settings';
@@ -88,7 +87,7 @@
 	import { useAddModule } from '../../composables/useAddModule';
 	import { useListNav } from '../../composables/useListNav';
 	import { useModuleDragSource } from '../../composables/useModuleDragSource';
-	import { useVisibleCategories } from '../../composables/useVisibleCategories';
+	import { useVisibleModules } from '../../composables/useVisibleModules';
 	import { useStatusHint } from '../../composables/useStatusHint';
 
 	const ui = useUiStore();
@@ -96,7 +95,7 @@
 	const { loadPage, helpFor, openLink, canGoBack, back, resetLinks } = useModuleHelp();
 	const { addModuleAtMousePos } = useAddModule();
 	const { handleDragStart: handleModuleDragStart, handleDragEnd: handleModuleDragEnd } = useModuleDragSource();
-	const { categories } = useVisibleCategories();
+	const { categories, modulesOf } = useVisibleModules();
 	const { showHint, clearHint } = useStatusHint();
 	const searchRef = ref();
 
@@ -117,7 +116,7 @@
 
 	const totalModuleCount = computed(() => {
 		let count = 0;
-		for (const category of categories.value) {
+		for (const category of categories) {
 			if (categoryMatchesSearch(category)) {
 				count += getModulesByCategory(category).length;
 			}
@@ -130,7 +129,7 @@
 			return getModule(selectedModuleId.value) ?? null;
 		}
 		if (totalModuleCount.value === 1) {
-			for (const cat of categories.value) {
+			for (const cat of categories) {
 				if (categoryMatchesSearch(cat)) {
 					const mods = getModulesByCategory(cat);
 					if (mods.length === 1) return mods[0];
@@ -169,9 +168,9 @@
 
 	const flatNavModules = computed(() => {
 		if (!searchQuery.value) {
-			return categories.value.filter((c) => categoryMatchesSearch(c) && isExpanded(c)).flatMap((c) => getModulesByCategory(c));
+			return categories.filter((c) => categoryMatchesSearch(c) && isExpanded(c)).flatMap((c) => getModulesByCategory(c));
 		}
-		return categories.value.filter((c) => categoryMatchesSearch(c)).flatMap((c) => getModulesByCategory(c));
+		return categories.filter((c) => categoryMatchesSearch(c)).flatMap((c) => getModulesByCategory(c));
 	});
 
 	const { selectedIndex: selectedNavIndex, navigate: navStep, reset: resetNavIndex } = useListNav(() => flatNavModules.value.length);
@@ -186,7 +185,7 @@
 			if (preSearchExpandedCategories.value === null) {
 				preSearchExpandedCategories.value = [...expandedCategories.value];
 			}
-			const matchingCats = categories.value.filter((c) => categoryMatchesSearch(c));
+			const matchingCats = categories.filter((c) => categoryMatchesSearch(c));
 			for (const cat of matchingCats) {
 				if (!expandedCategories.value.includes(cat)) {
 					expandedCategories.value.push(cat);
@@ -249,11 +248,11 @@
 		},
 	);
 
-	const allExpanded = computed(() => categories.value.every((c) => expandedCategories.value.includes(c)));
+	const allExpanded = computed(() => categories.every((c) => expandedCategories.value.includes(c)));
 
 	function toggleAllCategories() {
 		const next = !allExpanded.value;
-		expandedCategories.value = next ? [...categories.value] : [];
+		expandedCategories.value = next ? [...categories] : [];
 		settings.setCategoriesExpanded(next);
 	}
 
@@ -275,7 +274,7 @@
 	}
 
 	function getModulesByCategory(category: string): ModuleDefinition[] {
-		return filterCategoryModules(category, searchQuery.value);
+		return modulesOf(category, searchQuery.value);
 	}
 
 	function getModuleHeight(module: ModuleDefinition) {
@@ -287,7 +286,7 @@
 		const mod = flatNavModules.value[selectedNavIndex.value];
 		if (!mod) return;
 
-		for (const cat of categories.value) {
+		for (const cat of categories) {
 			if (getModulesByCategoryRaw(cat).some((m) => m.id === mod.id)) {
 				if (!expandedCategories.value.includes(cat)) expandedCategories.value.push(cat);
 				break;

@@ -1,7 +1,6 @@
 <template>
 	<!-- Narrowing steps, by the toolbar's width (@container/toolbar in ToolBar.vue):
 	       < 1550px  the Undo/New/Init column hides
-	       < 1502px  the 'Hidden' category hides (ModulePicker.vue)
 	       < 1489px  every ToolBarLabel hides, so PatchToolBar.vue keeps to one row
 	       < 1414px  the load meter goes compact (CPU.vue, CPUpart.vue)
 	       < 1356px  the load meter hides

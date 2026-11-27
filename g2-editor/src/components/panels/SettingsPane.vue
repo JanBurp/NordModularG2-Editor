@@ -111,6 +111,7 @@
 				</SettingsRow>
 				<SettingsRow :label="L.editorHiddenModules">
 					<CheckBox :model-value="settings.hidden_modules" @update:model-value="settings.setHiddenModules($event)" />
+					<span class="text-xs text-content-secondary">Driver and Resonator, in Filter</span>
 				</SettingsRow>
 
 				<p class="settings-subheader">Bank Organizer:</p>

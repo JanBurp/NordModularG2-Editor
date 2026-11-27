@@ -21,8 +21,8 @@
 						<span :class="['text-xs', i === navIndex ? 'text-white/70' : 'text-content-muted']">{{ m.page?.name }}</span>
 					</div>
 					<div v-if="filtered.length === 0" class="px-2 py-2 text-xs text-content-muted">No modules found</div>
-					<div v-else-if="matchingModules.length > MAX_RESULTS" class="px-2 py-1 text-xs text-content-muted">
-						+{{ matchingModules.length - MAX_RESULTS }} more — keep typing to narrow
+					<div v-else-if="matchingModules.length > filtered.length" class="px-2 py-1 text-xs text-content-muted">
+						+{{ matchingModules.length - filtered.length }} more — keep typing to narrow
 					</div>
 				</div>
 			</div>
@@ -33,15 +33,15 @@
 <script setup lang="ts">
 	import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue';
 	import SearchInput from './SearchInput.vue';
-	import { filterCategoryModules } from '../../renderer/moduleSearch';
 	import { useAddModule } from '../../composables/useAddModule';
 	import { useModuleGraphics } from '../../composables/useModuleGraphics';
-	import { useVisibleCategories } from '../../composables/useVisibleCategories';
+	import { useVisibleModules } from '../../composables/useVisibleModules';
+	import { parseGroupQuery } from '../../renderer/moduleSearch';
 
 	const props = defineProps<{ x: number; y: number }>();
 	const emit = defineEmits<{ close: [] }>();
 
-	const { categories } = useVisibleCategories();
+	const { categories, modulesOf } = useVisibleModules();
 
 	const PANEL_W = 320; // w-80
 	const PANEL_H = 360; // search + list estimate
@@ -79,12 +79,18 @@
 
 	// Each module icon is an SVG with an embedded font, so rendering dozens at once (e.g. every
 	// module matching a single-letter query) blocks the main thread for hundreds of ms. Capping
-	// keeps typing responsive; users narrow further by typing more.
+	// keeps typing responsive; users narrow further by typing more. A bare category search ("filt ") gets enough
+	// room for the largest category (Switch, 18 modules).
 	const MAX_RESULTS = 10;
+	const MAX_CATEGORY_RESULTS = 20;
+	const maxResults = computed(() => {
+		const { group, term } = parseGroupQuery(query.value);
+		return group !== null && !term ? MAX_CATEGORY_RESULTS : MAX_RESULTS;
+	});
 
-	const matchingModules = computed(() => categories.value.flatMap((cat) => filterCategoryModules(cat, query.value)));
+	const matchingModules = computed(() => categories.flatMap((cat) => modulesOf(cat, query.value)));
 
-	const filtered = computed(() => matchingModules.value.slice(0, MAX_RESULTS));
+	const filtered = computed(() => matchingModules.value.slice(0, maxResults.value));
 
 	watch(query, () => {
 		navIndex.value = 0;
