@@ -31,7 +31,7 @@
 		<BtnGroup
 			v-if="!uiStore.showBankOrganizer"
 			:model-value="settingsStore.rightPaneTab"
-			:options="PANE_TAB_OPTIONS"
+			:options="paneTabOptions"
 			variant="variation"
 			size="small"
 			@update:model-value="(tab) => settingsStore.toggleSidebar(tab as PaneTab)"
@@ -57,6 +57,10 @@
 	const settingsStore = useSettingsStore();
 	const { handleAreaChange, handleAreaToggleOff } = useAreaMode();
 	const { open: openContextMenu } = useContextMenu();
+
+	// Compact: Library, Mutator and Settings open via shortcuts/menus instead.
+	const STATUS_BAR_TABS: PaneTab[] = ['browser', 'modules', 'midicc', 'overview', 'text'];
+	const paneTabOptions = PANE_TAB_OPTIONS.filter((o) => STATUS_BAR_TABS.includes(o.value as PaneTab));
 
 	// Brought back via View > Show Status Bar or Editor Options.
 	function onContextMenu(e: MouseEvent) {

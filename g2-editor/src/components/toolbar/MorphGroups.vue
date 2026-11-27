@@ -1,6 +1,7 @@
 <template>
-	<!-- short window (useShortWindow): no source buttons (they move to the right-click menu), only as high as label + knob -->
-	<ToolBarGroup class="flex flex-col items-center h-full" :class="{ 'h-auto!': short }" data-hint-bounds>
+	<!-- fixed height (h-full would stretch it over every row once the toolbar wraps).
+	     Short window (useShortWindow): no source buttons (they move to the right-click menu), only as high as label + knob. -->
+	<ToolBarGroup class="flex flex-col items-center" :class="short ? 'h-auto!' : 'h-22'" data-hint-bounds>
 		<div class="flex items-center gap-2">
 			<template v-for="(_, i) in MORPH_NAMES" :key="i">
 				<div

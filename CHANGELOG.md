@@ -28,6 +28,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - ModulePicker has a full module preview
 - Better visible hover/selected param
 - Hidden modules now in Filter category (saves space in toolbar)
+- A lot of (sometimes very) small UX improvements: tighter, better responsive, less clutter
 
 ### Fixed
 - About window stayed open behind the "USB Driver Problem" dialog and after the driver install

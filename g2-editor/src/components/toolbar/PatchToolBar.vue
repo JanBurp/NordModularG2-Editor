@@ -34,8 +34,11 @@
 
 		<ColorPicker />
 		<CableVisibilitySelector />
-		<ToolBarDivider />
-		<PatchLevel />
+		<!-- ml-auto: always at the far right, also on a wrapped row -->
+		<div class="ml-auto flex items-center gap-2">
+			<ToolBarDivider />
+			<PatchLevel />
+		</div>
 	</ToolBar>
 </template>
 

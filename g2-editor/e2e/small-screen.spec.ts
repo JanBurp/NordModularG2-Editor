@@ -74,25 +74,34 @@ test.describe('Small screen (800×480)', () => {
 		}
 	});
 
-	test('ExtendedToolBar narrows in steps: Undo column and load meter make room, then every module icon still fits', async ({ app, page }) => {
+	test('ExtendedToolBar narrows in steps: Undo column and load meter make room, then every module icon still fits', async ({ app, page, sendMenuAction }) => {
 		const bar = page.locator('[data-toolbar]').nth(1);
+		// the Mini Mutator is the user's choice and may make the bar wrap: one row is only promised without it
+		await sendMenuAction('toggle-patch-mutator');
+		await page.getByTestId('mutator-show-mini').click();
+		await sendMenuAction('toggle-patch-mutator');
+		await expect(bar.getByTestId('mini-mutator')).toHaveCount(0);
 		const resize = (w: number) => evaluateWithRetry(app, ({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(size, 900), w);
-		await resize(1300); // < 1356: no Undo column, no load meter
+		await resize(1300); // < 1414: no Undo column, load meter as two bars
 		await expect(bar.getByRole('button', { name: 'New', exact: true })).toBeHidden();
-		await expect(bar.getByTestId('load-meter')).toBeHidden();
+		await expect(bar.getByTestId('load-meter-bars')).toBeVisible();
+		await expect(bar.getByTestId('area-counts-va')).toBeHidden();
 		await expect(page.locator('[data-toolbar]').nth(2).getByTestId('load-meter')).toHaveCount(0);
 		await bar.getByRole('button', { name: 'Osc', exact: true }).click(); // the category with the most modules
-		await resize(950); // picker shrunk to about its minimum, still one row
+		await resize(950); // picker shrunk to about its minimum, load meter hidden (< 980), still one row
+		await expect(bar.getByTestId('load-meter')).toBeHidden();
 		await expect.poll(() => toolbarProblems(page)).toEqual([]);
 		const fits = await bar.locator('img[draggable]').evaluateAll((icons) => {
 			const strip = icons[0].parentElement!.getBoundingClientRect();
 			return icons.length > 10 && icons.every((i) => i.getBoundingClientRect().right <= strip.right + 0.5);
 		});
 		expect(fits).toBe(true);
-		const rowTops = await bar.evaluate(
-			(b) => new Set([...b.children].filter((c) => c.getBoundingClientRect().width > 0).map((c) => Math.round(c.getBoundingClientRect().top))).size,
-		);
-		expect(rowTops).toBe(1);
+		// one row: every group starts above the first group's bottom (centred groups of different heights have different tops)
+		const oneRow = await bar.evaluate((b) => {
+			const boxes = [...b.children].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0);
+			return boxes.every((r) => r.top < boxes[0].bottom);
+		});
+		expect(oneRow).toBe(true);
 	});
 
 	test('short window gets the slim ExtendedToolBar (category dropdown, no morph source buttons)', async ({ page }) => {

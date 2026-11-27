@@ -2,7 +2,8 @@
 	<!-- Mini Patch Mutator: rewrites the current variation in place (selected modules, or the whole patch).
 	     Stacked to use the ExtendedToolBar's height; short window: buttons side by side.
 	     Background like the load meter (CPU.vue); buttons a shade darker so they stand out from it. -->
-	<div class="h-full rounded bg-surface-2 px-1 py-0.5 flex flex-col items-stretch gap-1" data-testid="mini-mutator" data-hint-bounds>
+	<!-- fixed height like ToolBarGroup (h-21): h-full would stretch it over every row once the toolbar wraps -->
+	<div class="rounded bg-surface-2 px-1 py-0.5 flex flex-col items-stretch gap-1" :class="{ 'h-22': !short }" data-testid="mini-mutator" data-hint-bounds>
 		<button
 			type="button"
 			class="flex items-center justify-between gap-1 text-xs/3 text-content-secondary hover:text-content-primary cursor-pointer"
