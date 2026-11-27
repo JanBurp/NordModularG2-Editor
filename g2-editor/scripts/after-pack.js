@@ -6,7 +6,7 @@ const { join } = require('path')
 
 exports.default = async function afterPack({ appOutDir, packager, electronPlatformName }) {
 	if (electronPlatformName !== 'darwin') return
-	const wanted = [].concat(packager.platformSpecificBuildOptions.electronLanguages ?? [])
+	const wanted = [].concat(packager.config.electronLanguages ?? [])
 	if (!wanted.length) return
 	const dir = join(
 		appOutDir,

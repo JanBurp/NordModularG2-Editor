@@ -67,7 +67,6 @@ jobs:
           name: G2-Editor-macOS-arm64
           path: |
             g2-editor/release/*.dmg
-            g2-editor/release/*.dmg.blockmap
 
   # ─────────────────────────────────────────────
   # macOS x64 (cross-compiled from arm64 runner)
@@ -124,7 +123,6 @@ jobs:
           name: G2-Editor-macOS-x64
           path: |
             g2-editor/release/*.dmg
-            g2-editor/release/*.dmg.blockmap
 
   # ─────────────────────────────────────────────
   # Windows x64 (MSYS2 + UCRT64)
