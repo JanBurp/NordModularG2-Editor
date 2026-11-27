@@ -38,7 +38,7 @@ export interface ContinuousTarget extends TargetBase {
 	identity: () => string;
 }
 // A button target. `on` drives the controller's LED, if any.
-export interface ButtonTarget extends TargetBase {
+interface ButtonTarget extends TargetBase {
 	kind: 'button';
 	press: (down: boolean) => void;
 	on?: () => boolean;

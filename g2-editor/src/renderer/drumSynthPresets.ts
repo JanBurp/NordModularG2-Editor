@@ -6,7 +6,7 @@
 // one DrumSynth instance per preset, labeled with its name) via PatchParser — no other source
 // (decompiled editor, extracted resources, other reimplementations) has this literal data.
 
-export interface DrumSynthPreset {
+interface DrumSynthPreset {
 	name: string;
 	values: number[]; // 15 values, param indices 0-14 (Masterfreq..Noise)
 }

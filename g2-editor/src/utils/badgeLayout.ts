@@ -1,5 +1,5 @@
 import { HINT } from '@/constants/colors';
-export interface BadgeBox {
+interface BadgeBox {
 	x: number;
 	y: number;
 	width: number;

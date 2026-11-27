@@ -55,8 +55,3 @@ export function applyIncoming(mode: MappingMode, cc: number, current: number, ma
 	pickup.lastCC = cc;
 	return value;
 }
-
-// A relative-encoder guess for Learn: endless encoders send small steps around 0/64.
-export function looksRelative(cc: number): boolean {
-	return cc === 1 || cc === 127 || cc === 63 || cc === 65;
-}

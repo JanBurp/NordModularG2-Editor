@@ -11,7 +11,7 @@ import { matchParamValues, paramValueLabel, paramValueOptions, parseUxNumber, ux
 // and Morph Group labels (a RenameChange carrying the item's current text), plus two search-only kinds:
 // module types (found even when renamed) and parameters, by name, value and assignment.
 type ModuleRef = { area: 'voice' | 'fx'; moduleIndex: number };
-export type TypeItem = ModuleRef & { kind: 'type'; text: string };
+type TypeItem = ModuleRef & { kind: 'type'; text: string };
 export type ValueItem = ModuleRef & {
 	kind: 'value';
 	paramIndex: number;
@@ -29,7 +29,7 @@ export type SearchItem = RenameChange | TypeItem | ValueItem;
 export type RenameItem = RenameChange;
 export const isRenameItem = (i: SearchItem): i is RenameItem => i.kind === 'module' || i.kind === 'param' || i.kind === 'morph';
 
-export interface SearchOptions {
+interface SearchOptions {
 	caseSensitive: boolean;
 	regex: boolean;
 }
@@ -168,14 +168,10 @@ export function parseQuery(term: string): { text: string; conditions: ParamCondi
 }
 
 // Does an item match a name and parameter conditions? (Conditions only match parameters.)
-function matchesItem(item: SearchItem, re: RegExp, conditions: ParamCondition[]): boolean {
+export function matchesItem(item: SearchItem, re: RegExp, conditions: ParamCondition[]): boolean {
 	if (conditions.length && item.kind !== 'value') return false;
 	re.lastIndex = 0;
 	return re.test(item.text) && (item.kind !== 'value' || conditions.every((c) => c(item)));
-}
-
-export function findMatches(items: SearchItem[], re: RegExp, conditions: ParamCondition[] = []): SearchItem[] {
-	return items.filter((item) => matchesItem(item, re, conditions));
 }
 
 // The Find text with operators, spaces around them (so S&H, or a regex a|b, stay plain text):
@@ -185,7 +181,7 @@ export function findMatches(items: SearchItem[], re: RegExp, conditions: ParamCo
 //   !A      not: a module without a match of A (Osc & !Noise); not the found part
 //   type:A, name:A   this part searches module types / module names, whatever the scope buttons
 type Kind = SearchItem['kind'];
-export interface QueryPart {
+interface QueryPart {
 	not: boolean;
 	kinds: Kind[];
 	re: RegExp;
@@ -268,7 +264,7 @@ export function searchItems(items: SearchItem[], query: Query): { matches: Searc
 	return { matches: items.filter((i) => reOf.has(itemKey(i))), reOf };
 }
 
-export interface SkippedItem {
+interface SkippedItem {
 	item: SearchItem;
 	newText: string;
 	reason: string;

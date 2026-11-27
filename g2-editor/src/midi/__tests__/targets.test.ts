@@ -11,7 +11,15 @@ beforeEach(() => {
 });
 
 function adjusterTargets(): ContinuousTarget[] {
-	const ctx = { selectSlot: vi.fn(), cycleSlot: vi.fn(), selectVariation: vi.fn(), navigateModule: vi.fn(), navigateParam: vi.fn(), undo: vi.fn(), redo: vi.fn() };
+	const ctx = {
+		selectSlot: vi.fn(),
+		cycleSlot: vi.fn(),
+		selectVariation: vi.fn(),
+		navigateModule: vi.fn(),
+		navigateParam: vi.fn(),
+		undo: vi.fn(),
+		redo: vi.fn(),
+	};
 	return buildTargets(ctx).filter((t): t is ContinuousTarget => t.group === 'Adjuster');
 }
 

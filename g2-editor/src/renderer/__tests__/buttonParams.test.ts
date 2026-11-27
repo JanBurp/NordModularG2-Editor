@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getButtonParamIndex, getButtonParamModuleIds, getButtonParamsForModule } from '../buttonParams';
+import { buttonParams, getButtonParamIndex } from '../buttonParams';
 import { getModule } from '../nmg2mods';
 
 describe('getButtonParamIndex', () => {
@@ -25,16 +25,16 @@ describe('getButtonParamIndex', () => {
 
 describe('buttonParams data integrity against nmg2mods.ts', () => {
 	it('every stored moduleId exists as a real module', () => {
-		for (const id of getButtonParamModuleIds()) {
+		for (const id of Object.keys(buttonParams).map(Number)) {
 			expect(getModule(id), `moduleId ${id} not found in nmg2mods.ts`).toBeDefined();
 		}
 	});
 
 	it("every stored paramIndex/buttonParamIndex is within that module's params array bounds", () => {
-		for (const id of getButtonParamModuleIds()) {
+		for (const id of Object.keys(buttonParams).map(Number)) {
 			const def = getModule(id)!;
 			const len = def.params?.length ?? 0;
-			const table = getButtonParamsForModule(id)!;
+			const table = buttonParams[id];
 			for (const [paramIndexStr, buttonParamIndex] of Object.entries(table)) {
 				const paramIndex = Number(paramIndexStr);
 				expect(paramIndex, `module ${id} paramIndex ${paramIndex} out of range`).toBeLessThan(len);

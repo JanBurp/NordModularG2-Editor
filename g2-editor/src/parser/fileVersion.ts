@@ -13,7 +13,7 @@ export const FILE_VERSION_CURRENT = 23;
 export const FILE_VERSION_OLDEST = 13;
 
 // One slot as the parser holds it before the param values are spread into each module's `lv`.
-export interface ConvertArea {
+interface ConvertArea {
 	modules: ModuleInstance[];
 	cableList: Cable[];
 	values: Map<number, number[][]>; // module index → [variation] → the file's param values

@@ -97,10 +97,6 @@ int g2_disconnect(void);
 /* Check if connected */
 int g2_is_connected(void);
 
-/* Send/receive operations */
-int g2_send_command(uint8_t *data, int length);
-int g2_recv_response(uint8_t *buffer, int size, int timeout_ms);
-
 /* List filter options */
 #define LIST_FILTER_ALL            0
 #define LIST_FILTER_PATCHES        1

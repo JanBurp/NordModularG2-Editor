@@ -59,8 +59,6 @@ export function useSwitch(
 	const hasBitmap = computed(() => !!bmp.value);
 	const maskh = computed(() => paramDef.value.maskh || 11);
 
-	const optionNames = computed(() => resolveOptionNames(paramDef.value));
-
 	const displayNames = computed(() => resolveSwitchDisplayNames(param.value, paramDef.value, label.value));
 
 	const itemsPerRow = computed(() => Math.ceil(names.value.length / rows.value));
@@ -145,7 +143,6 @@ export function useSwitch(
 		bmp,
 		hasBitmap,
 		maskh,
-		optionNames,
 		displayNames,
 		activeIndex,
 		singleButtonMode,

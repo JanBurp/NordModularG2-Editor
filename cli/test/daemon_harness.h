@@ -11,6 +11,8 @@
 #ifndef DAEMON_HARNESS_H
 #define DAEMON_HARNESS_H
 
+#include <stddef.h>
+#include <stdint.h>
 #include <sys/types.h>
 #include "cJSON.h"
 
@@ -59,5 +61,9 @@ int daemon_wait_ready(daemon_ctx_t *d);
 /* Run `build/bin/g2-cli --json <args>` (one-shot, via the shell: quote args yourself) and parse its
  * stdout. NULL if it printed no JSON. Caller cJSON_Delete()s the result. */
 cJSON *run_oneshot(const char *args);
+
+/* Base64-encode bytes for daemon JSON args (the daemon side only decodes).
+ * Returns a malloc'd, NUL-terminated string, or NULL on allocation failure. */
+char *base64_encode(const uint8_t *data, size_t len);
 
 #endif

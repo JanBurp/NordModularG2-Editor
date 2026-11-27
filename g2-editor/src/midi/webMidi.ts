@@ -7,7 +7,7 @@
 
 import { ref } from 'vue';
 
-export type MidiListener = (data: Uint8Array) => void;
+type MidiListener = (data: Uint8Array) => void;
 
 export const midiInputs = ref<string[]>([]);
 export const midiOutputs = ref<string[]>([]);

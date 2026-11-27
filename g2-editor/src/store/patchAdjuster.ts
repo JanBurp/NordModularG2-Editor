@@ -11,7 +11,7 @@ import type { SlotLabel } from '../types';
 // G2Editor.c). Each knob scales every param it claims in the focused variation relative to a baseline
 // snapshot, so moves never compound and centre restores the baseline exactly.
 
-export const ADJUSTER_CENTRE = 64;
+const ADJUSTER_CENTRE = 64;
 
 // Knob 0..127 → k in -1..+1 (the original's -50..+50 modifier / 50).
 export function knobOffset(knobValue: number): number {

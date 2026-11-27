@@ -291,8 +291,6 @@ int hex_to_bytes(const char *hex, uint8_t **out) {
     return nbytes;
 }
 
-static const char b64_alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
 static int b64_val(char c) {
     if (c >= 'A' && c <= 'Z') return c - 'A';
     if (c >= 'a' && c <= 'z') return c - 'a' + 26;
@@ -300,29 +298,6 @@ static int b64_val(char c) {
     if (c == '+') return 62;
     if (c == '/') return 63;
     return -1;
-}
-
-char *base64_encode(const uint8_t *data, size_t len) {
-    if (!data && len > 0) return NULL;
-    size_t out_len = 4 * ((len + 2) / 3);
-    char *out = malloc(out_len + 1);
-    if (!out) return NULL;
-    size_t i = 0, j = 0;
-    while (i < len) {
-        uint32_t a = data[i++];
-        uint32_t b = i < len ? data[i++] : 0;
-        uint32_t c = i < len ? data[i++] : 0;
-        uint32_t triple = (a << 16) | (b << 8) | c;
-        out[j++] = b64_alphabet[(triple >> 18) & 0x3F];
-        out[j++] = b64_alphabet[(triple >> 12) & 0x3F];
-        out[j++] = b64_alphabet[(triple >> 6) & 0x3F];
-        out[j++] = b64_alphabet[triple & 0x3F];
-    }
-    size_t mod = len % 3;
-    if (mod == 1) { out[out_len - 1] = '='; out[out_len - 2] = '='; }
-    else if (mod == 2) { out[out_len - 1] = '='; }
-    out[out_len] = '\0';
-    return out;
 }
 
 int base64_decode(const char *b64, uint8_t **out) {

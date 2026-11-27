@@ -82,14 +82,14 @@ import { withMeterLine } from '@/utils/meterGraphNotes';
 // Per-memory-type load in %, keyed as in the official CPatchLoad getters (GetPmem, GetXmem, ...)
 export type MemoryUsage = { pmem: number; xmem: number; ymem: number; zpmem: number; ram: number; qmem: number; rmem: number };
 type ResourceMetrics = { cycles: number; memory: number; mem: MemoryUsage };
-export type SlotResources = { va: ResourceMetrics; fx: ResourceMetrics };
+type SlotResources = { va: ResourceMetrics; fx: ResourceMetrics };
 
-export interface BankDownloadFailure {
+interface BankDownloadFailure {
 	location: number;
 	name: string;
 	reason: string;
 }
-export interface BankDownloadResult {
+interface BankDownloadResult {
 	written: number;
 	cleared: number;
 	failed: number;

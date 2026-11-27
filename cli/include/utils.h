@@ -22,13 +22,11 @@ int hex_to_bytes(const char *hex, uint8_t **out);
 /* Milliseconds on the monotonic clock (arbitrary epoch): for deadlines and elapsed times. */
 long long now_ms(void);
 
-/* Base64 encode/decode, used for byte-array command args and file buffers passed
+/* Base64 decode, used for byte-array command args and file buffers passed
  * over the daemon's JSON stdin/stdout protocol (much smaller on the wire than a
- * JSON array of decimal numbers). decode returns the decoded length or -1 on a
- * malformed input; caller frees *out on success. encode returns a malloc'd,
- * NUL-terminated string, or NULL on allocation failure. */
+ * JSON array of decimal numbers). Returns the decoded length or -1 on a
+ * malformed input; caller frees *out on success. */
 int base64_decode(const char *b64, uint8_t **out);
-char *base64_encode(const uint8_t *data, size_t len);
 
 /* Extra bytes patch_slot_sections_canonical may add (an inserted C_CURRENT_NOTE_2 chunk) —
  * size the output buffer as in_len + this. */

@@ -12,7 +12,7 @@ import { useUiStore } from './ui';
 import { useHistoryStore } from './history';
 import { usePatchAdjusterStore } from './patchAdjuster';
 
-export type BoxKind = 'mother' | 'father' | 'child' | 'storage' | 'variation';
+type BoxKind = 'mother' | 'father' | 'child' | 'storage' | 'variation';
 export interface BoxRef {
 	kind: BoxKind;
 	index: number;

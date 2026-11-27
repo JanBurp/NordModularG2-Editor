@@ -110,7 +110,7 @@ export const PATCH_PARAM_MAX: Partial<Record<keyof PatchParamVariation, number>>
 
 // Location 2 (patch settings) addresses a setting as section + section-local index; section 1 is
 // the Morph Groups (dials 0-7, modes 8-15), sections 2-7 hold PATCH_PARAM_KEYS from these offsets.
-export const PATCH_SECTION_OFFSETS: Record<number, number> = { 2: 0, 3: 2, 4: 4, 5: 6, 6: 9, 7: 13 };
+const PATCH_SECTION_OFFSETS: Record<number, number> = { 2: 0, 3: 2, 4: 4, 5: 6, 6: 9, 7: 13 };
 const PATCH_SECTION_END = PATCH_PARAM_KEYS.length;
 
 export function patchParamKey(section: number, local: number): keyof PatchParamVariation | undefined {

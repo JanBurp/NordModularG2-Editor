@@ -8,7 +8,7 @@ import { VU_ZONES } from '@/constants/colors';
 // Raw byte: low nibble = step; bits 0x10/0x20 = hold, lights the top two yellows; bit 0x40 = clip,
 // lights the red. 255 = no value received (our own marker), all off.
 // Sizes as drawn there, inside a 16px meter's 1px border: green and yellow 1px each, red 3px (14px in all).
-export const VU_SEGMENT_COUNT = 12;
+const VU_SEGMENT_COUNT = 12;
 const SEGMENT_SIZE = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3];
 const TOTAL_SIZE = SEGMENT_SIZE.reduce((a, b) => a + b, 0);
 

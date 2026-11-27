@@ -2,7 +2,7 @@ import { ref, type Ref } from 'vue';
 
 // Windows shorter than this (e.g. a 7" 800×480 screen) get the slim ExtendedToolBar: single-row module
 // picker with a category dropdown, mini load meter, morph sources in the right-click menu.
-export const SHORT_WINDOW_HEIGHT = 600;
+const SHORT_WINDOW_HEIGHT = 600;
 
 let short: Ref<boolean> | null = null;
 

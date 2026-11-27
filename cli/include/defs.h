@@ -18,16 +18,7 @@ typedef enum {
     SLOT_INVALID = -2
 } slot_t;
 
-#define NUM_VARIATIONS                       (10)
-#define NUM_GUI_VARIATIONS                   (8)
-#define NUM_MORPHS                           (8)
 #define MAX_PARAMS_PER_MODULE                (38)
-#define MAX_CONNECTORS_PER_MODULE            (10)
-#define MAX_SLOTS                            (4)
-
-#define INTERRUPT_MESSAGE_SIZE               (16)
-#define EXTENDED_MESSAGE_SIZE                (8192)
-#define SEND_MESSAGE_SIZE                   (256)
 
 #define RESPONSE_TYPE_EXTENDED               (0x1)
 #define RESPONSE_TYPE_EMBEDDED               (0x2)

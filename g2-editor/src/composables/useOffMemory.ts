@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 
-export const OFF_SENTINEL = 17;
+const OFF_SENTINEL = 17;
 
 export function makeOffMemory(getter: () => number, setter: (v: number) => void, defaultVal = 1) {
 	const memory = ref(defaultVal);

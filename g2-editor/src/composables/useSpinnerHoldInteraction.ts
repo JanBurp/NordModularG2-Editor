@@ -1,6 +1,6 @@
 import { onUnmounted } from 'vue';
 
-export type SpinnerType = 'KnobSpin' | 'KnobSpinH' | 'KnobSpinV' | 'KnobSlider';
+type SpinnerType = 'KnobSpin' | 'KnobSpinH' | 'KnobSpinV' | 'KnobSlider';
 
 export function useSpinnerHoldInteraction(
 	type: SpinnerType,

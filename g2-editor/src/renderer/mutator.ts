@@ -10,7 +10,7 @@ import { getParam } from './parammap';
 import { PARAM_TYPE_IDS } from './paramTypeIds';
 
 export type Genome = VariationState;
-export type Rng = () => number; // uniform [0, 1)
+type Rng = () => number; // uniform [0, 1)
 type AreaKey = 'fx' | 'voice';
 const AREAS: AreaKey[] = ['fx', 'voice'];
 

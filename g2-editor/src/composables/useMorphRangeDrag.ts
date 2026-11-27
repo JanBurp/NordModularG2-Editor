@@ -4,7 +4,7 @@ import { useUiStore } from '@/store/ui';
 
 const DRAG_THRESHOLD_PX = 3;
 
-export interface MorphDragHandlers {
+interface MorphDragHandlers {
 	isAssigned: () => boolean;
 	getRange: () => number;
 	onAssign: () => void;

@@ -16,10 +16,10 @@ export const bankDownloadSourceType = ref<SourceType>('pchList');
 export const bankDownloadSourcePath = ref<string>('');
 export const bankDownloadInProgress = ref<boolean>(false);
 // Type and bank pre-filled by the caller (Bank Organizer column) and not changeable
-export const bankDownloadLocked = ref<boolean>(false);
+const bankDownloadLocked = ref<boolean>(false);
 export const bankDownloadReloadingNames = ref<boolean>(false);
-export const bankDownloadShowWarning = ref<boolean>(true);
-export interface BankDownloadProgress {
+const bankDownloadShowWarning = ref<boolean>(true);
+interface BankDownloadProgress {
 	location: number;
 	total: number;
 	written: number;

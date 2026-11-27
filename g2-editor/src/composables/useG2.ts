@@ -16,7 +16,7 @@ import { showToast } from './useToast';
 
 export type { DeviceStatus };
 
-export interface UsbLogEntry {
+interface UsbLogEntry {
 	id: number;
 	timestamp: string;
 	direction: '→' | '←' | '•';
@@ -32,7 +32,7 @@ function now(): string {
 	return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':') + '.' + String(d.getMilliseconds()).padStart(3, '0');
 }
 
-export interface NamesLoadProgress {
+interface NamesLoadProgress {
 	location: number;
 	total: number;
 }

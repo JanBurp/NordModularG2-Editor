@@ -390,49 +390,6 @@ int g2_is_connected(void) {
     return g2.handle != NULL && g2.interface_claimed;
 }
 
-int g2_send_command(uint8_t *data, int length) {
-    int transferred = 0;
-    int ret;
-
-    if (!g2.handle) {
-        fprintf(stderr, "Not connected\n");
-        return G2_ERR;
-    }
-
-    ret = libusb_bulk_transfer(g2.handle, ENDPOINT_BULK_OUT, data, length, &transferred, USB_TIMEOUT_STANDARD_MS);
-    if (ret == LIBUSB_ERROR_PIPE) {
-        libusb_clear_halt(g2.handle, ENDPOINT_BULK_OUT);
-        ret = libusb_bulk_transfer(g2.handle, ENDPOINT_BULK_OUT, data, length, &transferred, USB_TIMEOUT_STANDARD_MS);
-    }
-    if (ret < 0) {
-        fprintf(stderr, "Write failed: %s\n", libusb_error_name(ret));
-        return G2_ERR_SEND;
-    }
-
-    return transferred;
-}
-
-int g2_recv_response(uint8_t *buffer, int size, int timeout_ms) {
-    int transferred = 0;
-    int ret;
-
-    if (!g2.handle) {
-        fprintf(stderr, "Not connected\n");
-        return G2_ERR;
-    }
-
-    ret = libusb_bulk_transfer(g2.handle, ENDPOINT_INTERRUPT_IN, buffer, size, &transferred, timeout_ms);
-    if (ret < 0) {
-        if (ret == LIBUSB_ERROR_TIMEOUT) {
-            return 0;
-        }
-        fprintf(stderr, "Read failed: %s\n", libusb_error_name(ret));
-        return G2_ERR_RECV;
-    }
-
-    return transferred;
-}
-
 static int send_frame(const char *fn, const uint8_t *buff, int len);
 
 int send_system(uint8_t cmd, uint8_t subcmd) {
@@ -817,8 +774,8 @@ int recv_interrupt_with_retry(uint8_t *response, int size, int timeout_ms, int r
      * read - the same orphaned-payload wedge as below. */
     if (size > 16) size = 16;
     for (int i = 0; i < retries; i++) {
-        /* Use bulk_transfer even on the interrupt endpoint: g2_recv_response does
-         * the same and libusb_interrupt_transfer on macOS can ignore timeouts
+        /* Use bulk_transfer even on the interrupt endpoint: libusb_interrupt_transfer
+         * on macOS can ignore timeouts
          * after many rapid transfers, causing the watch loop to hang. */
         ret = libusb_bulk_transfer(g2.handle, ENDPOINT_INTERRUPT_IN, response, size, &transferred, timeout_ms);
         /* A header that lands right at the timeout comes back as LIBUSB_ERROR_TIMEOUT
@@ -1039,8 +996,7 @@ static int send_frame(const char *fn, const uint8_t *buff, int len) {
                                        (uint8_t *)buff + sent, len - sent,
                                        &transferred, USB_TIMEOUT_SEND_MS);
         if (ret == LIBUSB_ERROR_PIPE) {
-            /* Endpoint halted - clear it and retry this chunk, the same
-             * recovery g2_send_command does. Leaving
+            /* Endpoint halted - clear it and retry this chunk. Leaving
              * a halt in place fails every later transfer on the endpoint, which
              * looks like "no USB connection" in the editor while the G2 itself
              * is perfectly fine. */

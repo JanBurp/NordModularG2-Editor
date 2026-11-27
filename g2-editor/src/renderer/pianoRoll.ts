@@ -20,7 +20,7 @@ export const DEFAULT_PIANO_ROLL_VIEW: PianoRollView = { zoom: 1, octaveOffset: 5
 // CPnlNoteSeqOffset::HandleChangeRequests's `if ((byte)this[0x159] < 9)` in G2Editor.c).
 export const SEQNOTE_MAX_OCTAVE_OFFSET = 9;
 
-export interface NoteWindow {
+interface NoteWindow {
 	low: number;
 	high: number;
 }

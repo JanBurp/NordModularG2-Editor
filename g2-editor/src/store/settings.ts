@@ -6,11 +6,11 @@ import type { SearchItem } from '@/utils/searchReplace';
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type PaneTab = 'browser' | 'modules' | 'library' | 'midicc' | 'morph' | 'overview' | 'mutator' | 'text' | 'settings' | '';
 export type KnobMode = 'vertical' | 'horizontal' | 'circular';
-export type ToolbarMode = 'hidden' | 'classic' | 'compact';
+type ToolbarMode = 'hidden' | 'classic' | 'compact';
 export type SettingsSection = 'Patch Settings' | 'Performance Settings' | 'Synth Settings' | 'Editor Settings' | 'MIDI Settings';
 export type CableConnectMode = 'drag' | 'click';
 export type CableStyle = '3d' | 'outline' | 'flat';
-export type RecentFile = { path: string; kind: 'patch' | 'performance' };
+type RecentFile = { path: string; kind: 'patch' | 'performance' };
 
 const MAX_RECENT_FILES = 20;
 

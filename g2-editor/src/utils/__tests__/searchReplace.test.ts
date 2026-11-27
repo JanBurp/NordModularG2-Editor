@@ -8,11 +8,12 @@ import {
 	computeReplacements,
 	computeValueChanges,
 	compileQuery,
-	findMatches,
 	isRenameItem,
 	itemKey,
+	matchesItem,
 	parseQuery,
 	searchItems,
+	type ParamCondition,
 	type ParamContext,
 	type Query,
 	splitMatches,
@@ -20,6 +21,8 @@ import {
 	type SearchItem,
 	type ValueItem,
 } from '../searchReplace';
+
+const findMatches = (items: SearchItem[], re: RegExp, conditions: ParamCondition[] = []) => items.filter((i) => matchesItem(i, re, conditions));
 
 const labelled = getAllModules().find((m) => (m.params ?? []).some((p) => p.label?.length === 4))!;
 const labelParam = labelled.params!.findIndex((p) => p.label?.length === 4);

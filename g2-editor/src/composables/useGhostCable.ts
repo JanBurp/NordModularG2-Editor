@@ -9,7 +9,7 @@ import type { Cable } from '../renderer/cableRenderer';
 
 export type GhostJack = { moduleIndex: number; connectorIndex: number; type: 'input' | 'output'; colour: string };
 export type GhostPoint = { x: number; y: number };
-export type GhostPair = { from: GhostJack; to: GhostJack };
+type GhostPair = { from: GhostJack; to: GhostJack };
 // `extra` are the suggestion's other cables: the R side of a stereo pair (R->R, or a mono output feeding
 // both inputs) and/or the new->below half of a rewire. `replaces` are the existing cables a rewire removes on confirm.
 export type GhostCandidate = GhostPair & { extra?: GhostPair[]; replaces?: Cable[] };
