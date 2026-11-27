@@ -4,7 +4,7 @@
 		:class="mini ? 'h-6 gap-3 items-center' : 'h-full py-1 flex-col justify-around'"
 		data-testid="load-meter"
 		@click="detailsOpen = !detailsOpen"
-		@mouseenter="showHint('loadMeter')"
+		@mouseenter="showHint('loadMeter', countsHint)"
 		@mouseleave="
 			clearHint();
 			detailsOpen = false;
@@ -90,6 +90,12 @@
 		modules: areaCount('fx', 'modules'),
 		cables: areaCount('fx', 'cables'),
 	}));
+
+	// Status-bar hint text for the m/c counts (also shown when the counts themselves are hidden)
+	const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+	const areaCounts = (area: string, c: { modules: number; cables: number }) =>
+		`${area}: ${plural(c.modules, 'module')} (m), ${plural(c.cables, 'cable')} (c)`;
+	const countsHint = computed(() => `${areaCounts('Voice', va.value)} · ${areaCounts('FX', fx.value)}`);
 
 	// Row names from the early official Patch Settings dialog; Q mem and R mem were not in it.
 	const MEMORY_ROWS: [keyof MemoryUsage, string][] = [

@@ -78,7 +78,7 @@
 		</div>
 	</div>
 
-	<div class="self-stretch flex flex-col justify-between py-0.5">
+	<div class="self-stretch flex flex-col h-full justify-between">
 		<Button variant="toggle" :active="uiStore.globalPagesActive" hint="globalPages" @click="onToggleGlobalPages()" data-testid="global-pages-toggle">
 			Global
 		</Button>
@@ -91,7 +91,7 @@
 			@update:model-value="(v) => onBankSelect((v as number) - 1)"
 		/>
 	</div>
-	<div class="flex gap-2">
+	<div class="flex gap-2 h-full">
 		<BtnGroup
 			:model-value="uiStore.globalPagesActive ? uiStore.displayedGlobalParamPage : uiStore.displayedParamPage"
 			:options="pageOptions"

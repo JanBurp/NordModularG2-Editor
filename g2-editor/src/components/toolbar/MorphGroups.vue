@@ -1,10 +1,10 @@
 <template>
 	<!-- short window (useShortWindow): no source buttons (they move to the right-click menu), only as high as label + knob -->
-	<ToolBarGroup class="flex flex-col items-center pt-1" :class="{ 'h-auto!': short }" data-hint-bounds>
+	<ToolBarGroup class="flex flex-col items-center h-full" :class="{ 'h-auto!': short }" data-hint-bounds>
 		<div class="flex items-center gap-2">
 			<template v-for="(_, i) in MORPH_NAMES" :key="i">
 				<div
-					class="relative flex flex-col items-center min-w-14 gap-0.5"
+					class="relative flex flex-col items-center min-w-14 gap-2"
 					:data-morph-group="i"
 					@contextmenu.prevent.stop="onGroupContextMenu(i, $event)"
 					@mousedown.capture="onMorphMouseDown(i, $event)"
@@ -51,14 +51,14 @@
 		<div
 			role="button"
 			tabindex="0"
-			class="w-full h-2 mt-2 flex items-baseline gap-1.5 px-1 cursor-pointer select-none"
+			class="w-full h-2 mt-2 flex items-baseline gap-2 px-1 cursor-pointer select-none"
 			data-testid="morph-limit"
 			@click="settingsStore.toggleSidebar('morph')"
 			@keydown.enter.prevent="settingsStore.toggleSidebar('morph')"
 			@mouseenter="showHint('morphLimit')"
 			@mouseleave="clearHint"
 		>
-			<div class="flex-1 h-0.75 rounded-full overflow-hidden" :style="{ background: MORPH_LIMIT.track }">
+			<div class="flex-1 h-1 rounded-full overflow-hidden" :style="{ background: MORPH_LIMIT.track }">
 				<div class="h-full" :style="{ width: `${(morphCount / MAX_MORPHED_PARAMS) * 100}%`, background: limitColor }" />
 			</div>
 			<span class="text-[8px] leading-none text-content-secondary tabular-nums">{{ morphCount }}/{{ MAX_MORPHED_PARAMS }}</span>

@@ -149,7 +149,7 @@ export async function grabAndDropCableEnd(page: Page, cableIndex: number, grabNe
 /** Read the module/cable count shown in the CPU widget's per-area rows (Extended Toolbar). */
 export async function getStatusCounts(page: Page): Promise<{ voiceModules: number; voiceCables: number; fxModules: number; fxCables: number }> {
 	const parse = (text: string) => {
-		const m = text.match(/(\d+)m\/(\d+)c/);
+		const m = text.match(/(\d+)m\s*(\d+)c/); // "3m" over "5c" (CPU.vue)
 		return { modules: m ? parseInt(m[1]) : 0, cables: m ? parseInt(m[2]) : 0 };
 	};
 	const va = parse(await page.locator('[data-testid="area-counts-va"]').innerText());

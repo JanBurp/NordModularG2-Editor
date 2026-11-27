@@ -2,20 +2,26 @@
 	<!-- Mini Patch Mutator: rewrites the current variation in place (selected modules, or the whole patch).
 	     Stacked to use the ExtendedToolBar's height; short window: buttons side by side.
 	     Background like the load meter (CPU.vue); buttons a shade darker so they stand out from it. -->
-	<div class="h-full rounded bg-surface-2 px-1 py-1 flex flex-col items-stretch gap-1" data-testid="mini-mutator" data-hint-bounds>
+	<div class="h-full rounded bg-surface-2 px-1 py-0.5 flex flex-col items-stretch gap-1" data-testid="mini-mutator" data-hint-bounds>
 		<button
 			type="button"
-			class="flex items-center justify-center gap-1 text-xs/3 text-content-secondary hover:text-content-primary cursor-pointer"
+			class="flex items-center justify-between gap-1 text-xs/3 text-content-secondary hover:text-content-primary cursor-pointer"
 			data-testid="mini-mutator-open"
 			@click="toggleMutatorPane"
 			@mouseenter="showHint('paneMutator')"
 			@mouseleave="clearHint"
 		>
-			<Icon name="expand" class="w-3 h-3" />Mutator
+			<span>Mutator</span>
+			<Icon name="expand" class="w-3 h-3" />
 		</button>
-		<div class="h-6 flex items-center gap-1 text-xs" @mouseenter="showHint('miniMutateProb')" @mouseleave="clearHint">
+		<div class="h-6 flex items-center justify-between gap-1 text-xs" @mouseenter="showHint('miniMutateProb')" @mouseleave="clearHint">
 			<span class="param-display w-10 text-center">{{ Math.round(mutator.current.prob * 100) }}%</span>
-			<Knob :value="Math.round(mutator.current.prob * 127)" :default-value="Math.round(DEFAULT_PROB * 127)" @change="(v) => mutator.setProb(v / 127)" />
+			<Knob
+				class="-mr-0.75 -mb-0.5"
+				:value="Math.round(mutator.current.prob * 127)"
+				:default-value="Math.round(DEFAULT_PROB * 127)"
+				@change="(v) => mutator.setProb(v / 127)"
+			/>
 		</div>
 		<div class="gap-1" :class="short ? 'grid grid-cols-2' : 'flex flex-col'">
 			<Button variant="default" size="xs" :class="BTN" hint="miniMutate" :disabled="!hasPatch" @click="mutator.mutateCurrent('mutate')">Mutate</Button>
