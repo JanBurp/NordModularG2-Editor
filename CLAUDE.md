@@ -102,7 +102,7 @@ Many smaller composables exist for drag interactions, dialogs, and event handlin
 - `constants.ts` — binary section-type constants
 
 ### Renderer Data (`src/renderer/`)
-- `nmg2mods.ts` — module definition database (200+ modules, ~162KB)
+- `nmg2mods.ts` — module definition database (~170 modules, ~220KB)
 - `parammap.ts` — parameter metadata mappings
 - `cableRenderer.ts`, `patchcord.ts`, `jackGeometry.ts`, `svgUtils.ts`, `bitmapPaths.ts` — SVG rendering (cable math, jack geometry, DOM helpers, bitmap symbol paths)
 
@@ -117,6 +117,6 @@ Many smaller composables exist for drag interactions, dialogs, and event handlin
 Tailwind CSS v4 (`@tailwindcss/vite`). Global styles in `src/style.css`. No separate config file. Use inline classes for unique styles; add shared styles to `src/style.css`.
 
 ### Testing
-Vitest (`npm run test:unit`) — unit tests in `src/{parser,store,renderer,composables}/__tests__/`.
+Vitest (`npm run test:unit`) — unit tests in `src/{parser,store,renderer,composables,midi,utils}/__tests__/` and `e2e-duration/**/*.test.ts`.
 Playwright (`npm run test:e2e`) — end-to-end specs in `g2-editor/e2e/`.
 Hardware (`npm run test:g2`) — Vitest suite in `g2-editor/test-g2/` that drives the CLI and the real editor against a connected G2.

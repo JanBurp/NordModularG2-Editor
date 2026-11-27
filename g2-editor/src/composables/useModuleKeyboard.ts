@@ -383,5 +383,5 @@ export function useModuleKeyboard() {
 		window.removeEventListener('pointerdown', handlePointerDown, true);
 	});
 
-	return { handleKeydown, handlePointerDown };
+	return { handleKeydown, handlePointerDown, navigateModule, navigateParam };
 }

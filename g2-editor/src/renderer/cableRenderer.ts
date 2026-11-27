@@ -27,7 +27,7 @@ export interface Jack {
 	y: number;
 }
 
-export interface CableRenderOptions {
+interface CableRenderOptions {
 	onCableClick?: (cable: Cable) => void;
 	onCableGrabStart?: (e: MouseEvent, cable: Cable) => void;
 	selectedCables?: Cable[];

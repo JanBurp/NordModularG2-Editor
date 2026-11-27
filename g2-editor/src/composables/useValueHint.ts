@@ -10,12 +10,12 @@ export const VALUE_HINT_MS = 833;
 // 'toolbar' = an HTML control outside the canvas (morph group knobs, patch level, patch settings),
 // rendered by ToolbarValueHint from its registered anchor. paramIndex -1 on a canvas area = the
 // module's name hint (hover over its title row).
-export type HintArea = 'va' | 'fx' | 'toolbar';
+type HintArea = 'va' | 'fx' | 'toolbar';
 type HintTarget = { moduleIndex: number; paramIndex: number; area: HintArea };
 
 // Where a toolbar hint goes and what it says. 'morph' = CMorphContainer::GetParamHintCenter, else
 // CPanel's. Placement is kept inside the nearest [data-hint-bounds] ancestor (the window if none).
-export interface HintAnchor {
+interface HintAnchor {
 	el: Element;
 	text: () => string;
 	place: 'morph' | 'morphMode' | 'panel';

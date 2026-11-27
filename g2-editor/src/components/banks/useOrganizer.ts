@@ -11,7 +11,7 @@ import { categoryColor } from './categoryTint';
 
 // A selectable thing: a bank cell or a Temporary Storage item. A selection holds one type only.
 // The same shape is what the store places into a bank (PlaceSource).
-export type Selectable = PlaceSource;
+type Selectable = PlaceSource;
 export const asCell = (loc: BankLoc): Selectable => ({ type: 'cell', loc });
 export const asStorage = (item: StorageItem): Selectable => ({ type: 'storage', item });
 const keyOf = (s: Selectable) => (s.type === 'cell' ? `${s.loc.kind}-${s.loc.bank}-${s.loc.location}` : s.item.file);
@@ -23,7 +23,7 @@ export type OrganizerDragSource = Selectable | { type: 'slot'; slot: number } | 
 
 // A selectable area (left grid, right grid, storage): its items in display order and its row width,
 // for Shift-click ranges, Cmd-A and arrow keys.
-export interface OrganizerArea {
+interface OrganizerArea {
 	id: string;
 	items: () => Selectable[];
 	cols: () => number;

@@ -952,11 +952,10 @@ describe('prf2 round-trip: parse → serializePerformance → parse', () => {
 //   header      = 8 (variationCount) + 4 (morphCount) + 8x2 (morph modes)          = 28 bits
 //   variation   = 8 (index) + 8x7 (reserved) + 8 (assignment count)                = 72 bits
 //   assignment  = 2 (location) + 8 (module) + 7 (param) + 4 (group) + 8 (range)    = 29 bits
-// An earlier writer used a 20-bit header reserve plus a 4-bit filler after each variation. Those
-// cancel at every field the parser reads, so round-trips stayed self-consistent — but the chunk
-// ended 4 bits long, and whenever that crossed a byte boundary the G2 rejected the entire patch
-// with {"type":"error","code":3} and renamed it "Error". Confirmed on hardware: 36 assignments
-// over 9 variations is exactly such a case (1720 bits = 215 B; the old writer emitted 216 B).
+// A 20-bit header reserve plus a 4-bit filler after each variation would round-trip
+// self-consistently, but leave the chunk 4 bits long; whenever that crosses a byte boundary the
+// G2 rejects the entire patch with {"type":"error","code":3} and renames it "Error". 36
+// assignments over 9 variations is exactly such a case (1720 bits = 215 B, not 216 B).
 describe('C_MORPH_PARAM ($65) chunk length (regression: G2 rejects the patch with code 3)', () => {
 	const MORPH_BITS = (assignments: number) => 28 + 9 * 72 + 29 * assignments;
 
@@ -1019,8 +1018,8 @@ describe('C_MORPH_PARAM ($65) chunk length (regression: G2 rejects the patch wit
 
 	it('preserves the per-morph keyboard-assign values through a round-trip', () => {
 		// 2 bits per morph group in the $65 header. Always zero in all 4055 reference patches and
-		// in a live device capture, so nothing reads it yet — but the writer used to hardcode
-		// zeros, which would silently destroy it the moment a patch did use it.
+		// in a live device capture, so nothing reads it yet — but hardcoding zeros in the writer
+		// would silently destroy it the moment a patch did use it.
 		const { rawHex, patches } = loadFixturePrf2('MorphingDrumDemo.prf2');
 		patches[0].morphKeyboardAssign = [0, 1, 2, 0, 2, 1, 0, 1];
 		const hex = serializePerformance(patches, rawHex, patches.map(extractVariations));
@@ -1030,12 +1029,11 @@ describe('C_MORPH_PARAM ($65) chunk length (regression: G2 rejects the patch wit
 });
 
 describe('prf2 whole-message structure preservation (regression: wire-upload hang)', () => {
-	// A real G2 hung when downloading a performance re-serialized from an unedited .prf2 —
-	// serializePerformance treated the trailing C_KNOBS_GLOBAL section as a 5th slot, resetting
-	// its "already written" tracking and causing the post-loop catch-up to re-emit a slot's
-	// CONTROLLERS/morph-PARAM_NAMES a second time *instead of* the required C_KNOBS_GLOBAL
-	// terminator. Section-by-section patch equality (the describe block above) doesn't catch
-	// this since it never looks past the last parsed patch, so assert on the raw structure too.
+	// The G2 hangs on a performance whose message does not end in exactly one C_KNOBS_GLOBAL
+	// terminator (e.g. treating that section as a 5th slot re-emits a slot's
+	// CONTROLLERS/morph-PARAM_NAMES in its place). Section-by-section patch equality (the
+	// describe block above) doesn't catch this since it never looks past the last parsed
+	// patch, so assert on the raw structure too.
 	for (const file of ['EmptyPerf.prf2', 'MorphingDrumDemo.prf2']) {
 		it(`${file}: unmodified round-trip ends in a single, correctly-aligned C_KNOBS_GLOBAL section`, () => {
 			const { rawHex, patches } = loadFixturePrf2(file);
@@ -1055,22 +1053,18 @@ describe('prf2 whole-message structure preservation (regression: wire-upload han
 		});
 	}
 
-	// The check above passes even when whole sections go missing, which is what actually
-	// broke Performance → Download: writeParamNames/writeModuleNames returned null for an
-	// area with no labels/names and the caller dropped the section, leaving the 4-patch
-	// stream 20 bytes short per slot. The G2 reads the four patch chunk trains back to
+	// The check above passes even when whole sections go missing (e.g. a name section dropped
+	// for an area with no labels/names). The G2 reads the four patch chunk trains back to
 	// back, so a missing chunk desyncs it for everything that follows.
 	//
-	// Section ORDER matters, not just presence — confirmed on real hardware. An earlier version
-	// emitted C_PARAM_NAMES eagerly right after its C_PARAM_LIST trigger, interleaving a 0x5b
-	// between the three consecutive 0x4d sections; the G2 rejected that performance with
-	// {"type":"error","slot":"A","code":3} and renamed the performance "Error". With the order
-	// restored it loads correctly. So compare the ordered section-id train per slot.
-	// Sizes matter too, not just the id train. writeModuleNames used to filter its entries to
-	// `uname && uname.length > 0`, but a .prf2 carries an entry for every module that HAS a label
-	// record — including one whose label is the empty string (29 of 80 entries in one slot of a
-	// genuine Clavia performance). Dropping those shrank every 0x5a and cost a real file 214
-	// bytes on an unmodified round-trip. Delphi's TModuleLabelList.Write emits its whole list
+	// Section ORDER matters, not just presence. A 0x5b interleaved between the three
+	// consecutive 0x4d sections makes the G2 reject the performance with
+	// {"type":"error","slot":"A","code":3} and rename it "Error". So compare the ordered
+	// section-id train per slot.
+	// Sizes matter too, not just the id train. A .prf2 carries an entry for every module that
+	// HAS a label record — including one whose label is the empty string (29 of 80 entries in one
+	// slot of a genuine Clavia performance), so filtering to non-empty labels shrinks every 0x5a.
+	// Delphi's TModuleLabelList.Write emits its whole list
 	// unfiltered for the same reason. An unmodified round-trip must therefore preserve each
 	// section's payload length exactly.
 	for (const file of ['EmptyPerf.prf2', 'MorphingDrumDemo.prf2']) {
@@ -1256,9 +1250,8 @@ describe('prf2 per-slot mutation round-trip', () => {
 });
 
 describe('trailing CRC matches the file-type byte actually written', () => {
-	// The CRC covers [0x17][fileType][sectionBytes]. buildRawHex used to hardcode fileType 0x00,
-	// so every .prf2 we wrote (header byte 0x01) carried a CRC that didn't validate against its
-	// own header. Verified against genuine Clavia files, whose CRCs do validate over this range.
+	// The CRC covers [0x17][fileType][sectionBytes], so a .prf2 (header byte 0x01) needs a CRC
+	// over 0x01, not 0x00. Genuine Clavia files' CRCs validate over this range.
 	function crc16(bytes: Uint8Array): number {
 		let r = 0;
 		for (const x of bytes) {
@@ -1335,7 +1328,7 @@ describe('MidiCC round-trip: assign → serialize → parse', () => {
 
 	it('empty controllers still produces a (zero-count) 0x60 section, not a dropped one', () => {
 		// The wire format always carries a CONTROLLERS section — dropping it entirely when
-		// empty (rather than writing a valid zero-count one) previously corrupted the
+		// empty (rather than writing a valid zero-count one) corrupts the
 		// section sequence for any patch/performance with no MIDI-CC assignments.
 		const { name, rawHex, patch } = loadFixture('Basics  NL2.pch2');
 		patch.controllers = [];

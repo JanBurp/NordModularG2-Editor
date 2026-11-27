@@ -71,6 +71,8 @@
 			<CtrlValuesOverlay :modules="props.modules as ModuleInstance[]" :area-label="props.area as 'fx' | 'va'" />
 			<MorphDragHintOverlay :modules="props.modules as ModuleInstance[]" :area-label="props.area as 'fx' | 'va'" />
 			<ValueHintOverlay :modules="props.modules as ModuleInstance[]" :area-label="props.area as 'fx' | 'va'" />
+			<!-- ParamHighlight.vue draws the highlighted params' frames into this layer, above modules, cables and badges, below the knob arrows. -->
+			<g ref="paramHighlightLayerRef" />
 			<KnobSpinOverlay :modules="props.modules as ModuleInstance[]" :area-label="props.area as 'fx' | 'va'" @change="onParamChange" />
 			<!-- Rendered last so it always paints above every module/overlay, regardless of draw order above. -->
 			<GhostCable :modules="props.modules as any[]" :ghost="ghostCableForArea" @confirm="onGhostConfirm" />
@@ -123,7 +125,7 @@
 	import { useModuleSelecting } from '../../composables/useModuleSelecting';
 	import { useModuleDrag } from '../../composables/useModuleDrag';
 	import { useModuleDrop } from '../../composables/useModuleDrop';
-	import { buildClipboardEntry } from '../../composables/usePatchClipboard';
+	import { buildClipboardEntry, moveEntryToArea } from '../../composables/usePatchClipboard';
 	import { useLibrary } from '../../composables/useLibrary';
 	import { remoteDragGhosts } from '../../composables/useRemoteModuleDrop';
 	import { useUiStore } from '../../store/ui';
@@ -203,6 +205,8 @@
 	provide('patchCanvasSvg', svgRef);
 	const cableLayerRef = ref<SVGGElement | null>(null);
 	provide('patchCanvasCableLayer', cableLayerRef);
+	const paramHighlightLayerRef = ref<SVGGElement | null>(null);
+	provide('paramHighlightLayer', paramHighlightLayerRef);
 	const cablesRef = ref<InstanceType<typeof Cables> | null>(null);
 	const selectionRectEl = ref<HTMLDivElement | null>(null);
 
@@ -352,6 +356,8 @@
 			useLibrary().openSaveDialog();
 		},
 		(indices) => buildClipboardEntry(indices, props.area === 'va' ? 'voice' : 'fx'),
+		props.area as 'va' | 'fx',
+		(entry, target, isCopy) => moveEntryToArea(entry, props.area as 'va' | 'fx', target, isCopy).catch(console.error),
 	);
 	const libraryGhostOrigin = computed(() => (overLibrary.value ? (svgRef.value?.getBoundingClientRect() ?? null) : null));
 	const remoteGhosts = computed(() => remoteDragGhosts(uiStore.remoteDrag, props.area as 'va' | 'fx'));

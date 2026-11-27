@@ -80,6 +80,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
 	openPatchDialog: (kind?: 'patch' | 'performance') => ipcRenderer.invoke('patch:open-dialog', kind),
 	selectBankFolder: (defaultPath?: string) => ipcRenderer.invoke('bank:select-folder', defaultPath),
 	selectPchListFile: () => ipcRenderer.invoke('bank:select-pchlist'),
+	exportMidiProfile: (name: string, json: string) => ipcRenderer.invoke('midi:export-profile', name, json),
+	importMidiProfiles: () => ipcRenderer.invoke('midi:import-profiles'),
 	getAppInfo: () => ipcRenderer.invoke('app:info'),
 	getLatestVersion: () => ipcRenderer.invoke('app:latestVersion'),
 	claimStartupSplash: () => ipcRenderer.invoke('app:claim-startup-splash'),

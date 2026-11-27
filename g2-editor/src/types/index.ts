@@ -64,6 +64,7 @@ export type MenuAction =
 	| 'open-patch-settings'
 	| 'open-performance-settings'
 	| 'open-synth-settings'
+	| 'open-midi-settings'
 	| 'download-to-slot'
 	| 'download-performance'
 	| 'upload-active-slot'
@@ -87,6 +88,7 @@ export interface DeviceSummary {
 export interface ConnectedDeviceInfo extends DeviceSummary {
 	viewId: number;
 	detached: boolean;
+	active: boolean; // the view MIDI controllers drive (last focused)
 }
 
 // A toolbar button clicked in another device's group, run in that device's view.
@@ -171,7 +173,6 @@ export interface ParamDefinition {
 	comments?: string;
 	mode?: string;
 	bmp?: string;
-	f?: string;
 	w?: number;
 	maskh?: number;
 	rows?: number;

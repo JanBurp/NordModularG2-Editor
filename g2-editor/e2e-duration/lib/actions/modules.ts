@@ -69,7 +69,7 @@ export async function pickOrAddOwn(c: ActionCtx, accept: (type: number) => boole
 	if (m) return m;
 	if ((await liveOwn(c)).mods.length >= MAX_OWN_PER_SLOT) return `skipped: no matching own module and the cap of ${MAX_OWN_PER_SLOT} is reached`;
 	const peaks = await resourcePeaks(c.page);
-	// Bank patches often fill VA (~99 %, 2026-10-07), which skipped most mode/label actions.
+	// Bank patches often fill VA (~99 %), which would skip most mode/label actions.
 	const defsIn = (a: Area) => c.modules.all.filter((d) => accept(d.id) && isValidInArea(d.id, a === 'va' ? 'voice' : 'fx'));
 	const area = (['va', 'fx'] as const).find((a) => (!peaks || peaks[a] < RESOURCE_LIMIT) && defsIn(a).length > 0);
 	if (!area) return `skipped: no matching own module and no room for one${peaks ? ` (${peaks.va}% VA / ${peaks.fx}% FX)` : ''}`;

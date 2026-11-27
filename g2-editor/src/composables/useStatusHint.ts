@@ -1,7 +1,7 @@
 import { useUiStore } from '@/store/ui';
 import { STATUS_HINTS, MOD, ALT, type StatusHintKey } from '@/constants/statusHints';
 
-export interface HintPart {
+interface HintPart {
 	key: string;
 	text: string;
 }

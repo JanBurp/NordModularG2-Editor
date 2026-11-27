@@ -63,7 +63,7 @@ export const moduleLocator = (page: Page, m: Pick<OwnModule, 'area' | 'idx'>): L
 /** Shows the canvas of `area` (area-1 = voice, area-0 = FX). Clicking the already-active button toggles it off, so only click when needed. */
 export async function showArea(c: ActionCtx, area: Area): Promise<void> {
 	const canvas = c.page.locator(`[data-testid="canvas-${area}"]`);
-	// Split view can squeeze a pane to a sliver (FX ~10 px, 2026-10-07): it is "visible" but nothing in it is
+	// Split view can squeeze a pane to a sliver (FX ~10 px): it is "visible" but nothing in it is
 	// clickable. Clicking the area's button (not active while split) shows it alone.
 	if ((await canvas.isVisible()) && ((await canvas.boundingBox())?.height ?? 0) > 100) return;
 	const btn = c.page.locator(`[data-testid="area-${area === 'va' ? 1 : 0}"]`);
@@ -169,7 +169,7 @@ export class NotClickable extends Error {}
 /**
  * A point where `target` itself is hit (works on SVG <g>): the centre when that's on it, else the first point of a
  * grid over its box. The box can be much larger than what shows: a multi-frame mode bitmap's box spans the whole
- * sprite sheet (ModuleMode.vue), and clicking its centre missed the icon (setMode, 2026-10-07).
+ * sprite sheet (ModuleMode.vue), and clicking its centre can miss the icon (setMode).
  */
 export async function hitPoint(target: Locator): Promise<{ x: number; y: number }> {
 	await target.scrollIntoViewIfNeeded({ timeout: UI_TIMEOUT_MS });
@@ -205,7 +205,7 @@ export async function openModuleMenu(page: Page, m: OwnModule): Promise<void> {
 	const title = moduleLocator(page, m).locator('[data-drag-handle]');
 	await title.scrollIntoViewIfNeeded({ timeout: UI_TIMEOUT_MS });
 	// The real pointer, left wherever the last action put it, could rest on a submenu item of the new menu and open
-	// it, and the items are looked up in the deepest menu (2026-10-07: "Replace Module" open, "Rename…" not found).
+	// it, and the items are looked up in the deepest menu (e.g. "Replace Module" open, "Rename…" not found).
 	await page.mouse.move(1, 1);
 	await title.evaluate(
 		(el) => {

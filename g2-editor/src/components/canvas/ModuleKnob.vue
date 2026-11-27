@@ -43,11 +43,15 @@
 			:transform="`rotate(${angle} ${radius + 2} ${radius + 2})`"
 		/>
 
+		<!-- Highlighted param: a circle around the knob -->
+		<ParamHighlight v-if="highlight" :x="param.x" :y="param.y" :circle="{ cx: radius + 2, cy: radius + 2, r: radius }" />
+
 		<!-- Reset indicator triangle (only for KnobReset) -->
 		<KnobResetMarker v-if="isReset" :radius="radius" :value="value" @reset="resetToCenter()" />
 	</g>
 </template>
 <script setup lang="ts">
+	import ParamHighlight from './ParamHighlight.vue';
 	import { PANEL } from '@/constants/colors';
 	import { computed, ref, toRef } from 'vue';
 	import type { ModuleParam } from '../../types';
@@ -61,6 +65,7 @@
 		param: ModuleParam;
 		value: number;
 		paramIndex: number;
+		highlight?: boolean;
 		morphColor?: 'red' | 'blue' | null;
 		morphRange?: number;
 	}>();

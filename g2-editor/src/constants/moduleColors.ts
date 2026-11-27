@@ -44,7 +44,7 @@ export const MODULE_COLORS_ORDER: Record<number, number> = {
 /**
  * Default module color (color 0)
  */
-export const DEFAULT_MODULE_COLOR = MODULE_COLORS[0];
+const DEFAULT_MODULE_COLOR = MODULE_COLORS[0];
 
 /**
  * Get module color by ID

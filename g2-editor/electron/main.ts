@@ -204,9 +204,13 @@ function unregisterSession(session: DeviceSession): void {
 
 // menu=false: nothing the Window menu shows (names, order, active view) changed.
 function broadcastDevicesChanged(menu = true): void {
-	const list: ConnectedDeviceInfo[] = sortedViews().map((dv) => ({
+	const views = sortedViews();
+	// The view MIDI controllers drive: the last focused one, which stays so while another app (a DAW) has focus.
+	const activeId = activeWebContentsId ?? views[0]?.view.webContents.id;
+	const list: ConnectedDeviceInfo[] = views.map((dv) => ({
 		viewId: dv.view.webContents.id,
 		detached: dv.host !== hosts[0],
+		active: dv.view.webContents.id === activeId,
 		...dv.summary,
 	}));
 	for (const dv of deviceViews.values()) safeSend(dv.view.webContents, 'devices:changed', list);
@@ -353,7 +357,7 @@ function createDeviceView(host: Host): DeviceView {
 	contents.on('page-title-updated', (_e, title) => {
 		if (dv.host.active === dv && !dv.host.window.isDestroyed()) dv.host.window.setTitle(title);
 	});
-	// Diagnostics: a duration run (2026-10-09) lost its only window with nothing in the log.
+	// Diagnostics: log why a renderer died, which otherwise leaves nothing in the log.
 	contents.on('render-process-gone', (_e, details) =>
 		console.log(`[window] renderer gone (webContents ${wcId}): ${details.reason} (exit ${details.exitCode})`),
 	);
@@ -408,8 +412,10 @@ function startDaemon(session: DeviceSession) {
 		for (const line of lines) {
 			const trimmed = line.trim();
 			if (!trimmed) continue;
+			const quietId = quietIds.size ? Number(/^\{"id":(\d+)/.exec(trimmed)?.[1]) : NaN;
 			// Truncated: slot_data/names lines are multi-KB and this runs on the main thread.
-			console.log(`[daemon-watch:${session.id}]`, line.length > 300 ? `${line.slice(0, 300)}… (${line.length} chars)` : line);
+			if (!quietIds.delete(quietId))
+				console.log(`[daemon-watch:${session.id}]`, line.length > 300 ? `${line.slice(0, 300)}… (${line.length} chars)` : line);
 			// Only command responses ({"id":...}) need parsing here; events go to the renderer verbatim.
 			let msg: any;
 			if (trimmed.startsWith('{"id":')) {
@@ -573,10 +579,15 @@ function sendCmd(session: DeviceSession, cmd: string, args: (string | number[])[
 		const json = JSON.stringify({ id, cmd, args: wireArgs });
 		// Elide inline byte-array payloads (e.g. upload-patch-data) from the log line.
 		const logArgs = args.map((a) => (Array.isArray(a) ? `<${a.length} bytes>` : a));
-		console.log(`[daemon-cmd:${session.id}]->`, JSON.stringify({ id, cmd, args: logArgs }));
+		if (QUIET_CMDS.has(cmd)) quietIds.add(id);
+		else console.log(`[daemon-cmd:${session.id}]->`, JSON.stringify({ id, cmd, args: logArgs }));
 		session.daemonProcess.stdin?.write(json + '\n');
 	});
 }
+
+// Polled every 100 ms (Virtual Keyboard notes): neither the request nor its reply is logged.
+const QUIET_CMDS = new Set(['get-current-note']);
+const quietIds = new Set<number>();
 
 // Commands the renderer actually sends (derived from cli.run/runBatch usages in src/).
 const ALLOWED_CMDS = new Set([
@@ -598,6 +609,7 @@ const ALLOWED_CMDS = new Set([
 	'disconnect',
 	'dump-patch',
 	'get-bank',
+	'get-current-note',
 	'get-global-knobs',
 	'get-global-page',
 	'get-location',
@@ -1160,6 +1172,27 @@ ipcMain.handle('bank:select-folder', async (event, defaultPath?: string) => {
 	});
 	if (result.canceled || !result.filePaths[0]) return { success: false };
 	return { success: true, folder: result.filePaths[0] };
+});
+
+// MIDI controller profiles (.g2midi, JSON): the file name is the profile name.
+ipcMain.handle('midi:export-profile', async (event, name: string, json: string) => {
+	if (typeof name !== 'string' || typeof json !== 'string') throw new Error('Invalid profile');
+	const result = await dialog.showSaveDialog(hostWindow(event.sender)!, {
+		filters: [{ name: 'MIDI Controller Profiles', extensions: ['g2midi'] }],
+		defaultPath: `${name.replace(/[/\\:*?"<>|]/g, '-') || 'Controller'}.g2midi`,
+	});
+	if (result.canceled || !result.filePath) return { success: false };
+	fs.writeFileSync(result.filePath, json);
+	return { success: true };
+});
+
+ipcMain.handle('midi:import-profiles', async (event) => {
+	const result = await dialog.showOpenDialog(hostWindow(event.sender)!, {
+		filters: [{ name: 'MIDI Controller Profiles', extensions: ['g2midi'] }],
+		properties: ['openFile', 'multiSelections'],
+	});
+	if (result.canceled) return [];
+	return result.filePaths.map((f) => ({ name: path.basename(f, path.extname(f)), json: fs.readFileSync(f, 'utf-8') }));
 });
 
 ipcMain.handle('bank:select-pchlist', async (event) => {
@@ -1790,7 +1823,10 @@ function buildMenu(recentFiles: RecentFileEntry[], menuState: MenuState): Electr
 		},
 		{
 			label: 'Setup',
-			submenu: [{ label: 'Editor Options', click: () => sendToFocused('menu:action', 'toggle-settings'), accelerator: 'CommandOrControl+,' }],
+			submenu: [
+				{ label: 'Editor Options', click: () => sendToFocused('menu:action', 'toggle-settings'), accelerator: 'CommandOrControl+,' },
+				{ label: 'MIDI Ports && Controllers', click: () => sendToFocused('menu:action', 'open-midi-settings'), accelerator: 'Alt+CommandOrControl+M' },
+			],
 		},
 		{
 			label: 'Tools',
@@ -1810,10 +1846,10 @@ function buildMenu(recentFiles: RecentFileEntry[], menuState: MenuState): Electr
 				{ label: 'Midi CC Panel', click: () => sendToFocused('menu:action', 'toggle-midi-cc-panel'), accelerator: 'CommandOrControl+I' },
 				{ label: 'Morph Panel', click: () => sendToFocused('menu:action', 'toggle-morph-panel'), accelerator: 'Shift+CommandOrControl+I' },
 				{ type: 'separator' as const },
-				{ label: 'Patch Adjuster & Mutator', click: () => sendToFocused('menu:action', 'toggle-patch-mutator'), accelerator: 'CommandOrControl+2' },
+				{ label: 'Patch Adjuster && Mutator', click: () => sendToFocused('menu:action', 'toggle-patch-mutator'), accelerator: 'CommandOrControl+2' },
 				{ label: 'Bank Organizer', click: () => sendToFocused('menu:action', 'toggle-bank-organizer'), accelerator: 'CommandOrControl+3' },
 				{
-					label: 'Find & Replace',
+					label: 'Find && Replace',
 					click: () => sendToFocused('menu:action', 'toggle-search-replace'),
 					accelerator: 'Alt+CommandOrControl+F',
 					enabled: menuState.hasCurrentPatch,
@@ -1868,8 +1904,7 @@ function buildMenu(recentFiles: RecentFileEntry[], menuState: MenuState): Electr
 
 let lastRecentFiles: RecentFileEntry[] = [];
 // Fallback menu state for a window that has no bound DeviceSession yet (e.g. the
-// initial window before a device is chosen) — mirrors what used to be the single
-// global menuState singleton.
+// initial window before a device is chosen).
 let lastMenuState: MenuState = defaultMenuState;
 
 function currentMenuState(): MenuState {
@@ -1877,8 +1912,8 @@ function currentMenuState(): MenuState {
 }
 
 // Windows/Linux: each window has its own menu bar showing its own session's state. Swapping
-// every window's menu (via setApplicationMenu) on focus change broke all accelerators on Windows
-// after switching windows, while clicking the menu items still worked.
+// every window's menu (via setApplicationMenu) on focus change breaks all accelerators on Windows
+// after switching windows, while clicking the menu items still works.
 function applyWindowMenu(window: BrowserWindow): void {
 	if (window.isDestroyed()) return;
 	const active = hostOf(window)?.active;
@@ -1907,7 +1942,9 @@ ipcMain.on('menu-state:update', (event, state: MenuState) => {
 });
 
 app.on('browser-window-focus', (_event, window) => {
+	const prev = activeWebContentsId;
 	activeWebContentsId = hostOf(window)?.active?.view.webContents.id ?? null;
+	if (activeWebContentsId !== prev) broadcastDevicesChanged(false);
 	if (isMac) refreshMenu();
 });
 

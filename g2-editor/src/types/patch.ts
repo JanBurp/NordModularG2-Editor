@@ -88,6 +88,46 @@ export const PATCH_PARAM_KEYS: (keyof PatchParamVariation)[] = [
 	'sustain',
 ];
 
+// Highest value per patch setting (all start at 0), from the reference Delphi editor's patch-param
+// table (BVE.NMG2File.pas, AddParam(ptParam, PATCH_...)); octaveShift is -2..+2 as 0..4.
+export const PATCH_PARAM_MAX: Partial<Record<keyof PatchParamVariation, number>> = {
+	patchVol: 127,
+	activeMuted: 1,
+	glide: 2,
+	glideTime: 127,
+	bend: 1,
+	semi: 23,
+	vibrato: 2,
+	cents: 127,
+	rate: 127,
+	arpeggiator: 1,
+	arpTime: 3,
+	arpType: 3,
+	octaves: 3,
+	octaveShift: 4,
+	sustain: 1,
+};
+
+// Location 2 (patch settings) addresses a setting as section + section-local index; section 1 is
+// the Morph Groups (dials 0-7, modes 8-15), sections 2-7 hold PATCH_PARAM_KEYS from these offsets.
+const PATCH_SECTION_OFFSETS: Record<number, number> = { 2: 0, 3: 2, 4: 4, 5: 6, 6: 9, 7: 13 };
+const PATCH_SECTION_END = PATCH_PARAM_KEYS.length;
+
+export function patchParamKey(section: number, local: number): keyof PatchParamVariation | undefined {
+	const start = PATCH_SECTION_OFFSETS[section];
+	if (start === undefined) return undefined;
+	const next = PATCH_SECTION_OFFSETS[section + 1] ?? PATCH_SECTION_END;
+	return start + local < next ? PATCH_PARAM_KEYS[start + local] : undefined;
+}
+
+export function patchParamSection(key: keyof PatchParamVariation): { section: number; local: number } | undefined {
+	const idx = PATCH_PARAM_KEYS.indexOf(key);
+	if (idx < 0) return undefined;
+	let section = 2;
+	for (const [s, start] of Object.entries(PATCH_SECTION_OFFSETS)) if (idx >= start) section = Number(s);
+	return { section, local: idx - PATCH_SECTION_OFFSETS[section] };
+}
+
 export const NUM_VARIATIONS = 9; // stored in patch files: 8 variations + INIT
 // Live-only 10th variation: the Patch Mutator's audition slot. Kept in memory (SlotEntry.variations
 // has NUM_VARIATIONS + 1 entries) and on the G2, but never written to a patch file.
@@ -157,6 +197,7 @@ export type RenameChange =
 export interface Patch {
 	areas: [Area, Area];
 	description?: PatchDescription;
+	currentNotes?: number[]; // notes last played on the G2, from the C_CURRENT_NOTE_2 ($69) section (read-only)
 	mode?: { area: 0 | 1; variation: number };
 	splitHeight?: number; // remembered voice-area height to restore split position after a Voice/FX toggle (session state; the .pch2 has only the single `height` field)
 	patchParams?: PatchParamVariation[];

@@ -37,7 +37,7 @@ export const g2SlotNames = async (): Promise<string[]> => ((await startup())?.sl
 
 export const selectSlot = (slot: string) => runCli(['slot', slot], ONE_SHOT_TIMEOUT_MS);
 
-// One backup per mode: Patch mode plays its own patch, separate from the performance's slot (hardware, 2026-11-13).
+// One backup per mode: Patch mode plays its own patch, separate from the performance's slot.
 const backupPath = (mode: Mode) => path.join(os.tmpdir(), `g2-vitest-backup-${mode.toLowerCase()}.prf2`);
 
 /** Saves the G2's edit buffer (all four slots) as a performance, one-shot; `mode` is the current mode. Returns its name. */

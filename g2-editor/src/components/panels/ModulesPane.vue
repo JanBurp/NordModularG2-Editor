@@ -29,16 +29,14 @@
 			<StateMessage v-if="!ready" variant="loading" message="Loading modules…" />
 			<div v-for="category in ready ? categories : []" :key="category" class="mb-2">
 				<div v-if="categoryMatchesSearch(category)">
-					<div
-						class="flex items-center gap-2 py-2 px-1 cursor-pointer text-xs font-semibold text-content-secondary border-b border-line-subtle hover:text-content-primary"
+					<CategoryHeader
+						:open="isExpanded(category)"
+						:label="category"
+						:count="getModulesByCategory(category).length"
 						@click="toggleCategory(category)"
 						@mouseenter="showHint('expandCollapse')"
 						@mouseleave="clearHint"
-					>
-						<span class="w-3 text-content-muted"><Icon :name="isExpanded(category) ? 'chevronDown' : 'chevronRight'" class="w-2.5 h-2.5" /></span>
-						{{ category }}
-						<span class="font-normal text-content-muted text-xs">({{ getModulesByCategory(category).length }})</span>
-					</div>
+					/>
 
 					<div v-if="isExpanded(category)" class="flex flex-col gap-2 py-2">
 						<template v-for="module in getModulesByCategory(category)" :key="module.id">
@@ -56,9 +54,7 @@
 								@mouseenter="showHint('moduleItem')"
 								@mouseleave="clearHint"
 							>
-								<svg width="256" :height="getModuleHeight(module)" xmlns="http://www.w3.org/2000/svg" style="pointer-events: none">
-									<Module :instance="getModuleInstance(module.id)" />
-								</svg>
+								<ModulePreview :module="module" />
 							</div>
 							<div
 								v-if="(ui.helpAllModules || helpModule?.id === module.id) && helpFor(module.id, module.short)"
@@ -77,12 +73,13 @@
 </template>
 
 <script setup lang="ts">
-	import { ref, reactive, computed, watch, nextTick, onMounted } from 'vue';
-	import Module from '../canvas/Module.vue';
+	import { ref, computed, watch, nextTick, onMounted } from 'vue';
+	import ModulePreview from '../common/ModulePreview.vue';
 	import SearchInput from '../common/SearchInput.vue';
 	import StateMessage from '../browser/StateMessage.vue';
 	import Icon from '../common/Icon.vue';
-	import { getModule, getDefaultParamValues, getAllCategories, getModulesByCategory as getModulesByCategoryRaw } from '../../renderer/nmg2mods';
+	import CategoryHeader from '../common/CategoryHeader.vue';
+	import { getModule, getAllCategories, getModulesByCategory as getModulesByCategoryRaw } from '../../renderer/nmg2mods';
 	import { filterCategoryModules } from '../../renderer/moduleSearch';
 	import type { ModuleDefinition } from '@/types';
 	import { useUiStore } from '@/store/ui';
@@ -252,8 +249,6 @@
 		},
 	);
 
-	const moduleInstances = reactive(new Map());
-
 	const allExpanded = computed(() => categories.value.every((c) => expandedCategories.value.includes(c)));
 
 	function toggleAllCategories() {
@@ -285,21 +280,6 @@
 
 	function getModuleHeight(module: ModuleDefinition) {
 		return (module.height || 2) * 16;
-	}
-
-	function getModuleInstance(moduleId: number) {
-		if (!moduleInstances.has(moduleId)) {
-			moduleInstances.set(moduleId, {
-				type: moduleId,
-				index: 0,
-				horiz: 0,
-				vert: 0,
-				colour: 0,
-				lv: getDefaultParamValues(moduleId),
-				modes: [],
-			});
-		}
-		return moduleInstances.get(moduleId);
 	}
 
 	function navigate(direction: 1 | -1) {

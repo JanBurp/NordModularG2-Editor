@@ -85,8 +85,8 @@ function seedSeqNote() {
 }
 
 // A Rnd/Clr triggered on the G2 itself is not answered with an editor randomize: the official editor
-// only randomizes on its own button click. A patch that keeps triggering Rnd made the editor push
-// its own steps after every G2 randomize, racing the G2's step echoes (duration test 2026-10-09).
+// only randomizes on its own button click. Randomizing here too would push the editor's own steps
+// after every G2 randomize, racing the G2's step echoes.
 describe('useSlotEvents — Rnd/Clr triggered on the G2', () => {
 	it('takes the G2 step values without randomizing in the editor', async () => {
 		const store = seedSeqNote();

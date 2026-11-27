@@ -13,7 +13,6 @@ export interface VisualElement {
 	d?: string;
 	f?: string;
 	xo?: number;
-	func?: string;
 	lv?: number[];
 	moduleId?: number;
 	ref?: number | number[];

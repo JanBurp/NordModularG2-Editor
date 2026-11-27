@@ -53,7 +53,7 @@ export const LOAD_ACTIONS: ActionDef[] = [
 				c.own.clear();
 				await sleep(8000);
 				// The G2 substitutes "Perf. Corrupt" when it won't load a stored performance. Not the data: the same
-				// locations loaded fine before and after (2026-10-07), so it's G2 health, reported as an anomaly.
+				// locations load fine before and after, so it's G2 health, reported as an anomaly.
 				const loaded = (await c.page.locator('span.text.w-36.cursor-pointer').first().innerText({ timeout: UI_TIMEOUT_MS })).trim();
 				return loaded === 'Perf. Corrupt' ? `G2 refused performance ${label} ("Perf. Corrupt")` : `performance ${label}`;
 			}),

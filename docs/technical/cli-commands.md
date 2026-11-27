@@ -27,12 +27,15 @@ The `g2-cli` tool handles all USB communication with the G2 hardware. All G2 res
 | `get-perf-file` | `[file]` | Save current performance as .prf2 file (official text header, sections, trailing CRC) |
 | `upload-patch` | `<slot> <filepath>` | Upload .pch2 to slot |
 | `upload-perf` | `<filepath>` | Upload .prf2 performance |
-| `select-patch` | `<slot> <bank> <loc>` | Load bank patch into slot (bank 1–32, loc 1–127) |
-| `select-perf` | `<bank> <loc>` | Load bank performance |
+| `upload-patch-data` | `<slot> <base64>` | Upload a patch from a base64-encoded buffer instead of a file. Daemon only |
+| `upload-perf-data` | `<base64>` | Upload a performance from a base64-encoded buffer. Daemon only |
+| `get-perf-file-buf` | | Like `get-perf-file`, but returns the `.prf2` bytes as a hex `data` string. Daemon only |
+| `select-patch` | `<slot> <bank> <loc>` | Load bank patch into slot (bank 1–32, loc 1–128) |
+| `select-perf` | `<bank> <loc>` | Load bank performance (bank 1–32, loc 1–128) |
 | `store-patch` | `<slot> <bank> <loc>` | Store slot's patch to bank location (slot 0-3, use slot 4 for performances) |
 | `clear-patch` | `<patch\|performance> <bank> <loc>` | Clear a single bank location |
-| `clear-bank` | `<patch\|performance> <bank>` | Clear all entries in a bank (locations 1–128) |
-| `reload-names` | | Re-fetch patch/performance name list from G2: emits a `names_progress` event per bank (daemon only), then the complete `names` event. |
+| `clear-bank` | `<patch\|performance> <bank>` | Clear all entries in a bank (locations 1–128). Daemon only |
+| `reload-names` | | Re-fetch patch/performance name list from G2: emits a `names_progress` event per bank, then the complete `names` event. Daemon only |
 | `list` | `[type] [bank <n>]` | List patches/performances (optionally filter by type or bank). The unfiltered list also reports `flashUsage` (flash used, per mille 0–1000) |
 | `get-perf-settings` | | Get current performance settings |
 | `set-perf-mode` | `<patch\|performance> [shift]` | Switch between patch and performance mode. With `shift` it acts as SHIFT+PERF: patch→performance creates a new performance ("New Performance") from the current slot patches (key/active kept); performance→patch keeps the performance's patches in the slots |
@@ -46,7 +49,7 @@ The `g2-cli` tool handles all USB communication with the G2 hardware. All G2 res
 | Command | Arguments | Description |
 |---|---|---|
 | `slot` | `<A\|B\|C\|D>` | Change active slot |
-| `variation` | `<1–10> [slot]` | Select variation for slot. 10 (index 9) is the Patch Mutator audition variation |
+| `variation` | `<1–10> <slot>` | Select variation for slot. 10 (index 9) is the Patch Mutator audition variation |
 | `set-slot-enabled` | `<slot> <0\|1>` | Enable/disable a slot |
 | `set-slot-key` | `<slot> <0\|1>` | Assign/unassign keyboard to slot |
 | `set-slot-hold` | `<slot> <0\|1>` | Set slot hold mode |
@@ -84,7 +87,7 @@ The `g2-cli` tool handles all USB communication with the G2 hardware. All G2 res
 | Command | Arguments | Description |
 |---|---|---|
 | `add-module` | `<slot> <va\|fx> <type-id> <module-id> <col> <row> <color> <num-modes> [modes] <num-params> [params] <name> [muta-lock:0\|1]` | Add module to patch. `module-id` must be 1–127; Fx-In (type 127) is FX-only. The G2 ignores `params` and uses its own defaults. `muta-lock` sets Exclude From Mutation (default 0) |
-| `del-module` | `<slot> <va\|fx> <module-id>` | Delete module. Delete its cables first (`del-cable`): the G2 keeps them otherwise, pointing at the deleted module (seen 2026-11-05); the official editor also sends a cable delete for each first. Zero its morph ranges first too, or the G2 is corrupted until power-off |
+| `del-module` | `<slot> <va\|fx> <module-id>` | Delete module. Delete its cables first (`del-cable`): the G2 keeps them otherwise, pointing at the deleted module; the official editor also sends a cable delete for each first. Zero its morph ranges first too, or the G2 is corrupted until power-off |
 | `move-module` | `<slot> <va\|fx> <module-id> <col> <row>` | Move module to grid position |
 | `set-module-color` | `<slot> <va\|fx> <module-id> <color:0–24>` | Set module color |
 | `set-module-uprate` | `<slot> <va\|fx> <module-id> <0\|1>` | Set module audio-rate (uprate) flag; the editor sends it after every cable change, as the official editor does |
@@ -120,6 +123,7 @@ The `g2-cli` tool handles all USB communication with the G2 hardware. All G2 res
 | `deassign-knob` | `<slot> <slot-index>` | Remove a Parameter Page knob assignment |
 | `select-param-page` | `<slot> <page-id>` | Select the front-panel Parameter Page (`page-id` = page*3 + bank, 0–14) |
 | `get-param-page` | `<slot>` | Ask which Parameter Page the G2 shows; the reply arrives as a `param_page_change` event |
+| `get-global-page` | `<slot>` | Ask which Global Parameter Page the G2 shows; the reply arrives as a slot-tagged `0x1E` event. Daemon only |
 | `assign-global-knob` | `<slot> <target-slot> <va\|fx\|patch> <module-id> <param-idx> <slot-index> [led]` | Assign a parameter (or, with `led`=1, a level meter by LED number) to a Global Parameter Page knob (0–119) |
 | `deassign-global-knob` | `<slot> <slot-index>` | Remove a Global Parameter Page knob assignment |
 | `select-global-page` | `<slot> <page-id>` | Select the active Global Parameter Page (`page-id` = page*3 + bank, 0–14) |
@@ -140,9 +144,11 @@ The `g2-cli` tool handles all USB communication with the G2 hardware. All G2 res
 | Command | Arguments | Description |
 |---|---|---|
 | `get-resources` | `<slot>` | Get CPU/memory resource usage |
+| `get-current-note` | `<slot>` | Get the G2's current notes (the `0x69` voice table) as a hex string, as a `.pch2` stores it |
 | `daemon` | `[<bus> <device>]` | Persistent: watch events + accept JSON commands on stdin (optional bus/device pins one specific G2) |
 | `seq` | `"<cmd1>" "<cmd2>" ...` | Run multiple commands sequentially |
-| `debug` | `<on\|off>` | Enable/disable debug timing output (emits JSON `debug` events to stdout) |
+| `debug` | `<on\|off>` | Enable/disable debug timing output (emits JSON `debug` events to stdout). Daemon only |
+| `verbose` | `<on\|off>` | Show or suppress LED/VU watch events. Daemon only |
 
 ---
 
@@ -191,6 +197,6 @@ exec 3>&-   # close when done (causes daemon to exit cleanly)
 ### Monitoring
 
 ```bash
-g2-cli watch     # monitor G2 messages (one-shot)
-g2-cli daemon    # persistent: watch (stdout) + commands on stdin
+g2-cli daemon    # persistent: watch events (stdout) + commands on stdin
+g2-cli --debug daemon   # also logs raw USB data in hex
 ```

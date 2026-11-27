@@ -239,7 +239,7 @@ void test_perf_focus_a(void) {
 }
 
 /* set-synth-settings sends every field back as read (CSynthMap::WriteStream): patchSortMode,
- * perfSortMode, MIDI SendArp and VibratoRate used to go out as 0. The captured unit really has
+ * perfSortMode, MIDI SendArp and VibratoRate must not go out as 0. The captured unit really has
  * patchSortMode 1 (base+0 = 0x81); the other three are set here. */
 void test_synth_settings_set_msg_roundtrips_get_payload(void) {
     uint8_t synth_bytes[8192] = {0};

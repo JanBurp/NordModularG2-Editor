@@ -41,11 +41,6 @@
 			<ToolBarDivider />
 		</template>
 		<PatchLevel />
-		<!-- mini load meter: always with the extended toolbar hidden (wide windows), else once the extended toolbar's
-		     own meter has made room (< 1356px, see ExtendedToolBar.vue; both toolbars are window-wide) -->
-		<div class="hidden items-center gap-2" :class="settingsStore.toolbarMode === 'hidden' ? '@7xl:flex' : '@max-[1356px]/toolbar:flex'">
-			<CPU mini />
-		</div>
 	</ToolBar>
 </template>
 
@@ -53,13 +48,13 @@
 	import { computed, ref } from 'vue';
 
 	import ToolBar from './ToolBar.vue';
+	import ToolBarDivider from './ToolBarDivider.vue';
 	import ToolBarLabel from './ToolBarLabel.vue';
 	import ToolBarText from './ToolBarText.vue';
 	import BtnGroup from './BtnGroup.vue';
 	import Select from '../common/Select.vue';
 	import CableVisibilitySelector from './CableVisibilitySelector.vue';
 	import PatchLevel from './PatchLevel.vue';
-	import CPU from './CPU.vue';
 	import { useSlotsStore } from '../../store/slots';
 	import { useUiStore } from '../../store/ui';
 	import { useSettingsStore } from '../../store/settings';

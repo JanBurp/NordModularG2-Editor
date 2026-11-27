@@ -147,6 +147,44 @@ test.describe('patch editing – offline', () => {
 		expect(counts.voiceModules).toBe(1);
 	});
 
+	test('split view: dragging a module across the split bar moves it to the other area', async ({ page, sendMenuAction }) => {
+		await sendMenuAction('new-patch');
+		await page.getByTitle('Back to the previous split position').click();
+		await expect(page.locator('[data-testid="canvas-fx"]')).toBeVisible();
+		await dropModuleOnCanvas(page, MOD.OscA, 0, 0);
+
+		const box = (await page.locator('[data-testid="canvas-va"] [data-module-short="OscA"]').first().boundingBox())!;
+		const fxBox = (await page.locator('[data-testid="canvas-fx"]').boundingBox())!;
+		await page.mouse.move(box.x + 64, box.y + 8);
+		await page.mouse.down();
+		await page.mouse.move(box.x + 64, fxBox.y + 40, { steps: 10 });
+		await page.mouse.up();
+
+		await expect(page.locator('[data-testid="canvas-fx"] [data-module-short="OscA"]')).toHaveCount(1);
+		await expect(page.locator('[data-testid="canvas-va"] [data-module-short="OscA"]')).toHaveCount(0);
+
+		// One undo step puts it back
+		await sendMenuAction('undo');
+		await expect(page.locator('[data-testid="canvas-va"] [data-module-short="OscA"]')).toHaveCount(1);
+		await expect(page.locator('[data-testid="canvas-fx"] [data-module-short="OscA"]')).toHaveCount(0);
+	});
+
+	test('voice area only: dragging a module to the bottom edge keeps it in the voice area', async ({ page, sendMenuAction }) => {
+		await sendMenuAction('new-patch');
+		await page.getByTitle('Show only the Voice Area').click();
+		await dropModuleOnCanvas(page, MOD.OscA, 0, 0);
+
+		const box = (await page.locator('[data-testid="canvas-va"] [data-module-short="OscA"]').first().boundingBox())!;
+		const vaBox = (await page.locator('[data-testid="canvas-va"]').boundingBox())!;
+		await page.mouse.move(box.x + 64, box.y + 8);
+		await page.mouse.down();
+		await page.mouse.move(box.x + 64, vaBox.y + vaBox.height - 10, { steps: 10 });
+		await page.mouse.up();
+
+		await expect.poll(async () => (await getStatusCounts(page)).voiceModules).toBe(1);
+		expect((await getStatusCounts(page)).fxModules).toBe(0);
+	});
+
 	test('select and move a module by its body (a passive label below the title row)', async ({ page, sendMenuAction }) => {
 		await sendMenuAction('new-patch');
 		await expect(page.locator('[data-testid="canvas-va"]')).toBeVisible();

@@ -93,7 +93,7 @@ static int patch_file_roundtrip(const char *rename_args) {
 
 /* get-patch-file -> upload-patch -> get-patch must give back the same bytes: guards the CRC
  * handling of saved files (upload strips a CRC only when one is really there). Two quirks of the
- * G2 (observed 2026-10-24) shape the test:
+ * G2 shape the test:
  * - after an upload it returns the cable list (0x52) in a different order and the next upload
  *   flips it back, so round trips come in pairs;
  * - edits leave stale bits in the padding of bit-packed sections, which an upload resets, so the

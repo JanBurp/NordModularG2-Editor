@@ -13,8 +13,8 @@ export const bankUploadFolder = ref<string>('');
 export const bankUploadFilename = ref<string>('');
 export const bankUploadInProgress = ref<boolean>(false);
 // Type and bank pre-filled by the caller (Bank Organizer column) and not changeable
-export const bankUploadLocked = ref<boolean>(false);
-export interface BankUploadProgress {
+const bankUploadLocked = ref<boolean>(false);
+interface BankUploadProgress {
 	location: number;
 	total: number;
 	written: number;

@@ -48,7 +48,7 @@ function fvf(x: number, y: number, x2?: number, ns?: GetStrFn): FastVector {
 // Result types
 // ---------------------------------------------------------------------------
 
-export type GraphPathResult = {
+type GraphPathResult = {
 	kind: 'path';
 	d: string;
 	dFill?: string;
@@ -59,15 +59,15 @@ export type GraphPathResult = {
 	fill?: string;
 };
 
-export type GraphDxNode = { x: number; y: number; label: number };
+type GraphDxNode = { x: number; y: number; label: number };
 
-export type GraphDxResult = {
+type GraphDxResult = {
 	kind: 'dx';
 	d: string;
 	nodes: GraphDxNode[];
 };
 
-export type GraphResult = GraphPathResult | GraphDxResult;
+type GraphResult = GraphPathResult | GraphDxResult;
 
 const lv = (vals: number[] | undefined, i: number, def = 0): number => {
 	const v = vals?.[i];

@@ -29,6 +29,21 @@ export function statusDotClass(status: DeviceStatus): string {
 	return STATUS_MAP[status]?.dotClass ?? 'bg-surface-3';
 }
 
+// When the editor last sent each note to the G2 (play-note). Plain module state: only read on demand.
+const noteSentAt = new Map<number, number>();
+
+// True when the editor sent `note` within the last `ms`: a voice-table change for it is the editor's own.
+export function noteSentRecently(note: number, ms: number): boolean {
+	return Date.now() - (noteSentAt.get(note) ?? -Infinity) < ms;
+}
+
+// A note-on that reaches the G2 within ~20 ms of a note-off is ignored and the released note keeps
+// sounding (0 and 20 ms stick, 50 ms and more are fine). So play-notes
+// go out one after another, and a note-on waits until NOTE_OFF_GAP_MS after the last note-off was sent.
+const NOTE_OFF_GAP_MS = 50;
+let noteChain: Promise<unknown> = Promise.resolve();
+let noteOffSentAt = -Infinity;
+
 export const useDeviceStore = defineStore('device', {
 	state: () => ({
 		status: DeviceStatus.Disconnected,
@@ -46,6 +61,8 @@ export const useDeviceStore = defineStore('device', {
 		pendingPerfBank: null as number | null,
 		pendingPerfLoc: null as number | null,
 		lastMidiCC: null as number | null,
+		// Notes the editor is sounding on the G2 now (Virtual Keyboard + MIDI note forward), via playNote.
+		heldNotes: [] as number[],
 		// Slots whose patch no longer matches the bank/patch the device reports (new patch, disk load).
 		staleOriginSlots: [] as SlotLabel[],
 		// 1-based bank/location a slot's patch (or the performance, key 'perf') was last stored at via Save in Synth.
@@ -241,8 +258,17 @@ export const useDeviceStore = defineStore('device', {
 		},
 
 		playNote(note: number, on: boolean): Promise<unknown> {
+			noteSentAt.set(note, Date.now());
+			if (!on) this.heldNotes = this.heldNotes.filter((n) => n !== note); // also when disconnected meanwhile
 			if (this.status !== DeviceStatus.Connected) return Promise.resolve();
-			return window.cli.run(['play-note', String(note), on ? '1' : '0']).catch((err: unknown) => console.error('play-note failed:', err));
+			if (on && !this.heldNotes.includes(note)) this.heldNotes = [...this.heldNotes, note];
+			const send = async () => {
+				const wait = on ? noteOffSentAt + NOTE_OFF_GAP_MS - Date.now() : 0;
+				if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+				await window.cli.run(['play-note', String(note), on ? '1' : '0']).catch((err: unknown) => console.error('play-note failed:', err));
+				if (!on) noteOffSentAt = Date.now();
+			};
+			return (noteChain = noteChain.then(send));
 		},
 
 		toggleSlotKey(slot: SlotLabel) {

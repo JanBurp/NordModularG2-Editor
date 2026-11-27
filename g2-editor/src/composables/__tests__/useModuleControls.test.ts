@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { parseDefin, calcDefinOptions, applyDefinReplacements, definReplacements } from '../../utils/moduleControls';
+import {
+	parseDefin,
+	calcDefinOptions,
+	applyDefinReplacements,
+	definReplacements,
+	paramValueLabel,
+	paramValueOptions,
+	uxUnitScale,
+} from '../../utils/moduleControls';
+import { getAllModules } from '@/renderer/nmg2mods';
 
 describe('parseDefin', () => {
 	it('parses simple string labels', () => {
@@ -208,34 +217,6 @@ describe('calcDefinOptions', () => {
 			expect(calcDefinOptions(128, dbOptions)).toBe('128');
 		});
 	});
-
-	describe('CLK mode stepped lookup', () => {
-		const clkOptions = parseDefin(['0 ~ 1/64 T, 64 ~ 1/4 T, 127 ~ 2/1']);
-
-		it('returns nearest label (value 0 → 1/64 T)', () => {
-			expect(calcDefinOptions(0, clkOptions, undefined, true)).toBe('1/64 T');
-		});
-
-		it('returns nearest label (value 32 → 1/4 T, midpoint between 0 and 64)', () => {
-			expect(calcDefinOptions(32, clkOptions, undefined, true)).toBe('1/4 T');
-		});
-
-		it('returns nearest label (value 64 → 1/4 T)', () => {
-			expect(calcDefinOptions(64, clkOptions, undefined, true)).toBe('1/4 T');
-		});
-
-		it('returns nearest label (value 65 → 1/4 T, closer to 64 than 127)', () => {
-			expect(calcDefinOptions(65, clkOptions, undefined, true)).toBe('1/4 T');
-		});
-
-		it('returns nearest label (value 96 → 2/1, closer to 127 than 64)', () => {
-			expect(calcDefinOptions(96, clkOptions, undefined, true)).toBe('2/1');
-		});
-
-		it('returns nearest label (value 127 → 2/1)', () => {
-			expect(calcDefinOptions(127, clkOptions, undefined, true)).toBe('2/1');
-		});
-	});
 });
 
 describe('applyDefinReplacements', () => {
@@ -266,5 +247,32 @@ describe('applyDefinReplacements', () => {
 	it('definReplacements is exported and contains both {+-} and {00}', () => {
 		expect(definReplacements['{+-}']).toBe('±');
 		expect(definReplacements['{00}']).toBe('∞');
+	});
+});
+
+// Shared by the Set Value dialog and Find & Replace (shown values, Replace by value).
+describe('paramValueLabel / paramValueOptions', () => {
+	const osc = getAllModules().find((m) => m.short === 'OscB')!;
+	const MODE = osc.params!.findIndex((p) => p.name === 'FreqMode');
+	const COARSE = osc.params!.findIndex((p) => p.name === 'FreqCoarse');
+	const values = (mode: number) => osc.params!.map((_, i) => (i === MODE ? mode : i === COARSE ? 64 : 0));
+
+	it('a selector shows its names, every raw value once', () => {
+		expect(paramValueOptions(osc, MODE, values(0))).toEqual([
+			{ raw: 0, label: 'Semi' },
+			{ raw: 1, label: 'Freq' },
+			{ raw: 2, label: 'Fac' },
+			{ raw: 3, label: 'Part' },
+		]);
+		expect(paramValueOptions(osc, COARSE, values(0))).toHaveLength(128);
+	});
+
+	it('a mode-dependent display follows the other params', () => {
+		expect(paramValueLabel(osc, COARSE, values(1))).toBe('320.24Hz');
+		expect(paramValueLabel(osc, COARSE, values(2))).toBe('x0.9715');
+	});
+
+	it('uxUnitScale scales kHz and s to Hz and ms', () => {
+		expect([uxUnitScale('1.32kHz'), uxUnitScale('440Hz'), uxUnitScale('-6dB'), uxUnitScale('1.2s')]).toEqual([1000, 1, 1, 1000]);
 	});
 });

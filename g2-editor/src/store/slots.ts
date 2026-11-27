@@ -10,7 +10,7 @@ import type {
 	PatchParamVariation,
 	VariationState,
 } from '@/types';
-import { PATCH_PARAM_KEYS, MORPH_NAMES, MUTATOR_VARIATION, type RenameChange } from '@/types/patch';
+import { patchParamSection, MORPH_NAMES, MUTATOR_VARIATION, type RenameChange } from '@/types/patch';
 import { findConnectedInputCables, findGroupOutputColor, computeUprateSet, autoRecolorCables, inferUserColours } from '../parser/cableGraph';
 import { getDefaultParamValues, getModule, isParamMorphable, isValidInArea } from '../renderer/nmg2mods';
 import { getParam } from '../renderer/parammap';
@@ -82,14 +82,14 @@ import { withMeterLine } from '@/utils/meterGraphNotes';
 // Per-memory-type load in %, keyed as in the official CPatchLoad getters (GetPmem, GetXmem, ...)
 export type MemoryUsage = { pmem: number; xmem: number; ymem: number; zpmem: number; ram: number; qmem: number; rmem: number };
 type ResourceMetrics = { cycles: number; memory: number; mem: MemoryUsage };
-export type SlotResources = { va: ResourceMetrics; fx: ResourceMetrics };
+type SlotResources = { va: ResourceMetrics; fx: ResourceMetrics };
 
-export interface BankDownloadFailure {
+interface BankDownloadFailure {
 	location: number;
 	name: string;
 	reason: string;
 }
-export interface BankDownloadResult {
+interface BankDownloadResult {
 	written: number;
 	cleared: number;
 	failed: number;
@@ -154,8 +154,8 @@ function setMorphRangeCmd(
 
 // Builds the CLI del-cable / add-cable command tuple for a single cable.
 // The device replaces a module's WHOLE label list per message, so all labelled params go in one command.
-// Whether setModuleLabelsCmd has anything to send: an all-empty list built a command without
-// labels, which the CLI rejects and failed a whole paste batch (duration test 2026-10-07).
+// Whether setModuleLabelsCmd has anything to send: an all-empty list builds a command without
+// labels, which the CLI rejects, failing a whole paste batch.
 function hasParamLabels(paramLabels: ParamLabel[] | undefined): paramLabels is ParamLabel[] {
 	return !!paramLabels?.some((pl) => pl.labels.length > 0);
 }
@@ -247,8 +247,8 @@ const _paramPending = new Map<string, string[]>();
 // echoes back a morph_change watch event. If none arrives, the device likely silently
 // dropped the command (see g2_io.c send_slot doc comment on stale version bytes) — this
 // is an inference from absence, not a confirmed rejection, so it only warns and never
-// blocks/throttles sending. set-param gets no such echo: 0 of 2255 host set-params were
-// answered by a param_change in the 2026-10-06 duration test, so arming those only warned falsely.
+// blocks/throttles sending. set-param gets no such echo (host set-params are not answered
+// by a param_change), so it is not armed.
 const _paramAwaitingEcho = new Map<string, { value: number; timer: ReturnType<typeof setTimeout> }>();
 // The daemon drains all queued stdin commands before forwarding watch events (see cli/src/daemon.c),
 // so a burst of sends (e.g. a fast morph-range drag) can delay a legitimate echo past a short
@@ -295,16 +295,6 @@ function sendCoalesced(key: string, cmd: string[]): void {
 			}
 		});
 }
-
-const SECTION_STARTS = [
-	{ section: 2, start: 0 },
-	{ section: 3, start: 2 },
-	{ section: 4, start: 4 },
-	{ section: 5, start: 6 },
-	{ section: 6, start: 9 },
-	{ section: 7, start: 13 },
-	{ section: 8, start: 15 },
-];
 
 export function deepCloneVariationState(v: VariationState): VariationState {
 	return {
@@ -438,7 +428,7 @@ function fullLabelBlock(moduleType: number, paramLabels: ParamLabel[]): ParamLab
 }
 
 // A failed edit push leaves the editor ahead of the G2. Re-read the slot rather than build on an edit
-// the G2 never applied: cabling an add-module the G2 had NACKed wedged it (duration test 2026-10-07).
+// the G2 never applied: cabling an add-module the G2 has NACKed wedges it.
 // Offline the local edit is the truth, so nothing to do then.
 // The reload waits until no command is in flight, so a multi-step edit (paste, delete-selection, undo) has
 // sent its last step first, and a burst of failures collapses into one toast and one get-patch. History is
@@ -747,9 +737,8 @@ export const useSlotsStore = defineStore('slots', {
 				window.cli.run(['reload-names']).catch(() => {});
 				await namesReloaded;
 				// No slot reload here: send-bank writes flash only, it never touches the four
-				// live slots. The daemon used to answer the G2's post-write BULK_REARM with a
-				// full 4-slot re-fetch, which is what returned garbled "Error" patches; it now
-				// just restarts streaming (g2_send_bank in g2_device.c).
+				// live slots. The daemon answers the G2's post-write BULK_REARM by just
+				// restarting streaming (g2_send_bank in g2_device.c).
 				return result;
 			} catch (err) {
 				console.error('Failed to download bank to device:', err);
@@ -855,9 +844,8 @@ export const useSlotsStore = defineStore('slots', {
 		},
 
 		// Toggles the front panel's Parameter Pages knob-assign source between Patch and Global —
-		// the SHIFT+GLOBAL combo (opcode 0x3F sub-mode 0x02, system-wide not per-slot). Confirmed
-		// against real hardware 2026-08-28: 4 consecutive SHIFT+GLOBAL presses echoed
-		// ff0201/ff0200/ff0201/ff0200 in lockstep (01=Global, 00=Patch). This is the actual
+		// the SHIFT+GLOBAL combo (opcode 0x3F sub-mode 0x02, system-wide not per-slot). Each
+		// SHIFT+GLOBAL press echoes ff0201 / ff0200 (01=Global, 00=Patch). This is the actual
 		// mode-switch — selectGlobalParamPage/selectParamPage only choose a page *within* whichever
 		// source this sets.
 		async setKnobSource(isGlobal: boolean): Promise<void> {
@@ -928,7 +916,7 @@ export const useSlotsStore = defineStore('slots', {
 
 		// Replaces one whole variation and pushes it to the G2 as one param dump (the official
 		// CMMutaParamDump: patch settings, VA, FX and morph ranges of just this variation). A burst of
-		// single set-params instead loses some of them on the G2 (hardware-verified). No history:
+		// single set-params instead loses some of them on the G2. No history:
 		// callers record their own undo. Writes to the Patch Mutator's live-only variation don't mark
 		// the patch as edited.
 		async _writeVariationState(slot: SlotLabel, variation: number, state: VariationState, label: string): Promise<void> {
@@ -3032,7 +3020,7 @@ export const useSlotsStore = defineStore('slots', {
 
 		// Zeroes the snapshotted morph ranges on the device; must run before the del-module, as the official
 		// editor does (CMorphMap::GetDeleteModuleMolecules). Deleting a still-morphed module corrupts the G2
-		// until power-off: it then NACKs every add of module types 58-61 (duration test 2026-10-08).
+		// until power-off: it then NACKs every add of module types 58-61.
 		async _clearModuleMorphOnDevice(slot: SlotLabel, snap: MorphAssignment[][]): Promise<void> {
 			for (let v = 0; v < snap.length; v++) if (snap[v].length > 0) await this._resyncMorphAssignments(slot, v, snap[v], []);
 		},
@@ -3194,8 +3182,7 @@ export const useSlotsStore = defineStore('slots', {
 			);
 		},
 
-		async setPatchParam(variation: number, key: keyof PatchParamVariation, value: number): Promise<void> {
-			const slot = useUiStore().slotInFocus;
+		async setPatchParam(variation: number, key: keyof PatchParamVariation, value: number, slot: SlotLabel = useUiStore().slotInFocus): Promise<void> {
 			const entry = this.slots[slot];
 
 			const prevValue = (entry?.variations?.[variation]?.patch?.[key] as number | undefined) ?? value;
@@ -3208,10 +3195,10 @@ export const useSlotsStore = defineStore('slots', {
 					slot,
 					{
 						undo: async () => {
-							await this.setPatchParam(variation, key, box.initial);
+							await this.setPatchParam(variation, key, box.initial, slot);
 						},
 						redo: async () => {
-							await this.setPatchParam(variation, key, box.latest);
+							await this.setPatchParam(variation, key, box.latest, slot);
 						},
 					},
 					cKey,
@@ -3223,18 +3210,9 @@ export const useSlotsStore = defineStore('slots', {
 				(entry.variations[variation].patch as Record<keyof PatchParamVariation, number | number[] | MorphAssignment[]>)[key] = value;
 				this._markSlotDirty(slot);
 			}
-			const paramIdx = PATCH_PARAM_KEYS.indexOf(key);
-			if (paramIdx < 0) return;
-			// Convert global index to section + local index (inverse of SECTION_OFFSETS in useSlotEvents.ts)
-			let section = 2,
-				local = paramIdx;
-			for (let i = 0; i < SECTION_STARTS.length - 1; i++) {
-				if (paramIdx >= SECTION_STARTS[i].start && paramIdx < SECTION_STARTS[i + 1].start) {
-					section = SECTION_STARTS[i].section;
-					local = paramIdx - SECTION_STARTS[i].start;
-					break;
-				}
-			}
+			const at = patchParamSection(key);
+			if (!at) return;
+			const { section, local } = at;
 			sendCoalesced(`${slot}:patch:${section}:${local}:${variation}`, [
 				'set-param',
 				slot,

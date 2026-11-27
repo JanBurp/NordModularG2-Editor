@@ -8,6 +8,7 @@
 #include "../include/daemon.h"
 #include "../include/utils.h"
 #include "../include/g2_device.h"
+#include "daemon_harness.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -84,9 +85,10 @@ void test_base64_roundtrip(void) {
 }
 
 void test_base64_known_value(void) {
-    char *enc = base64_encode((const uint8_t *)"G2!", 3);
-    TEST_ASSERT_EQUAL_STRING("RzIh", enc);
-    free(enc);
+    uint8_t *dec = NULL;
+    TEST_ASSERT_EQUAL_INT(3, base64_decode("RzIh", &dec));
+    TEST_ASSERT_EQUAL_MEMORY("G2!", dec, 3);
+    free(dec);
 }
 
 void test_base64_decode_rejects_bad_input(void) {
@@ -96,7 +98,7 @@ void test_base64_decode_rejects_bad_input(void) {
     TEST_ASSERT_EQUAL_INT(-1, base64_decode(NULL, &dec));
 }
 
-/* Numeric args used to come back as NULL, which arg_i turned into a silent 0. */
+/* Numeric args must not come back as NULL, which arg_i would turn into a silent 0. */
 void test_daemon_arg_s_accepts_numbers(void) {
     cJSON *args = cJSON_Parse("[\"A\", 32, 64.0, 0.5, -3, null, true]");
     TEST_ASSERT_EQUAL_STRING("A", arg_s(args, 0));

@@ -64,6 +64,8 @@ declare global {
 			setTheme: (mode: 'system' | 'light' | 'dark') => Promise<void>;
 			selectBankFolder: (defaultPath?: string) => Promise<{ success: boolean; folder?: string }>;
 			selectPchListFile: () => Promise<{ success: boolean; filepath?: string }>;
+			exportMidiProfile: (name: string, json: string) => Promise<{ success: boolean }>;
+			importMidiProfiles: () => Promise<{ name: string; json: string }[]>;
 			devices: {
 				list: () => Promise<{ bus: number; device: number; id: string; alreadyConnected: boolean }[]>;
 				connect: (bus: number, device: number) => Promise<{ id: string }>;

@@ -22,9 +22,9 @@ export function useDeviceEvents(log: LogFn) {
 
 	async function handleEvent(ev: any): Promise<boolean> {
 		if (ev.type === 'device_info') {
-			// The daemon sends data:null when its startup query failed (seen after a reconnect, duration
-			// test 2026-10-07). Applying it nulled the device, and every later synth_settings_update was
-			// then dropped: Perf button dead, BPM 0. Keep the last known device; the updates refresh it.
+			// The daemon sends data:null when its startup query failed (e.g. after a reconnect). Applying it
+			// would null the device and drop every later synth_settings_update (Perf button dead, BPM 0).
+			// Keep the last known device; the updates refresh it.
 			if (!ev.data) return true;
 			store.applyDeviceInfo(ev.data);
 			log('←', 'Watch', `device_info name=${ev.data?.synthName ?? '?'}`);

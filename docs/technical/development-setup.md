@@ -14,7 +14,7 @@ nav_order: 1
 ## Prerequisites
 
 - **macOS**: `brew install libusb`
-- **Windows**: handled via the release build script (MinGW cross-compile)
+- **Windows**: MSYS2 with the UCRT64 environment: `pacman -S make mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-libusb`, then build in a UCRT64 shell with `make LIBUSB_CFLAGS="-I/ucrt64/include/libusb-1.0" LIBUSB_LIBS="-L/ucrt64/lib -Wl,-Bstatic -lusb-1.0 -lpthread -Wl,-Bdynamic -lsetupapi"`, as `.github/workflows/build.yml` does natively on `windows-latest`
 
 ## Building the CLI
 

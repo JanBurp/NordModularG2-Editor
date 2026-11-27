@@ -10,7 +10,7 @@
 // assigns from ModuleDefinition.params, never .modes.
 
 // prettier-ignore
-const buttonParams: Record<number, Record<number, number>> = {
+export const buttonParams: Record<number, Record<number, number>> = {
 	3: { 0: -1, 1: -1, 2: -1 },
 	7: { 0: 4, 1: 2, 2: 3, 3: -1, 5: 10, 6: -1, 7: -1 },
 	8: { 0: 4, 1: 2, 3: -1, 5: 9, 6: -1, 7: -1 },
@@ -146,12 +146,4 @@ const buttonParams: Record<number, Record<number, number>> = {
 
 export function getButtonParamIndex(moduleId: number, paramIndex: number): number | undefined {
 	return buttonParams[moduleId]?.[paramIndex];
-}
-
-export function getButtonParamModuleIds(): number[] {
-	return Object.keys(buttonParams).map(Number);
-}
-
-export function getButtonParamsForModule(moduleId: number): Record<number, number> | undefined {
-	return buttonParams[moduleId];
 }

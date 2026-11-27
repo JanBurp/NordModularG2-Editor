@@ -134,7 +134,7 @@ static int is_version_reply(const uint8_t *intr, const uint8_t *bulk, uint16_t n
 
 /* GET_PATCH_VERSION for slot 0-3, or 4 for the performance.
  * The G2 queues this query behind edits it is still applying: right after two add-modules it
- * answered after ~555 ms (duration test 2026-10-04), just past a 500 ms wait. */
+ * can take over 500 ms to answer, so the wait is longer. */
 static int query_version(int slot, uint8_t *out) {
     uint8_t cmd[2] = {SUB_COMMAND_GET_PATCH_VERSION, (uint8_t)slot};
     if (send_system_data(0x41, cmd, sizeof(cmd)) < 0) return G2_ERR_SEND;
@@ -147,8 +147,8 @@ static int query_version(int slot, uint8_t *out) {
 
 /* Patch data reply (bulk: [0]0x01 [1]0x08|slot [2]version [3]C_PATCH_DESCR ... module list at
  * PCH2_USB_CHUNK2_START, the layout patch_usb_to_pch2 relies on). The tag matters: a resources_used
- * (0x72) message has the same shape and was taken for the patch 44 times in a 4 h duration test
- * (2026-10-06), giving the editor an empty patch built from garbage. The module-list check keeps a
+ * (0x72) message has the same shape and, taken for the patch, gives the editor an empty patch
+ * built from garbage. The module-list check keeps a
  * bare C_PATCH_DESCR change notification (g2_events.c) from passing as the reply. */
 static int is_patch_data_reply(const uint8_t *intr, const uint8_t *bulk, uint16_t n, int slot) {
     return (intr[0] & 0x0f) == RESPONSE_TYPE_EXTENDED && bulk && n > PCH2_USB_CHUNK2_START + PCH2_USB_TAIL_SIZE &&
@@ -264,8 +264,7 @@ static int is_system_ack(const uint8_t *intr, const uint8_t *bulk, uint16_t n, i
 
 /* Reads the performance settings: perf name (0x29), then the 0x11 chunk with the 4 slots.
  * Only the tagged reply is accepted. Writing back whatever message arrived first (a rearm burst, or
- * the update our own previous write caused) sent garbage settings to the G2 and wedged it
- * (duration test 2026-10-05, set-slot-key fired on every slot switch). */
+ * the update our own previous write caused) sends garbage settings to the G2 and wedges it. */
 static int perf_settings_read(perf_settings_t *ps) {
     memset(ps, 0, sizeof(*ps));
     if (query_version(4, &ps->version) != G2_OK) return G2_ERR_RECV;
@@ -317,9 +316,8 @@ int g2_send_init(void) {
     if (ensure_connected(1) < 0) return G2_ERR_CONNECT;
 
     /* Send CMD_INIT without draining first, so a streaming G2 can't delay it.
-     * CMD_INIT does NOT stop the stream (hardware, 2026-10-22: a G2 left streaming
-     * kept streaming after it); the read loop below skips stream messages until
-     * the init reply. */
+     * CMD_INIT does NOT stop the stream (a G2 left streaming keeps streaming
+     * after it); the read loop below skips stream messages until the init reply. */
     if (send_init_msg() < 0) {
         g2_err("Failed to send init message\n");
         return G2_ERR_SEND;
@@ -371,9 +369,9 @@ cJSON *query_synth_settings(const char *type) {
 }
 
 /* The GET_PERF_SETTINGS reply (perf name 0x29 + the 0x11 chunk; caller frees), or NULL. Tagged read
- * (perf_settings_read): the old untagged read took whatever arrived first, its version from the 0x81
- * reply (CMMidiLearnRequest in the reference editor), and then reported all slots inactive and
- * unkeyed (seen 2026-10-20). */
+ * (perf_settings_read): an untagged read can take whatever arrives first, e.g. its version from the
+ * 0x81 reply (CMMidiLearnRequest in the reference editor), and then report all slots inactive and
+ * unkeyed. */
 static uint8_t *perf_settings_bytes(size_t *size) {
     perf_settings_t ps;
     *size = 0;
@@ -436,7 +434,7 @@ cJSON *g2_device_info(int debug) {
     usleep(USB_SEND_DELAY_US);
 
     /* Tagged like query_synth_settings: a stray (e.g. a late reply to the previous one-shot) is
-     * relayed instead of failing the read with "Unexpected response type" (test:g2 2026-10-22). */
+     * relayed instead of failing the read with "Unexpected response type". */
     g2_msg_t ss;
     if (await_reply(is_synth_settings, 0, 0, &ss) != G2_OK) {
         g2_err("No response from G2\n");
@@ -545,9 +543,8 @@ cJSON *g2_get_patch(const char *slot_str) {
                 /* Bulk payload: [0..2] header, [3]=response tag (0x6f for notes; confirmed
                  * name responses carry 0x27 there — this is what filters out a stale
                  * straggler bulk transfer left over from the preceding name-fetch step, same
-                 * shape otherwise), [4..5]=text length (big-endian), then the text itself.
-                 * Confirmed against real hardware: a 97-byte capture had tag=0x6f, length=89
-                 * at [4..5], and the text starting exactly at offset 6. */
+                 * shape otherwise), [4..5]=text length (big-endian), then the text itself
+                 * starting at offset 6. */
                 if (bulkLen > 6 && textData[3] == SUB_RESPONSE_PATCH_NOTES) {
                     uint16_t textLen = ((uint16_t)textData[4] << 8) | textData[5];
                     if (textLen > (uint16_t)(bulkLen - 6)) textLen = (uint16_t)(bulkLen - 6);
@@ -758,7 +755,7 @@ static const char* g2categories[16] = {
 static int is_list_reply(const uint8_t *intr, const uint8_t *bulk, uint16_t n, int arg) {
     (void)arg;
     /* The last page (just the end marker) fits an embedded message: c2 | 01 0c 00 13 lo hi 16 01 01 04 | crc
-     * (hardware-captured 2026-10-26). Missing it cost every full list a 2 s timeout. */
+     * Missing it costs every full list a 2 s timeout. */
     if ((intr[0] & 0x0f) == RESPONSE_TYPE_EMBEDDED) return intr[2] == COMMAND_SYS && intr[4] == R_LIST_NAMES;
     return (intr[0] & 0x0f) == RESPONSE_TYPE_EXTENDED && bulk && n > 4 && bulk[1] == COMMAND_SYS && bulk[3] == R_LIST_NAMES;
 }
@@ -791,9 +788,9 @@ cJSON *g2_list(int filter, int bank_filter) {
      * their identical stale-drain loops) - a bank upload's R_LIST_NAMES push can
      * still be in flight, and with nothing dispatching it via g2_events.c the raw
      * read below would otherwise absorb it as this command's own 0x14 LIST reply,
-     * misaligning the state machine's byte offsets. Confirmed on hardware
-     * (2026-09-17): a maximal 16-char name has no NUL to resync on, so it's the
-     * one most likely to show a corrupted trailing character. */
+     * misaligning the state machine's byte offsets. A maximal 16-char name has no
+     * NUL to resync on, so it's the one most likely to show a corrupted trailing
+     * character. */
     if (!g2_listener_active) g2_drain_quiet(USB_TIMEOUT_STALE_MS, NULL);
 
     if (filter == LIST_FILTER_ALL) {
@@ -836,8 +833,8 @@ cJSON *g2_list(int filter, int bank_filter) {
             }
 
             /* Only the tagged reply counts: taking a stray LED/meter message (0x39/0x3a) for it
-             * left every later request reading the previous request's answer - duplicated
-             * pages, performances listed under patch banks (duration test 2026-10-06). */
+             * leaves every later request reading the previous request's answer - duplicated
+             * pages, performances listed under patch banks. */
             g2_msg_t r;
             ret = 0;
             if (await_reply(is_list_reply, 0, 0, &r) == G2_OK) {
@@ -1053,9 +1050,8 @@ void g2_build_add_cable_op(G2Op *op, uint8_t *buf, int loc, int color,
 }
 
 /* S_CABLE_COLOR: [loc<<3 | color][from mod][kind<<6 | idx][to mod][kind<<6 | idx], as
- * BVE.NMG2Mess.pas writes (AddSetCableColorMessage) and parses it. This used to send del-cable's
- * first byte plus a trailing color byte: the G2 took the extra byte for a further command, NACKed
- * it (code 3) and renamed the slot "Error" (duration tests 2026-10-06/07). */
+ * BVE.NMG2Mess.pas writes (AddSetCableColorMessage) and parses it. Any extra byte is taken by the
+ * G2 for a further command, NACKed (code 3), and the slot is renamed "Error". */
 void g2_build_set_cable_color_op(G2Op *op, uint8_t *buf, int loc, int color,
                                   int fm, int fct, int fci, int tm, int tct, int tci) {
     if (fct == 0) swap_connectors(&fm, &fct, &fci, &tm, &tct, &tci);
@@ -1168,17 +1164,16 @@ static uint8_t cable_get_version(int slot) {
 }
 
 /* An edit's answer: ok (0x7F, aCmd 0x08+slot) or a NACK (0x7E). A NACK's slot tag can't be trusted:
- * a slot-D add-module NACK arrived tagged slot A (duration test 2026-10-07), so any slot's counts. */
+ * a slot-D add-module NACK can arrive tagged slot A, so any slot's counts. */
 static int is_edit_ack(const uint8_t *intr, const uint8_t *bulk, uint16_t n, int slot) {
     (void)bulk; (void)n;
     if ((intr[0] & 0x0f) != RESPONSE_TYPE_EMBEDDED || intr[2] == 0x04 || intr[2] == 0x0C) return 0;
     return intr[4] == 0x7E || (intr[4] == 0x7F && intr[2] == 0x08 + slot);
 }
 
-/* Sends ops as one slot edit frame and waits for the G2's ok/NACK. Edits used to be fire-and-forget,
- * so a NACKed add-module still returned ok and the editor kept cabling a module the G2 had refused
- * until it wedged (duration test 2026-10-07). Waiting also keeps one edit in flight, like the
- * reference editor. Every edit is answered, ~50-450 ms (same run). */
+/* Sends ops as one slot edit frame and waits for the G2's ok/NACK, so a NACKed add-module fails
+ * instead of the editor cabling a module the G2 refused until it wedges. Waiting also keeps one
+ * edit in flight, like the reference editor. Every edit is answered, in ~50-450 ms. */
 /* Slot of an edit that got no answer in time, -1 if none. The G2 answers every edit, so its ack may still
  * come; only one edit is ever in flight, so an edit ack before the next send is that late one and must not
  * be taken as the next edit's answer (a late NACK would fail a good edit, a late ok pass a refused one). */
@@ -1444,11 +1439,11 @@ int g2_select_perf(int bank, int location) {
  * CMFlashDumpMarker (0x18, status 0 = written) or a CMFlashCommandResult (0x0D,
  * [flag][bank][location][fileType][result]). The result comes on its own as an embedded
  * message, or inside a bulk one - a clear is answered with one bulk holding a delete
- * notification (0x15) followed by the 0x0D result (hardware-captured 2026-10-24):
+ * notification (0x15) followed by the 0x0D result:
  *   01 0c 00 | 15 00 1f 04 13 4e 01 | 0d 00 1f 04 00 05 | crc
  * Anything else is relayed so the watch stream keeps it. Like the official editor
  * (CFlashData marks itself busy until HandleFlashCommandResult), the next flash command
- * must not go out before this answer: a blind single read took other commands' replies.
+ * must not go out before this answer: a blind single read takes other commands' replies.
  * Returns 1 for a marker, 2 for a command result (status in *status), 0 when none came,
  * negative for a USB/memory error. */
 static int await_flash_result(int bank0, int location0, int *status) {
@@ -1583,7 +1578,7 @@ int g2_clear_bank(int type, int bank, int from_loc, int to_loc) {
     usleep(USB_SEND_DELAY_US);
     /* Done: one bulk with the deleted range (0x12), the flash usage (0x13) and a 0x0D result for
      * from_loc, status 5. Memory protect on: only that result, status 4 - a blind read here
-     * reported success while the bank stayed (hardware-captured 2026-10-26). */
+     * would report success while the bank stays. */
     return check_flash_result("clear-bank", bank, from_loc, from_loc == 1 && to_loc == 128);
 }
 
@@ -1632,8 +1627,8 @@ int g2_set_perf_mode(int mode, int shift) {
     if (send_system_data(0x41, cmd, 3) < 0) return G2_ERR_SEND;
     /* In daemon mode: listener handles the response (aCmd=0x0C, sub=0x1F mode/slot data)
      * and sets g2_pending_rearm for the main loop.
-     * In CLI mode: wait for that reply (~650 ms after 0x3E; a fixed 200 ms sleep left it for the
-     * next one-shot, test:g2 2026-10-22), then stop streaming so the all-slots version update
+     * In CLI mode: wait for that reply (~650 ms after 0x3E; a fixed short sleep would leave it for
+     * the next one-shot), then stop streaming so the all-slots version update
      * doesn't trigger g2_rearm() and leave the G2 in an unread streaming state. Best effort: no
      * reply within USB_TIMEOUT_LONG_MS doesn't fail the command. */
     if (!g2_listener_active) {
@@ -1699,16 +1694,15 @@ int g2_set_patch_description(int slot, const uint8_t *data, int len) {
     payload[0] = (len >> 8) & 0xFF;
     payload[1] = len & 0xFF;
     memcpy(payload + 2, data, len);
-    /* Waits for the G2's answer like every other edit: fire-and-forget let this ack land on the next
-     * edit's await_reply, so a NACK got blamed on an add-module (duration test 2026-10-08). */
+    /* Waits for the G2's answer like every other edit: fire-and-forget would let this ack land on the
+     * next edit's await_reply, so a NACK would be blamed on e.g. an add-module. */
     G2Op op = { .cmd = 0x21, .payload = payload, .len = 2 + len };
     return send_slot_edit(slot, "set-patch-description", &op, 1);
 }
 
-/* No g2_set_patch_notes(): confirmed twice on real hardware (both hangs) plus three independent
- * reference sources (decompiled official editor, Delphi reference, chrispurusha/G2-Edit) that a
- * standalone live SET for patch notes does not exist in the real protocol — see g2_device.h and
- * project memory. Notes reach the device only embedded in a full patch write (g2_upload_patch). */
+/* No g2_set_patch_notes(): a standalone live SET for patch notes does not exist (attempting one
+ * hangs the G2; decompiled official editor, Delphi reference and chrispurusha/G2-Edit agree) —
+ * see g2_device.h. Notes reach the device only embedded in a full patch write (g2_upload_patch). */
 
 /* NOTE: g2_set_voice_mode / g2_set_voice_count call g2_get_patch internally
  * (read-modify-write). Do NOT call these from an editor that has a patch
@@ -1789,8 +1783,7 @@ int g2_set_master_clock_bpm(int bpm) {
 
 /* Toggles the front panel's Parameter Pages knob-assign SOURCE between Patch and Global — the
  * SHIFT+GLOBAL combo's own command, sub-mode 0x02 of the shared 0x3F opcode (see g2_events.c's
- * 0x3F case for how the confirming capture was made: 2026-08-28, 4 consecutive real SHIFT+GLOBAL
- * presses echoed ff0201/ff0200/ff0201/ff0200 in lockstep). System-wide, not per-slot — mirrors
+ * 0x3F case: SHIFT+GLOBAL presses echo ff0201/ff0200 alternately). System-wide, not per-slot — mirrors
  * g2_set_master_clock_run/bpm's transport exactly, not the per-slot g2_select_global_page. */
 int g2_set_knob_source(int is_global) {
     if (ensure_connected(0) < 0) { g2_err("set-knob-source: failed to connect\n"); return G2_ERR_CONNECT; }
@@ -1808,8 +1801,8 @@ int g2_set_knob_source(int is_global) {
 
 /* Virtual Keyboard note on/off. Payload is just {flag, note} — no slot, no velocity (the protocol
  * doesn't carry one). THE FLAG IS INVERTED FROM THE OBVIOUS READING: 0 sounds the note, 1 releases
- * it. Confirmed against real hardware by ear (other-approaches/G2-Edit's dev log, 2026-08-02) —
- * sending 1-for-on gave a keyboard silent on press, sounding on release. */
+ * it (also in other-approaches/G2-Edit's dev log) — sending 1-for-on gives a keyboard silent on
+ * press, sounding on release. */
 int g2_play_note(int note, int on) {
     if (note < 0 || note > 127) { g2_err("play-note: note out of range\n"); return G2_ERR_INVALID_PARAM; }
     if (ensure_connected(0) < 0) { g2_err("play-note: failed to connect\n"); return G2_ERR_CONNECT; }
@@ -2018,19 +2011,17 @@ static int send_perf_upload(const char *name, int name_len, const uint8_t *secti
     free(buff);
     if (ret < 0) return (ret == G2_ERR_TOO_LARGE) ? G2_ERR_TOO_LARGE : G2_ERR_SEND;
 
-    /* Deliberately does NOT read an ACK, unlike send_patch_upload. Adding a
-     * recv_interrupt()+g2_drain_pending() here was tested against real hardware and killed the
-     * G2's USB comms every time (dead until a power cycle), where the same upload without it
-     * succeeds: in listener mode it steals a packet from the listener thread, and in direct mode
-     * it starts reading ~50ms in, while the G2 is still applying all four slots. The caller-side
-     * race this was meant to solve is handled in the editor instead — see
+    /* Deliberately does NOT read an ACK, unlike send_patch_upload. A
+     * recv_interrupt()+g2_drain_pending() here kills the G2's USB comms (dead until a power
+     * cycle), where the same upload without it succeeds: in listener mode it steals a packet
+     * from the listener thread, and in direct mode it starts reading ~50ms in, while the G2 is
+     * still applying all four slots. The caller-side race is handled in the editor instead — see
      * slots.ts _reloadSlotAfterUpload's retry-with-backoff and its sequential reload loop. */
     /* Let the G2 finish applying all 4 slots before returning. Without an ACK read there is no
      * other completion signal, and the command otherwise reports success while the device is
      * still busy — the next get-patch then fails ("No response from G2 for patch version", then
-     * "Failed to send get patch version command"), which is what left slot A stale after
-     * Performance → Download. This settle used to run in direct mode only; the editor always
-     * uses the daemon, so that is precisely the path that had none. A plain sleep is safe here,
+     * "Failed to send get patch version command"), leaving slot A stale after
+     * Performance → Download. The settle runs in both modes. A plain sleep is safe here,
      * unlike the recv_interrupt above: it takes nothing from the listener queue. */
     usleep(PERF_UPLOAD_SETTLE_US);
     if (!g2_listener_active) g2_lock_stream();
@@ -2115,7 +2106,7 @@ cJSON *g2_get_perf_file(const char *filename, int return_bytes) {
         g2_err("Fetching patch from slot %c...\n", "ABCD"[slot]);
 
         /* Tagged reply (fetch_patch, like get-patch): the first extended message can be e.g. a resources_used
-         * message instead, which failed the pch2 conversion (2026-10-20, intermittent). */
+         * message instead, which fails the pch2 conversion. */
         uint8_t version;
         char patchName[32];
         if (fetch_patch(slot, &version, &pch2Data[slot], &pch2Size[slot], patchName, sizeof(patchName)) != G2_OK) goto cleanup;
@@ -2449,8 +2440,7 @@ void g2_build_deassign_knob_op(G2Op *op, uint8_t *buf, int slot_index) {
  * Same acked COMMAND_REQ envelope as MIDI CC assign (send_slot), NOT the raw WRITE_NO_RESP
  * envelope used by g2_set_morph_range. Payload layout is a best-effort inference from the Delphi
  * reference editor (BVE.NMG2Mess.pas AddAssignKnobMessage/AddDeAssignKnobMessage) cross-checked
- * against decompiled G2Editor.c opcodes. Confirmed on real hardware (2026-08-28) to be accepted
- * without error, but the front panel never echoes 0x25/0x26 back (see g2_events.c's 0x74 case),
+ * against decompiled G2Editor.c opcodes. The G2 accepts it without error, but the front panel never echoes 0x25/0x26 back (see g2_events.c's 0x74 case),
  * and it does not reject bad fields either (no ack of validity) — so verify assigns via get-patch.
  * Unlike the reference editor's compound message (deassign old knob, deassign occupant, assign,
  * select page), this sends only the bare assign; the editor deassigns the param's old knob first
@@ -2490,9 +2480,8 @@ int g2_deassign_knob(int slot, int slot_index) {
     return send_slot((uint8_t)slot, version, op.cmd, op.payload, (size_t)op.len) < 0 ? G2_ERR_SEND : G2_OK;
 }
 
-/* Select the front-panel Parameter Page (S_SEL_PARAM_PAGE=0x2d). CONFIRMED on real hardware
- * (2026-08-28, both directions round-tripping with the editor). Unlike the knob assign/deassign
- * pair above, the layout was solid before that too: the decompiled Clavia editor writes exactly [0x2d][page_id]
+/* Select the front-panel Parameter Page (S_SEL_PARAM_PAGE=0x2d); works in both directions with the
+ * editor. The decompiled Clavia editor writes exactly [0x2d][page_id]
  * (G2Editor.c CMParameterPageFocus::WriteStream) and packs the two selectors with
  * page_id = page*3 + bank (G2Demo.c GetPageId; decoder G2Editor.c SetFocusedParameterPage, which
  * silently ignores anything >= 15 — so reject that here rather than sending a no-op). There is no
@@ -2549,8 +2538,7 @@ void g2_build_deassign_global_knob_op(G2Op *op, uint8_t *buf, int slot_index) {
  * (BVE.NMG2Mess.pas AddAssignGlobalKnobMessage) has slotIndex(4) there, i.e. without the assign
  * type; the official editor's layout is what lets a level meter (is_led=1) go on a Global knob. `slot` is
  * only the transport/routing slot the command rides on — any of the 4 works interchangeably.
- * Hardware-verified 2026-10-29: is_led=1 shows the level meter on the G2, also with a target slot
- * other than the transport slot. */
+ * is_led=1 shows the level meter on the G2, also with a target slot other than the transport slot. */
 int g2_assign_global_knob(int slot, int target_slot, int location, int module_id, int param_idx, int slot_index, int is_led) {
     if (slot < 0 || slot > 3)               return G2_ERR_INVALID_PARAM;
     if (target_slot < 0 || target_slot > 3) return G2_ERR_INVALID_PARAM;
@@ -2757,6 +2745,31 @@ cJSON *g2_get_resources(const char *slot_str) {
         }
     }
     return arr;
+}
+
+/* The G2's current notes for `slot` alone (0x68 → 0x69), without fetching the whole patch: ~3 ms,
+ * cheap enough to poll. Returns a hex string "69...", the C_CURRENT_NOTE_2 chunk exactly as a .pch2
+ * stores it. Uses the cached slot version, like the edit commands. */
+cJSON *g2_get_current_note(const char *slot_str) {
+    if (ensure_connected(1) < 0) { g2_err("Failed to connect to G2\n"); return NULL; }
+    int slot = parse_slot(slot_str);
+    if (slot < 0 || slot > 3) { g2_err("Invalid slot: %s\n", slot_str); return NULL; }
+    if (!g2_listener_active) g2_drain_quiet(USB_TIMEOUT_STALE_MS, NULL);
+
+    g2_msg_t r;
+    if (send_slot(slot, cable_get_version(slot), SUB_COMMAND_GET_CURRENT_NOTE, NULL, 0) < 0) {
+        g2_err("Failed to send get-current-note\n"); return NULL;
+    }
+    if (await_reply(is_current_note_reply, slot, 0, &r) != G2_OK) { g2_err("No current-note reply\n"); return NULL; }
+
+    size_t len = 3 + (((size_t)r.bulk[4] << 8) | r.bulk[5]);
+    char *hex = malloc(len * 2 + 1);
+    if (!hex) { g2_msg_free(&r); return NULL; }
+    for (size_t i = 0; i < len; i++) snprintf(hex + i * 2, 3, "%02x", r.bulk[3 + i]);
+    g2_msg_free(&r);
+    cJSON *out = cJSON_CreateString(hex);
+    free(hex);
+    return out;
 }
 
 /* Sets one per-slot byte of the performance settings: 0 = active, 1 = key, 2 = hold.
@@ -2970,8 +2983,8 @@ static int flash_read_location(int type, int bank, int location0, uint8_t **bulk
 
     /* Lockstep on (bank, location): the G2 can answer a location later than
      * the request that asked for it, and a blind single read then stores
-     * location N-1's patch under location N's name - confirmed on hardware
-     * (2026-09-14), every file in a 23-patch dump was shifted by one.
+     * location N-1's patch under location N's name, shifting every file of
+     * a dump by one.
      * Accept only a CMFlashDumpMarker (0x18) or CMFlashDumpRawData (0x19)
      * tagged with the bank/location just requested; relay anything else. */
     int got = 0;                 /* 1 = marker, 2 = raw data */
@@ -3227,8 +3240,8 @@ int parse_pchlist(const char *pchListPath, int type, bank_entry_t *entries, int 
         /* The "name" field's own convention varies by producer: get-bank writes
          * a bare name (no extension, no location prefix on the name itself -
          * the sibling file separately gets both a %03d_ prefix and extension
-         * appended); other tools (e.g. a real Nord Modular G2 bank dump,
-         * confirmed against a real fixture 2026-09-14) write the name WITH
+         * appended); other tools (e.g. a real Nord Modular G2 bank dump)
+         * write the name WITH
          * its extension already and no prefix at all. Try every combination
          * rather than assume one. */
         char filepath[1024] = {0};
@@ -3298,9 +3311,9 @@ int scan_bank_folder(const char *folderPath, int type, bank_entry_t *entries, in
  * command writing a whole patch/performance file at a specific flash
  * (type, bank0, location0). Pure function, no I/O, so it is unit-testable
  * without hardware.
- * Byte layout captured from real hardware (2026-09-14) by dumping what the G2
- * itself sends for the same message in the opposite direction (get-bank's
- * CMFlashDumpRawData response), and matching the decompiled official editor's
+ * Byte layout matches what the G2 itself sends for the same message in the
+ * opposite direction (get-bank's CMFlashDumpRawData response) and the
+ * decompiled official editor's
  * CMFlashDumpRawData::WriteStream (other-approaches/G2-ReverseEngineered/
  * G2Editor.c:20945-20973):
  *   [len_hi][len_lo][0x01][COMMAND_REQ|COMMAND_SYS][0x41][0x19]
@@ -3383,7 +3396,7 @@ static int send_flash_dump_raw(int type, int bank0, int location0, const char *n
     g2_drain_pending();
     /* send_bulk_msg completes a short write instead of restarting the frame, and
      * retries only while nothing has gone out - which covers the transient
-     * single-transfer failures seen over a long bank operation (2026-09-14)
+     * single-transfer failures that occur over a long bank operation
      * without ever leaving the device mid-message. */
     int ret = send_bulk_msg(buff, msgLength);
     free(buff);
@@ -3552,11 +3565,6 @@ cJSON *g2_send_bank(const char *type_str, const char *source_type, const char *s
     int aborted = 0;
     char abortReason[128] = {0};
     cJSON *failures = cJSON_CreateArray();
-    /* Locations listed in the source but skipped (too large, or wrong file
-     * type for this bank); cleared in a second pass once the write loop is
-     * done - see the loop's exit. */
-    int deferredClear[128];
-    int nDeferredClear = 0;
     unsigned long dropsAtStart = g2_msg_drops;
 
     for (int location = 0; location < 128; location++) {
@@ -3599,12 +3607,10 @@ cJSON *g2_send_bank(const char *type_str, const char *source_type, const char *s
         }
         if (wr != FLASH_WRITE_OK) {
             g2_err("send-bank: %s: %s, location %d skipped\n", e->filepath, reason, location + 1);
-            /* Cleared in the second pass after the loop. Deferred because
-             * g2_clear_patch used to blind-read one unmatched message, which
-             * broke the per-location lockstep between two writes; it now waits
-             * for its own tagged result (await_flash_result), so an inline
-             * clear would no longer do that. */
-            if (wr == FLASH_WRITE_SKIP_CLEAR && nDeferredClear < 128) deferredClear[nDeferredClear++] = location + 1;
+            /* Listed but unwritable (too large, or wrong file type): clear it like an
+             * absent location, so it doesn't keep unrelated data the user would see as
+             * a valid entry. Best effort, the failure is already reported. */
+            if (wr == FLASH_WRITE_SKIP_CLEAR) g2_clear_patch(type, bank, location + 1);
             add_bank_failure(failures, location + 1, e->filepath, reason);
             failedCount++;
             emit_bank_download_progress(location + 1, 128, writtenCount, clearedCount, failedCount, name);
@@ -3615,17 +3621,6 @@ cJSON *g2_send_bank(const char *type_str, const char *source_type, const char *s
     }
 
     free(entries);
-
-    /* Second pass: clear the locations that were listed but skipped (too large,
-     * or wrong file type). A bank download already clears every location
-     * absent from the source list, so one that is listed but unwritable must
-     * not keep unrelated data the user would see as a valid entry - location
-     * 16 of the test bank held a corrupt 34 KB performance from an earlier
-     * failed write. Skipped when the run aborted: the device has already
-     * stopped answering by then. */
-    if (!aborted) {
-        for (int i = 0; i < nDeferredClear; i++) g2_clear_patch(type, bank, deferredClear[i]);
-    }
 
     if (aborted) g2_err("send-bank: aborted - %s\n", abortReason);
 

@@ -2,11 +2,13 @@ import type { ClipboardEntry } from '@/types/patch';
 import { computed, getCurrentInstance, onUnmounted } from 'vue';
 import { useSlotsStore } from '../store/slots';
 import { useUiStore } from '../store/ui';
+import { useHistoryStore } from '../store/history';
 import {
 	AREA_FULL_MESSAGE,
 	areaConfig,
 	buildCloneEntries,
 	buildPasteParamsPairs,
+	freeModuleIds,
 	PASTE_PARAMS_MISMATCH,
 	resolvePasteRowOffset,
 	resolveSelectionArea,
@@ -103,6 +105,48 @@ export async function insertEntry(
 		entries.map((e) => e.newId),
 		destAreaKey,
 	);
+}
+
+// Drop of a module drag across the split bar (useModuleDrag.ts): `entry` (built from `from`) goes to `target`.
+// A move takes its knob and MIDI CC assignments along and is one undo step. The originals are deleted
+// first — their delete deassigns their knobs on the G2, which would hit the re-assigned copies if they
+// already existed — so first check nothing can fail: modules not allowed in the target (Fx-In) stay put
+// and a full target area cancels the move.
+export async function moveEntryToArea(
+	entry: ClipboardEntry,
+	from: 'va' | 'fx',
+	target: { col: number; row: number; area: 'va' | 'fx' },
+	isCopy: boolean,
+): Promise<void> {
+	const toArea = target.area === 'va' ? 'voice' : 'fx';
+	const { isValidInArea } = await import('../renderer/nmg2mods');
+	const kept = entry.modules.filter((m) => isValidInArea(m.type, toArea));
+	if (kept.length === 0) return insertEntry(entry, target); // only shows insertEntry's "left out" toast
+	// `target` is the top-left of all dragged modules, insertEntry places the top-left of the kept ones there:
+	// shift by the left-out modules (Fx-In) so the kept ones land on their ghost.
+	const min = (ms: typeof kept, key: 'horiz' | 'vert') => Math.min(...ms.map((m) => m[key]));
+	const at = {
+		...target,
+		col: target.col + min(kept, 'horiz') - min(entry.modules, 'horiz'),
+		row: target.row + min(kept, 'vert') - min(entry.modules, 'vert'),
+	};
+	if (isCopy) return insertEntry(entry, at);
+	const slotsStore = useSlotsStore();
+	const slot = useUiStore().slotInFocus;
+	const fromArea = from === 'va' ? 'voice' : 'fx';
+	const moving = kept.map((m) => m.index);
+	const targetIds = slotsStore.getAreaModules(slot, areaConfig(toArea).areaIdx).map((m: any) => m.index as number);
+	if (!freeModuleIds(targetIds, moving.length)) return showToast(AREA_FULL_MESSAGE);
+	const { areaIdx } = areaConfig(fromArea);
+	try {
+		await useHistoryStore().group(slot, async () => {
+			await slotsStore.deleteSelection(moving, [], fromArea, slotsStore.getAreaModules(slot, areaIdx), slotsStore.getAreaCables(slot, areaIdx));
+			await insertEntry(entry, at, true);
+		});
+	} catch (err) {
+		console.error('[moveEntryToArea]', err);
+		showToast('Moving the modules failed — Undo restores them.');
+	}
 }
 
 export function usePatchClipboard(areaGetter?: () => 'voice' | 'fx') {

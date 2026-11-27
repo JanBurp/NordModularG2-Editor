@@ -387,8 +387,8 @@ void test_parse_mem_protect(void) {
     cJSON_Delete(result);
 }
 
-/* Real synth-settings reply from a G2 Engine (2026-10-06) whose stored name is "\x01". Stopping the
- * name at the 0x01 read every field 2 bytes early: Performance mode came out as Patch and the mode
+/* Real synth-settings reply from a G2 Engine whose stored name is "\x01". Stopping the
+ * name at the 0x01 reads every field 2 bytes early: Performance mode came out as Patch and the mode
  * byte (0x81) as perfBank 129. The pedal byte, always written as 0x40 | polarity, pins the alignment. */
 void test_parse_settings_control_char_name(void) {
     static const uint8_t bulk[] = {

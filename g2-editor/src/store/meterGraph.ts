@@ -22,7 +22,7 @@ export interface MeterId {
 	ledNo: number;
 }
 
-export interface Trace extends MeterId {
+interface Trace extends MeterId {
 	id: string;
 	color: string;
 	hidden: boolean; // temporarily not drawn (still recorded)
@@ -40,7 +40,7 @@ export const WINDOW_OPTIONS = [10, 30, 60, 300] as const;
 export type WindowSec = (typeof WINDOW_OPTIONS)[number];
 export const BUFFER_CAPACITY = 20000; // 5 min at up to ~65 samples/s
 
-export const meterKey = (m: MeterId): string => `${m.slot}-${m.location}-${m.moduleIndex}-${m.ledNo}`;
+const meterKey = (m: MeterId): string => `${m.slot}-${m.location}-${m.moduleIndex}-${m.ledNo}`;
 
 export const useMeterGraphStore = defineStore('meterGraph', () => {
 	const slotsStore = useSlotsStore();

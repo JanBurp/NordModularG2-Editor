@@ -5,7 +5,7 @@ import type { ModuleDefinition, MorphAssignment, ParamDefinition, SlotLabel } fr
 import { useSlotsStore } from '../store/slots';
 import { useUiStore } from '../store/ui';
 import { clamp } from '@/utils/math';
-import { formatParamDisplay, type ParamValueOption } from '@/utils/moduleControls';
+import { paramValueOptions, type ParamValueOption } from '@/utils/moduleControls';
 
 interface Editing {
 	moduleIndex: number;
@@ -36,15 +36,7 @@ export function useParamEditDialog() {
 	const options = computed<ParamValueOption[]>(() => {
 		if (editingRange.value) return RANGE_OPTIONS;
 		const e = editing.value;
-		if (!e) return [];
-		const values = [...e.values];
-		const result: ParamValueOption[] = [];
-		for (let raw = e.def.low; raw <= e.def.high; raw++) {
-			values[e.paramIndex] = raw;
-			const label = (isEnumParam.value && e.def.names?.[raw - e.def.low]) || formatParamDisplay(e.moduleDef, e.paramIndex, values, e.modes);
-			result.push({ raw, label });
-		}
-		return result;
+		return e ? paramValueOptions(e.moduleDef, e.paramIndex, e.values, e.modes) : [];
 	});
 
 	const currentValue = computed(() => editingRange.value?.a.range ?? editing.value?.values[editing.value.paramIndex] ?? 0);

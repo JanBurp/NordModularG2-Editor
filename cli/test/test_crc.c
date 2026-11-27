@@ -50,7 +50,7 @@ void test_crc_iterator_seed_propagation(void) {
     TEST_ASSERT_TRUE(crc2 != crc1);
 }
 
-/* Inbound check (g2_crc_ok, official IsUSBCheckSumOK) on messages captured from a G2 2026-11-02:
+/* Inbound check (g2_crc_ok, official IsUSBCheckSumOK) on messages captured from a G2:
  * the embedded patch-name reply 72|01 08 01 27 00|87 d3 (data after the type byte, length nibble 7)
  * and the 0x16 list and synth-settings bulks. Any flipped bit must fail. */
 static int hex_bytes(const char *hex, uint8_t *out) {

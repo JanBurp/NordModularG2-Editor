@@ -126,7 +126,7 @@
 	import { isGrabModifierPressed } from '../../utils/platform';
 	import { PAGE_LETTERS, PAGE_NAMES } from '../../renderer/paramPages';
 	import { isSwitch, isSpinner, isSpinnerH } from '../../utils/moduleControls';
-	import { clamp } from '../../utils/math';
+	import { applyAssignedParam, type ParamLocation } from '../../store/assignedParam';
 
 	const slotsStore = useSlotsStore();
 	const uiStore = useUiStore();
@@ -138,6 +138,9 @@
 		resolveModule,
 		buildPageCells,
 		toggleGlobalPages: onToggleGlobalPages,
+		selectBank: onBankSelect,
+		selectPage: onPageSelect,
+		pressCellButton,
 		onCellContextMenu,
 		onKnobDragStart,
 		onKnobDrop,
@@ -154,35 +157,8 @@
 			: buildPageCells(uiStore.selectedParamBank, uiStore.displayedParamPage),
 	);
 
-	// The G2's own A-E / 1-3 buttons are the same selection: push it to the hardware so the front
-	// panel follows the toolbar. Optimistic — the ui-store value is set first, exactly like
-	// handleVariationClick in useSlotManagement.ts. selectParamPage is a no-op when offline, and the
-	// device's echo (param_page_change, handled in useSlotEvents.ts) writes the identical value back,
-	// so there's nothing to suppress. Both selectors send the whole page byte, hence one shared push.
-	function pushParamPage() {
-		if (uiStore.globalPagesActive) {
-			slotsStore.selectGlobalParamPage(uiStore.selectedGlobalParamBank, uiStore.displayedGlobalParamPage);
-		} else {
-			slotsStore.selectParamPage(uiStore.selectedParamBank, uiStore.displayedParamPage);
-		}
-	}
-
-	function onBankSelect(bank: number) {
-		if (uiStore.globalPagesActive) uiStore.setSelectedGlobalParamBank(bank);
-		else uiStore.setSelectedParamBank(bank);
-		pushParamPage();
-	}
-
-	function onPageSelect(page: number) {
-		if (uiStore.globalPagesActive) uiStore.setDisplayedGlobalParamPage(page);
-		else uiStore.setDisplayedParamPage(page);
-		pushParamPage();
-	}
-
 	function onKnobChange(a: PageAssignment, value: number) {
-		if (a.location === 2) return slotsStore.setMorphParam(uiStore.variation, a.paramIndex, 'dial', value, assignmentSlot(a));
-		const areaKey = a.location === 1 ? 'voice' : 'fx';
-		slotsStore.setParam(a.moduleIndex, a.paramIndex, value, uiStore.variation, areaKey, false, assignmentSlot(a));
+		applyAssignedParam(assignmentSlot(a), uiStore.variation, a.location as ParamLocation, a.moduleIndex, a.paramIndex, value);
 	}
 
 	// Cmd(mac)/Ctrl-drag a knob to set its morph range for the currently-selected toolbar group,
@@ -214,33 +190,15 @@
 		});
 	}
 
-	// buttonParamIndex may differ from a.paramIndex (see buttonParamIndexFor in useParamPageCells.ts) — write
-	// to whichever param the button actually targets, not necessarily the knob's own.
-	function onButtonChange(a: PageAssignment, buttonParamIndex: number, value: number) {
-		const areaKey = a.location === 1 ? 'voice' : 'fx';
-		slotsStore.setParam(a.moduleIndex, buttonParamIndex, value, uiStore.variation, areaKey, false, assignmentSlot(a));
-	}
-
-	// Mirrors useSwitch.ts's isTrigger handling exactly (same composable ModuleSwitch.vue uses on
-	// canvas): a momentary trigger param (parammap.ts's `trigger: true`, e.g. TrigBtn) is pressed
-	// (1) on mousedown and released (0) on mouseup — sending a single "cycled" value on click, as
-	// non-trigger params do below, doesn't match how the device actually treats it and the optimistic
-	// echo-confirmation never matches what the device reports back.
-	// Release is listened for on window so letting go outside the button (or the app window) still sends 0.
+	// Momentary triggers (e.g. TrigBtn) press on mousedown and release on mouseup, listened for on window so
+	// letting go outside the button (or the app window) still releases; other buttons cycle on click.
 	function onButtonMouseDown(cell: Cell) {
-		const a = cell.assignment;
-		if (!a || !cell.buttonIsTrigger) return;
-		onButtonChange(a, cell.buttonParamIndex, 1);
-		window.addEventListener('mouseup', () => onButtonChange(a, cell.buttonParamIndex, 0), { once: true });
+		if (!cell.assignment || !cell.buttonIsTrigger) return;
+		pressCellButton(cell, true);
+		window.addEventListener('mouseup', () => pressCellButton(cell, false), { once: true });
 	}
 
-	// Non-trigger params (e.g. OffOnBlank) cycle through their [low, high] range on click, mirroring
-	// useSwitch.ts's onCycleValue.
 	function onButtonClick(cell: Cell) {
-		if (!cell.assignment || cell.buttonIsTrigger) return;
-		const { buttonLow: low, buttonHigh: high } = cell;
-		const range = high - low + 1;
-		const current = clamp(cell.buttonValue, low, high);
-		onButtonChange(cell.assignment, cell.buttonParamIndex, low + ((current - low + 1) % range));
+		if (!cell.buttonIsTrigger) pressCellButton(cell, true);
 	}
 </script>

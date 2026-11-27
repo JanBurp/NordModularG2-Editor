@@ -291,13 +291,12 @@ static void do_upload_perf_roundtrip(const char *label, const char *filepath) {
     for (int i = 0; i < rt_count; i++) fprintf(stderr, " %02x", rt_ids[i]);
     fprintf(stderr, "\n");
 
-    /* 0x21 (C_PATCH_DESCR), 0x6f (per-slot terminator) and 0x5f (C_KNOBS_GLOBAL) used to be
-     * filtered out here because g2_get_perf_file dropped them — which is exactly what made its
-     * output unloadable — so they are now compared like every other section.
+    /* 0x21 (C_PATCH_DESCR), 0x6f (per-slot terminator) and 0x5f (C_KNOBS_GLOBAL) are compared
+     * like every other section: g2_get_perf_file dropping them makes its output unloadable.
      *
      * Still compared sorted, not in order: the G2's GET_PATCH reply orders C_MODULE_NAMES before
      * C_PARAM_NAMES (`5a 5a 5b 5b 5b`) where the file format has them the other way round
-     * (`5b 5b 5b 5a 5a`), confirmed against a real device. A sorted compare still catches a
+     * (`5b 5b 5b 5a 5a`). A sorted compare still catches a
      * dropped or duplicated section, which is what this test is for.
      *
      * 0x69 stays filtered: it is file metadata the G2 does not return from GET_PATCH, so it is

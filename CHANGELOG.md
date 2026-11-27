@@ -9,15 +9,30 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### New
+- Drag 'n Drop between Voice/FX area
+- VU Meter Graph
+- MIDI controlling the editor: focused parameter, morph knobs, Parameter Pages, variations, slots, clock, and more. With Learn, pickup/relative modes and value feedback.
+- MIDI CC's over USB: Editor sends MIDI CCs (from midi controller) as param changes over USB.
+- MIDI note over USB: Editor sends MIDI note (from midi controller, mono, fixed velocity) over USB.
+- Polling for played notes on G2 shows all played and/or stored notes.
 - Mini Mutator in Patch Toolbar (with keycommands)
 - Copy param(s) to all/other Variations (in ContextMenu's and Edit menu)
-- VU Meter Graph
+- Find & Replace improvements: More search types, also filter on param values as shown (Hz, dB, Saw…) and edit them, numbering with {n}, combine searches with & (same module), | (either), ! (not), type: and name:, and more
 - Windows: Improved & automatically installing usb driver
 - Linux build added
 
+### Changed
+- Find & Replace: found modules are now a normal selection
+- Find & Replace: bar visibility, scope buttons, Match case and Regular expression are remembered
+- Set Value: a number without a unit counts in Hz or ms (1500 = 1.5kHz, 200 = 200ms), as in Find & Replace
+- ModulePicker has a full module preview
+- Better visible hover/selected param
+
 ### Fixed
-- After a reconnect the editor only sends its patches to a G2 with the same name as the one it lost
 - About window stayed open behind the "USB Driver Problem" dialog and after the driver install
+- After a reconnect the editor only sends its patches to a G2 with the same name as the one it lost
+- Parameter values were off for several modules (Reverb Time, Delay times, Osc Coarse, Resonator Freq, Level Scaler BP, Compressor Threshold, EnvFollow, NoiseGate)
+- Fix DX router graph preview
 
 ## [0.8.3] - 2026-11-19
 
@@ -44,6 +59,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### New
 - Statusbar can be hidden (option in View menu)
 - Wide SidePanel has adjustable width
+- Copy param(s) to all/other Variations (in ContextMenu's and Edit menu)
 - Responsiveness, now even works on 7” Pi screens
 - SplitBar a bit bigger and now with small buttons to change area
 - Show names of assigned params in MidiCC/ParamPages ContextMenu

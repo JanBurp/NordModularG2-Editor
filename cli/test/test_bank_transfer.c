@@ -17,11 +17,10 @@
  * matters here), so neither does this test. That makes the whole suite slow
  * by design.
  *
- * get-bank/send-bank no longer stop the G2's live stream during a transfer (the
- * g2_lock_stream()/g2_unlock_stream() precaution was removed from both, see g2_device.c)
- * so front-panel parameter changes aren't silently lost mid-transfer - which means the
- * flash-dump/live-stream interleaving risk that precaution used to guard against is back
- * in play for chained bank ops. human_pause() stays as the defensive default regardless:
+ * get-bank/send-bank do not stop the G2's live stream during a transfer (no
+ * g2_lock_stream()/g2_unlock_stream(), see g2_device.c) so front-panel parameter changes
+ * aren't silently lost mid-transfer - which means flash-dump/live-stream interleaving
+ * is a risk for chained bank ops. human_pause() stays as the defensive default regardless:
  * it models realistic user pacing (one bank operation at a time through the UI), not a
  * technical workaround for that risk.
  */
@@ -48,9 +47,9 @@
  *  - *_FETCH_TEST_BANK can be ANY existing bank, occupied or not - the fetch
  *    test only ever reads, it never writes.
  */
- #define PATCH_FETCH_TEST_BANK 1 /* known-existing patch bank, 2026-09-21 */
+ #define PATCH_FETCH_TEST_BANK 1 /* known-existing patch bank */
 #define PATCH_WRITE_TEST_BANK 32 /* scratch bank: overwritten and cleared by the test */
-#define PERF_FETCH_TEST_BANK  1 /* known-existing performance bank, 2026-09-21 */
+#define PERF_FETCH_TEST_BANK  1 /* known-existing performance bank */
 #define PERF_WRITE_TEST_BANK  8 /* scratch bank: overwritten and cleared by the test */
 
 /* Injected by run_tests_e2e_slow.c's main() via test_bank_transfer_set_daemon,
@@ -92,9 +91,8 @@ static int copy_file(const char *src, const char *dst) {
     return 0;
 }
 
-/* Confirmed on real hardware (2026-09-21) that chaining full 128-location bank
- * operations back to back with only a couple of seconds between them is
- * unreliable - a following get-bank/send-bank can report a false "no reply"
+/* Chaining full 128-location bank operations back to back with only a couple
+ * of seconds between them is unreliable - a following get-bank/send-bank can report a false "no reply"
  * and abort, even though the preceding operation completed successfully. The
  * reference editor's CFlashDumper (other-approaches/G2-ReverseEngineered/
  * G2Editor.c:186001+) has no per-location timeout at all - it just waits,
@@ -102,10 +100,8 @@ static int copy_file(const char *src, const char *dst) {
  * the next file. It gets away with that because a real user drives one bank
  * operation at a time through the UI (open a dialog, pick a folder, click
  * confirm) with natural pauses in between, not several chained in a couple of
- * minutes like an earlier version of this test did. This models that pacing
- * instead of a short technical settle. See this file's top comment for why
- * this stays in place even after the g2_lock_stream()/g2_unlock_stream()
- * fix landed. */
+ * minutes. This models that pacing instead of a short technical settle. See
+ * this file's top comment for why it stays in place. */
 static void human_pause(void) {
     sleep(5);
 }
@@ -145,12 +141,10 @@ static void do_bank_fetch(int type, int bank) {
 }
 
 /* send-bank mutates real hardware flash, so this must never let a failed check
- * skip cleanup - confirmed the hard way (2026-09-21): an earlier version of
- * this test asserted immediately on the write result, which longjmp'd out on
- * a (as it turned out, transient/false) failure and skipped the clear-back-
- * to-empty step entirely, leaving a real test patch sitting in the bank until
- * it was found and cleared by hand. Every check from here on only records a
- * message; nothing calls TEST_ASSERT until cleanup has run. */
+ * skip cleanup: asserting immediately on the write result would longjmp out on
+ * a (possibly transient/false) failure and skip the clear-back-to-empty step,
+ * leaving a real test patch in the bank. Every check from here on only records
+ * a message; nothing calls TEST_ASSERT until cleanup has run. */
 static void do_bank_roundtrip(int type, int bank) {
     if (!g_daemon || g_device_lost) TEST_IGNORE_MESSAGE("G2 device not connected");
     daemon_wait_ready(g_daemon);

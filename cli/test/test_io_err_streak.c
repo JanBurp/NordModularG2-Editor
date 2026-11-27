@@ -1,7 +1,7 @@
 /*
  * g2_io_err_streak: when a run of USB IO/PIPE errors on the interrupt endpoint counts as a lost G2.
- * A healthy G2 on macOS gives short runs now and then; reconnecting on the first one wedged the G2
- * (2026-11-02), so only a long, uninterrupted run may trigger a reconnect.
+ * A healthy G2 on macOS gives short runs now and then; reconnecting on the first one can wedge the
+ * G2, so only a long, uninterrupted run may trigger a reconnect.
  */
 
 #include "unity.h"

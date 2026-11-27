@@ -97,10 +97,6 @@ int g2_disconnect(void);
 /* Check if connected */
 int g2_is_connected(void);
 
-/* Send/receive operations */
-int g2_send_command(uint8_t *data, int length);
-int g2_recv_response(uint8_t *buffer, int size, int timeout_ms);
-
 /* List filter options */
 #define LIST_FILTER_ALL            0
 #define LIST_FILTER_PATCHES        1
@@ -127,6 +123,7 @@ cJSON *g2_get_patch_file(const char *slot_str, const char *filename);
  * trip when the caller only wants the bytes). */
 cJSON *g2_get_perf_file(const char *filename, int return_bytes);
 cJSON *g2_get_resources(const char *slot_str); /* returns {"va":[...], "fx":[...]} */
+cJSON *g2_get_current_note(const char *slot_str); /* returns a hex string "69..." (C_CURRENT_NOTE_2 chunk) */
 cJSON *g2_list(int filter, int bank_filter);
 
 /* Control commands */
@@ -240,8 +237,8 @@ int g2_set_patch_name(int slot, const char *name);
 /* Patch description: slot 0-3, pre-encoded bitstream bytes */
 int g2_set_patch_description(int slot, const uint8_t *data, int len);
 
-/* No g2_set_patch_notes(): confirmed (twice, both hanging the G2) there is no standalone live
- * SET for patch notes in the real protocol — notes only ever reach hardware embedded in a full
+/* No g2_set_patch_notes(): there is no standalone live SET for patch notes (attempting one
+ * hangs the G2) in the real protocol — notes only ever reach hardware embedded in a full
  * patch write (see g2_upload_patch / set-patch-description's own comment). Three independent
  * sources agree: the decompiled official editor, the Delphi reference, and chrispurusha/G2-Edit
  * (a real, hardware-tested community editor) all only ever send 0x6f as part of a full patch
@@ -258,7 +255,7 @@ int g2_set_master_clock_bpm(int bpm);
 
 /* Parameter Pages knob-assign source toggle (Patch vs Global) — the SHIFT+GLOBAL front-panel
  * combo, sub-mode 0x02 of the same 0x3F opcode as the master clock commands above; system-wide,
- * not per-slot. Confirmed against real hardware 2026-08-28 (see g2_events.c's 0x3F case). */
+ * not per-slot (see g2_events.c's 0x3F case). */
 int g2_set_knob_source(int is_global);
 
 /* Virtual Keyboard note on/off: note=0-127, on=0/1. System-wide, no slot — the synth routes the
@@ -285,8 +282,8 @@ int g2_assign_midicc_batch(int slot, const G2MidiCCEntry *entries, int count);
 int g2_deassign_midicc_batch(int slot, const int *cc_nums, int count);
 
 /* Parameter Pages knob assignment (S_ASSIGN_KNOB=0x25 / S_DEASSIGN_KNOB=0x26). slot_index is the
- * knob's address 0-119. Payload layout is inferred from the Delphi reference source; both calls
- * were confirmed on real hardware (2026-08-28) to be accepted (generic embedded ACK, no error),
+ * knob's address 0-119. Payload layout is inferred from the Delphi reference source; the G2
+ * accepts both calls (generic embedded ACK, no error),
  * but the front panel never echoes 0x25/0x26 itself (see g2_events.c's 0x74 case), so the exact
  * field-level semantics (which byte lands on which knob) haven't been independently re-verified
  * against the decompiled CMKnobAssign::WriteStream bit layout — worth a visual spot-check. */

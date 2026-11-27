@@ -73,6 +73,30 @@ class BitReader {
 	}
 }
 
+export interface CurrentVoice {
+	note: number;
+	attack: number; // note-on velocity; 0 = voice never played (idle default 64/0/0)
+	release: number; // note-off velocity
+}
+
+// C_CURRENT_NOTE_2 ($69) section data: the G2's last key event, then one {note, attack, release}
+// entry per voice (7 bits each, count stored as count-1). A key press overwrites a voice's note and
+// attack and sets `last` to it. A key release sets only last.note (attack kept, release velocity in
+// the voice's release field); there is no held flag.
+export function parseCurrentVoices(data: Uint8Array): { last: CurrentVoice; voices: CurrentVoice[] } {
+	const r = new BitReader();
+	r.reset(data);
+	const entry = (): CurrentVoice => ({ note: r.read(7, 'currentNote'), attack: r.read(7, 'currentNote'), release: r.read(7, 'currentNote') });
+	const last = entry();
+	const count = r.read(5, 'currentNote') + 1;
+	return { last, voices: Array.from({ length: count }, entry) };
+}
+
+// The distinct notes of the voices that were ever played.
+export function playedNotes(voices: CurrentVoice[]): number[] {
+	return [...new Set(voices.filter((v) => v.attack > 0).map((v) => v.note))];
+}
+
 // Reads one knob-slot record: a presence bit, then (when present) location/moduleIndex/isLed/
 // paramIndex, plus — for the Global Knobs variant — a trailing 2-bit slot field (0-3 = A-D).
 // Shared by G2Parser.parseKnobs and parseGlobalKnobsChunk, which differ only in that trailing
@@ -176,11 +200,10 @@ class G2Parser {
 	private morphParamLabelsData: ParamLabel[][] = [];
 	private morphKeyboardAssignData: number[][] = [];
 	private pd: (PatchDescription | null)[] = [];
+	private currentNotes: number[][] = [];
 	// CONTROLLERS ($60) and C_KNOBS ($62) are both per-patch, so both are stored per-slot-index
-	// here (mirroring patchParamsData) — a .prf2's 4 slots would otherwise collide. controllersData
-	// used to be a single shared list: the last slot parsed won, and every slot was then
-	// re-serialized with that one's MIDI-CC assignments, corrupting three of four slots on
-	// Performance → Download.
+	// here (mirroring patchParamsData) — a .prf2's 4 slots would otherwise collide, and every slot
+	// would be re-serialized with the last parsed slot's MIDI-CC assignments.
 	private controllersData: MidiCCAssignment[][] = [];
 	private knobsData: ParamPageAssignment[][] = [];
 	// Performance-scoped (not per-slot, unlike knobsData) — see GlobalParamPageAssignment.
@@ -197,6 +220,12 @@ class G2Parser {
 
 		const g2section: Record<number, [string, (data: Uint8Array) => string | undefined | void]> = {
 			[SectionType.PATCH_DESC]: ['Patch Description', (d) => this.parsePatchDesc(d)],
+			[SectionType.CURRENT_NOTE]: [
+				'Current Notes',
+				(d) => {
+					this.currentNotes[this.aof >> 1] = playedNotes(parseCurrentVoices(d).voices);
+				},
+			],
 			[SectionType.MODULE_NAMES]: ['Module Names', (d) => this.parseModuleNames(d)],
 			[SectionType.MODULE_LIST]: ['Module List', (d) => this.parseModuleList(d)],
 			[SectionType.SEPARATOR]: ['Text Pad', (d) => this.parseTextPad(d)],
@@ -302,6 +331,10 @@ class G2Parser {
 
 	isPrf2(): string[] {
 		return this.slots;
+	}
+
+	getCurrentNotes(slot: number): number[] | null {
+		return this.currentNotes[slot] ?? null;
 	}
 
 	getpd(slot: number): PatchDescription | null {
@@ -556,9 +589,8 @@ class G2Parser {
 		const morphCount = this.getBits(4); // NMORPHS, always 8
 		// One 2-bit keyboard-morph-assign value per morph group — morphCount of them, so 16 bits
 		// in practice. The reference writer (G2Editor.c CMorphMapData_11::WriteStream) emits
-		// exactly this; an earlier reading of a flat 20 stole 4 bits from the first variation's
-		// index and paid them back with a filler between variations, leaving the chunk 4 bits
-		// too long (which the G2 rejects — see the serializer).
+		// exactly this. Not a flat 20 bits: that would leave the chunk 4 bits too long, which
+		// the G2 rejects (see the serializer).
 		const keyboardAssign: number[] = [];
 		for (let i = 0; i < morphCount; i++) keyboardAssign.push(this.getBits(2));
 		this.morphKeyboardAssignData[slotIdx] = keyboardAssign;
@@ -735,6 +767,7 @@ export class PatchParser {
 		return {
 			areas: [this.patcher.getArea(slot * 2), this.patcher.getArea(slot * 2 + 1)],
 			description: this.patcher.getpd(slot) ?? undefined,
+			currentNotes: this.patcher.getCurrentNotes(slot) ?? undefined,
 			patchParams: this.patcher.getPatchParams(slot) ?? undefined,
 			controllers: controllers.length > 0 ? controllers : undefined,
 			paramPages: paramPages && paramPages.length > 0 ? paramPages : undefined,

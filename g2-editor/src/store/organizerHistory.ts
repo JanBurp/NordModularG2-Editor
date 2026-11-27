@@ -13,7 +13,7 @@ import type { BankLoc } from './browser';
 /* What a bank location holds: a patch-file copy, or null for empty. */
 export type LocContent = { file: string; name: string; category?: string } | null;
 
-export interface BankChange {
+interface BankChange {
 	type: 'bank';
 	loc: BankLoc;
 	before: LocContent;
@@ -22,7 +22,7 @@ export interface BankChange {
 
 /* A file in the storage folder that was created and/or removed; `copy` keeps its contents.
  * A file rewritten in place (e.g. another category) has `copy` before and `copyAfter` after. */
-export interface StorageChange {
+interface StorageChange {
 	type: 'storage';
 	file: string;
 	copy: string;
@@ -31,14 +31,14 @@ export interface StorageChange {
 	copyAfter?: string;
 }
 
-export type OrganizerChange = BankChange | StorageChange;
+type OrganizerChange = BankChange | StorageChange;
 
 export interface OrganizerAction {
 	label: string;
 	changes: OrganizerChange[];
 }
 
-export const MAX_ORGANIZER_HISTORY = 50;
+const MAX_ORGANIZER_HISTORY = 50;
 
 // This window's folder inside .g2-organizer-history: each window (G2) has its own history.
 export const HISTORY_SESSION = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);

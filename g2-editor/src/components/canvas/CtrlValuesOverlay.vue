@@ -12,6 +12,7 @@
 	import { useMidiCCOverlay } from '@/composables/useMidiCC';
 	import { paramControlRects, rectCenter } from '@/utils/hintPlacement';
 	import ParamOverlay from './ParamOverlay.vue';
+	import { toCC } from '@/midi/scale';
 
 	const props = defineProps<{
 		modules: ModuleInstance[];
@@ -19,7 +20,7 @@
 	}>();
 
 	// Official Ctrl+F8 (HintViewParamControllerValue): every param shows its value as a MIDI
-	// controller value, (value << 7) / (max + 1).
+	// controller value (toCC).
 	const { showCtrlValuesOverlay } = useMidiCCOverlay();
 	const uiStore = useUiStore();
 	const slotsStore = useSlotsStore();
@@ -34,7 +35,7 @@
 				const max = getParam(param.type)?.high;
 				if (!param.n || max === undefined) return;
 				result.push({
-					text: String(Math.floor(((values[i] ?? 0) << 7) / (max + 1))),
+					text: String(toCC(values[i] ?? 0, max)),
 					...rectCenter(controlRect(mod, i)),
 					group: mod.index,
 				});

@@ -1,15 +1,16 @@
-import type { PatchSortMode } from '@/utils/sortPatches';
 import { clamp } from '@/utils/math';
 import { defineStore } from 'pinia';
+import type { PatchSortMode } from '@/utils/sortPatches';
+import type { SearchItem } from '@/utils/searchReplace';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type PaneTab = 'browser' | 'modules' | 'library' | 'midicc' | 'morph' | 'overview' | 'mutator' | 'text' | 'settings' | '';
 export type KnobMode = 'vertical' | 'horizontal' | 'circular';
-export type ToolbarMode = 'hidden' | 'classic' | 'compact';
-export type SettingsSection = 'Patch Settings' | 'Performance Settings' | 'Synth Settings' | 'Editor Settings';
+type ToolbarMode = 'hidden' | 'classic' | 'compact';
+export type SettingsSection = 'Patch Settings' | 'Performance Settings' | 'Synth Settings' | 'Editor Settings' | 'MIDI Settings';
 export type CableConnectMode = 'drag' | 'click';
 export type CableStyle = '3d' | 'outline' | 'flat';
-export type RecentFile = { path: string; kind: 'patch' | 'performance' };
+type RecentFile = { path: string; kind: 'patch' | 'performance' };
 
 const MAX_RECENT_FILES = 20;
 
@@ -38,7 +39,14 @@ export const useSettingsStore = defineStore('settings', {
 		settingsSection: null as SettingsSection | null,
 		toolbarMode: 'classic' as ToolbarMode,
 		showVirtualKeyboard: false as boolean,
+		showStoredNotes: true as boolean, // Virtual Keyboard: grey dots for the G2's stored (last played) notes
+		pollPlayingNotes: true as boolean, // Virtual Keyboard: poll the G2 for keys played on it (black dots)
 		showMeterGraph: false as boolean,
+		showSearchReplace: false as boolean, // Find & Replace toolbar (Tools → Find & Replace)
+		// Find & Replace options: the scope buttons (in toolbar order, also of the counter), Match case, Regular expression
+		searchInclude: { module: true, type: false, value: false, param: true, morph: true } as Record<SearchItem['kind'], boolean>,
+		searchCaseSensitive: false as boolean,
+		searchRegex: false as boolean,
 		meterGraphHeight: 180 as number, // px
 		showParamPages: false as boolean,
 		showStatusBar: true as boolean,
@@ -82,8 +90,17 @@ export const useSettingsStore = defineStore('settings', {
 		toggleVirtualKeyboard() {
 			this.showVirtualKeyboard = !this.showVirtualKeyboard;
 		},
+		toggleShowStoredNotes() {
+			this.showStoredNotes = !this.showStoredNotes;
+		},
+		togglePollPlayingNotes() {
+			this.pollPlayingNotes = !this.pollPlayingNotes;
+		},
 		toggleMeterGraph() {
 			this.showMeterGraph = !this.showMeterGraph;
+		},
+		toggleSearchReplace() {
+			this.showSearchReplace = !this.showSearchReplace;
 		},
 		toggleParamPages() {
 			this.showParamPages = !this.showParamPages;
@@ -92,7 +109,6 @@ export const useSettingsStore = defineStore('settings', {
 			this.showStatusBar = value;
 		},
 		toggleSidebar(tab: PaneTab) {
-			this.settingsSection = null;
 			if (this.rightPaneTab === tab) {
 				this.showRightPane = !this.showRightPane;
 				if (this.showRightPane === false) {
@@ -203,7 +219,7 @@ export const useSettingsStore = defineStore('settings', {
 			store.setCableGravity(store.cableGravity);
 			store.setCableThickness(store.cableThickness);
 			store.setKnobSensitivity(store.knobSensitivity);
-			// Renamed from blocksFolder (2026-10-28): keep a folder chosen under the old name.
+			// Renamed from blocksFolder: keep a folder chosen under the old name.
 			const state = store.$state as { blocksFolder?: string };
 			if (state.blocksFolder && !store.libraryFolder) store.setLibraryFolder(state.blocksFolder);
 			delete state.blocksFolder;

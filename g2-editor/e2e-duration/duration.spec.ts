@@ -67,7 +67,7 @@ test('G2 duration test', async () => {
 				log.log('reset', { reason: `startup: ${e}`, ok, ms: Date.now() - t0 });
 			}
 		}
-		// An empty listing silently disables patch loading for the whole run (seen 2026-10-05).
+		// An empty listing silently disables patch loading for the whole run.
 		if (Object.keys(initial!.patchBanks).length === 0) {
 			log.log('main', { line: '[duration-test] bank listing has no patches; retrying in 30 s' });
 			await new Promise((r) => setTimeout(r, 30_000));

@@ -34,7 +34,7 @@ export const groupLabel = (group: string) => group || 'Saved';
 const groups = computed(() => [...new Set(items.value.map((i) => i.group).filter(Boolean))].sort());
 
 // `tags` comma-separated; `assignments` only shown (assignmentsLine).
-export type SaveForm = { group: string; name: string; author: string; license: string; source: string; tags: string; notes: string; assignments: string };
+type SaveForm = { group: string; name: string; author: string; license: string; source: string; tags: string; notes: string; assignments: string };
 const saveDialog = useEditDialog<SaveForm>(
 	{ group: '', name: '', author: '', license: '', source: '', tags: '', notes: '', assignments: '' },
 	'saveToLibrary',
@@ -159,7 +159,7 @@ async function saveToLibrary(form: SaveForm): Promise<void> {
 // The Insert dialog: one row per knob, MIDI CC and morph of the item; a knob slot or CC the patch already uses
 // is "in use" and starts unchecked (kept, it replaces that one). A morph set in several variations is one row.
 // `key` identifies the assignment: labels can repeat (modules with the same name).
-export type AssignmentRow = { kind: 'knobs' | 'morphs' | 'midi'; key: string; label: string; inUse: boolean; keep: boolean };
+type AssignmentRow = { kind: 'knobs' | 'morphs' | 'midi'; key: string; label: string; inUse: boolean; keep: boolean };
 const morphKey = (a: { moduleIndex: number; paramIndex: number; groupIndex: number }) => `${a.moduleIndex}.${a.paramIndex}.${a.groupIndex}`;
 type InsertContext = { entry: ClipboardEntry; target: { col: number; row: number; area: 'va' | 'fx' } | null };
 const insertDialog = useEditDialog<AssignmentRow[], InsertContext>([], 'insertFromLibrary', async (rows, ctx) => {

@@ -72,15 +72,7 @@
 				:modes="instance.modes"
 				:module-id="instance.type"
 			/>
-			<ModuleValueDisplay
-				v-else-if="entry.ve.type === 'valueDisplay'"
-				:ve="entry.ve"
-				:params="moduleDef.params || []"
-				:values="localLv"
-				:modes="instance.modes"
-				:modeDefs="moduleDef.modes || []"
-				:override-text="instance.type === 68 && entry.ve.ref === 0 && localLv[2] === 1 ? 'MASTER' : undefined"
-			/>
+			<ModuleValueDisplay v-else-if="entry.ve.type === 'valueDisplay'" :ve="entry.ve" :module-def="moduleDef" :values="localLv" :modes="instance.modes" />
 			<ModuleVeLed
 				v-else-if="entry.ve.type === 'led' || entry.ve.type === 'ledArray'"
 				:ve="entry.ve"
@@ -134,6 +126,7 @@
 					:param="param"
 					:value="getParamValue(index)"
 					:param-index="index"
+					:highlight="isParamHighlighted(index)"
 					:morph-color="morphColorFor(index)"
 					:morph-range="morphRangeFor(index)"
 					@change="onParamChange"
@@ -144,7 +137,7 @@
 					:param="param"
 					:value="getParamValue(index)"
 					:param-index="index"
-					:highlight="index === keyTargetIndex"
+					:highlight="isParamHighlighted(index)"
 					:morph-color="morphColorFor(index)"
 					:morph-range="morphRangeFor(index)"
 					@change="onParamChange"
@@ -156,7 +149,7 @@
 					:value="getParamValue(index)"
 					:label="getParamLabel(index)"
 					:param-index="index"
-					:highlight="index === keyTargetIndex"
+					:highlight="isParamHighlighted(index)"
 					:search-matches="searchState && searchLabelMatches(index)"
 					:morph-color="morphColorFor(index)"
 					@change="onParamChange"
@@ -168,7 +161,7 @@
 					:param="param"
 					:value="getParamValue(index)"
 					:param-index="index"
-					:highlight="index === keyTargetIndex"
+					:highlight="isParamHighlighted(index)"
 					:morph-color="morphColorFor(index)"
 					@change="onParamChange"
 					@param-context-menu="onParamContextMenu"
@@ -178,7 +171,7 @@
 					:param="param"
 					:value="getParamValue(index)"
 					:param-index="index"
-					:highlight="index === keyTargetIndex"
+					:highlight="isParamHighlighted(index)"
 					:morph-color="morphColorFor(index)"
 					@change="onParamChange"
 					@param-context-menu="onParamContextMenu"
@@ -193,7 +186,7 @@
 					:strip-height="SEQNOTE_STRIP_HEIGHT"
 					:zoom="seqNotePianoRollView.zoom"
 					:octave-offset="seqNotePianoRollView.octaveOffset"
-					:highlight="index === keyTargetIndex"
+					:highlight="isParamHighlighted(index)"
 					:morph-color="morphColorFor(index)"
 					:morph-range="morphRangeFor(index)"
 					@change="onParamChange"
@@ -270,7 +263,7 @@
 </template>
 <script setup lang="ts">
 	import { PANEL } from '@/constants/colors';
-	import { computed, onUnmounted } from 'vue';
+	import { computed, onUnmounted, provide } from 'vue';
 	import { useUiStore } from '../../store/ui';
 	import { useStatusHint } from '../../composables/useStatusHint';
 	import ModuleBackground from './ModuleBackground.vue';
@@ -567,6 +560,10 @@
 
 	const x = computed(() => (instance.value.horiz || 0) * MODULE_WIDTH);
 	const y = computed(() => (instance.value.vert || 0) * MODULE_ROW_HEIGHT);
+	provide(
+		'moduleOrigin',
+		computed(() => ({ x: x.value, y: y.value })),
+	); // ParamHighlight draws on top, outside this module
 
 	const search = useSearchReplace();
 	const searchArea = computed(() => (props.areaLabel === 'va' ? 'voice' : 'fx'));
@@ -582,6 +579,11 @@
 			const m = searchMatchOf(`param:${searchArea.value}:${moduleIdx.value}:${paramIndex}:${labelIndex}`);
 			return m ? [{ labelIndex, current: m === 'current' }] : [];
 		});
+	}
+
+	// The arrow keys' target and every found parameter (Params scope) get the selected-param marker.
+	function isParamHighlighted(paramIndex: number): boolean {
+		return paramIndex === keyTargetIndex.value || searchMatchOf(`value:${searchArea.value}:${moduleIdx.value}:${paramIndex}`) !== null;
 	}
 
 	const displayName = computed(() => {

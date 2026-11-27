@@ -39,10 +39,6 @@ describe('parseUxNumber', () => {
 		expect(parseUxNumber('200m')).toBe(200);
 		expect(parseUxNumber('440.00Hz')).toBe(440);
 	});
-
-	it('returns the bare number when unscaled', () => {
-		expect(parseUxNumber('1.32kHz', false)).toBe(1.32);
-	});
 });
 
 describe('matchParamValues', () => {
@@ -113,8 +109,17 @@ describe('matchParamValues', () => {
 		expect(parseUxNumber(matchParamValues(opts, '200m')[0].label)).toBeCloseTo(200, -1);
 	});
 
-	it('envelope sustain level (adsrL, numeric formatter): 32 lists the value showing 32', () => {
-		expect(matchParamValues(optionsFor('EnvLevel', false), '32')[0]).toEqual({ raw: 64, label: '32' });
+	it('a number without a unit counts in the base unit (ms, Hz)', () => {
+		expect(parseUxNumber(matchParamValues(optionsFor('EnvTime', false), '1500')[0].label)).toBeCloseTo(1500, -2); // 1.5s
+		const freq = matchParamValues(
+			optionsFor('FreqCoarse', true, { [findModule('FreqCoarse', true).moduleDef.params!.findIndex((p) => p.type.startsWith('FreqMode'))]: 1 }),
+			'1500',
+		);
+		expect(parseUxNumber(freq[0].label)).toBeCloseTo(1500, -2); // not a value showing 1.5
+	});
+
+	it('envelope sustain level (official UniPol): 32 lists the value showing 32.0', () => {
+		expect(matchParamValues(optionsFor('EnvLevel', false), '32')[0]).toEqual({ raw: 64, label: '32.0' });
 	});
 
 	it('LFO phase (lfoP, numeric formatter): 180 lists the value showing 180', () => {

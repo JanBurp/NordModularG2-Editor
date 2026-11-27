@@ -1,6 +1,6 @@
 import { reactive } from 'vue';
 
-export interface ToastEntry {
+interface ToastEntry {
 	id: number;
 	message: string;
 	error?: boolean;
@@ -8,7 +8,7 @@ export interface ToastEntry {
 	key?: string;
 }
 
-export interface ToastAction {
+interface ToastAction {
 	label: string;
 	run: () => Promise<boolean>; // false keeps the toast open (e.g. the action failed)
 }

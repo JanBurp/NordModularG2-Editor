@@ -5,6 +5,7 @@ import { getModule } from '../renderer/nmg2mods';
 import { useUiStore } from '../store/ui';
 import { MODULE_WIDTH, MODULE_ROW_HEIGHT } from '@/constants';
 import { isGrabModifierPressed } from '../utils/platform';
+import { clientToSvgPoint } from '../renderer/svgUtils';
 
 type DragState = {
 	indices: number[];
@@ -22,6 +23,12 @@ type ModuleDragInfo = {
 
 type DragGhost = { idx: number; x: number; y: number; height: number };
 
+type AreaKey = 'va' | 'fx';
+
+function canvasSvg(area: AreaKey): SVGSVGElement | null {
+	return document.querySelector<SVGSVGElement>(`[data-canvas-area="${area}"] svg`);
+}
+
 export function useModuleDrag(
 	getModules: () => any[],
 	onMove: (info: { indices: number[]; dCol: number; dRow: number; anchorIndex: number; isCopy: boolean }) => void,
@@ -31,6 +38,9 @@ export function useModuleDrag(
 	onLibraryDrop: (indices: number[]) => void,
 	// Copy of the dragged modules, for a drag released over another G2's window (useRemoteModuleDrop.ts)
 	getDragEntry: (indices: number[]) => ClipboardEntry,
+	// The canvas area the drag starts in; in split view the drop goes to the other area once the pointer crosses the split bar.
+	sourceArea: AreaKey,
+	onAreaDrop: (entry: ClipboardEntry, target: { col: number; row: number; area: AreaKey }, isCopy: boolean) => void,
 ): {
 	dragState: Ref<DragState | null>;
 	dragGhosts: ComputedRef<DragGhost[]>;
@@ -49,10 +59,16 @@ export function useModuleDrag(
 	let dragMoved = false;
 	// Built on the first exit from the window; while set, the pointer is outside it.
 	let remoteEntry: ClipboardEntry | null = null;
+	// Area the drop goes to (split view only), and the pointer's offset from the dragged block's top-left in canvas units.
+	let targetArea: AreaKey = sourceArea;
+	let grabOffset = { x: 0, y: 0 };
+	let areaEntry: ClipboardEntry | null = null;
+	// Set while the drop goes to the other area (its ghost is then drawn there, via ui.remoteDrag).
+	const areaDrop = ref<{ col: number; row: number; area: AreaKey } | null>(null);
 
 	const dragGhosts = computed<DragGhost[]>(() => {
 		const drag = dragState.value;
-		if (!drag) return [];
+		if (!drag || areaDrop.value) return [];
 		return drag.indices
 			.map((idx) => {
 				const start = drag.startPosByIndex.get(idx);
@@ -100,6 +116,12 @@ export function useModuleDrag(
 				if (m) startPosByIndex.set(id, { horiz: m.horiz, vert: m.vert });
 			}
 			if (startPosByIndex.size === 0) return;
+			const startPt = clientToSvgPoint(canvasSvg(sourceArea), dragStartClientX, dragStartClientY);
+			const starts = [...startPosByIndex.values()];
+			grabOffset = {
+				x: (startPt?.x ?? 0) - Math.min(...starts.map((p) => p.horiz)) * MODULE_WIDTH,
+				y: (startPt?.y ?? 0) - Math.min(...starts.map((p) => p.vert)) * MODULE_ROW_HEIGHT,
+			};
 			dragState.value = { indices, startPosByIndex, anchorIndex: dragModuleIndex, dxPx: 0, dyPx: 0 };
 			dragMoved = true;
 			ui.draggingModules = true;
@@ -107,6 +129,7 @@ export function useModuleDrag(
 		dragState.value = { ...dragState.value!, dxPx, dyPx };
 		overLibrary.value = isOverLibrary(e);
 		updateCopyCursor(e);
+		updateAreaTarget(e);
 		if (isOutsideWindow(e)) {
 			remoteEntry ??= getDragEntry(dragState.value.indices);
 			window.electronAPI?.drag?.move(e.screenX, e.screenY, remoteEntry);
@@ -114,6 +137,40 @@ export function useModuleDrag(
 			remoteEntry = null;
 			window.electronAPI?.drag?.leave();
 		}
+	}
+
+	// Split view: the split bar decides the drop area; on the bar itself the previous area stays.
+	// In the other area the ghost is drawn by that canvas, through ui.remoteDrag (PatchCanvas.vue).
+	function updateAreaTarget(e: MouseEvent) {
+		if (isOutsideWindow(e)) return clearAreaGhost();
+		const bar = ui.area === 2 ? document.querySelector('[data-area-split-bar]')?.getBoundingClientRect() : null;
+		if (!bar) targetArea = sourceArea;
+		else if (e.clientY < bar.top) targetArea = 'va';
+		else if (e.clientY > bar.bottom) targetArea = 'fx';
+		const pt = targetArea !== sourceArea ? clientToSvgPoint(canvasSvg(targetArea), e.clientX, e.clientY) : null;
+		if (!pt) {
+			clearAreaGhost();
+			return;
+		}
+		areaEntry ??= getDragEntry(dragState.value!.indices);
+		areaDrop.value = {
+			col: Math.max(0, Math.round((pt.x - grabOffset.x) / MODULE_WIDTH)),
+			row: Math.max(0, Math.round((pt.y - grabOffset.y) / MODULE_ROW_HEIGHT)),
+			area: targetArea,
+		};
+		ui.remoteDrag = { ...areaDrop.value, entry: areaEntry };
+	}
+
+	function clearAreaGhost() {
+		if (!areaDrop.value) return;
+		areaDrop.value = null;
+		ui.remoteDrag = null;
+	}
+
+	function resetAreaDrag() {
+		clearAreaGhost();
+		areaEntry = null;
+		targetArea = sourceArea;
 	}
 
 	function isOverLibrary(e: MouseEvent) {
@@ -133,6 +190,9 @@ export function useModuleDrag(
 		const moduleIndex = dragModuleIndex;
 		dragModuleIndex = null;
 		const drag = dragState.value;
+		const areaTarget = areaDrop.value;
+		const entry = areaEntry;
+		resetAreaDrag();
 		dragState.value = null;
 		overLibrary.value = false;
 		ui.draggingModules = false;
@@ -141,6 +201,8 @@ export function useModuleDrag(
 		} else if (drag && isOutsideWindow(e)) {
 			// Always a copy: the source patch stays untouched.
 			window.electronAPI?.drag?.drop(e.screenX, e.screenY, remoteEntry ?? getDragEntry(drag.indices));
+		} else if (areaTarget && entry) {
+			onAreaDrop(entry, areaTarget, isGrabModifierPressed(e));
 		} else if (drag && moduleIndex !== null) {
 			const anchorStart = drag.startPosByIndex.get(drag.anchorIndex)!;
 			const anchorTargetCol = Math.max(0, Math.round(anchorStart.horiz + drag.dxPx / MODULE_WIDTH));
@@ -165,6 +227,7 @@ export function useModuleDrag(
 		dragMoved = false;
 		if (remoteEntry) window.electronAPI?.drag?.leave();
 		remoteEntry = null;
+		resetAreaDrag();
 		document.body.style.cursor = '';
 		window.removeEventListener('mousemove', onModuleDragMove);
 		window.removeEventListener('mouseup', onModuleDragEnd);

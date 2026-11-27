@@ -329,7 +329,7 @@ static libusb_device_handle *g2_open_target(void) {
             g2_target_nports = 0;
         break;
     }
-    /* After a G2 self-reboot macOS re-enumerates it at a new address (duration run 2026-10-22: 0:4 -> 0:5)
+    /* After a G2 self-reboot macOS re-enumerates it at a new address (e.g. 0:4 -> 0:5)
      * while a slow manual replug gets the old one back: follow it on the same port path, like the official
      * editor, which keys its USB devices by IOKit locationID. */
     if (!g2_target_last_seen && moved && libusb_open(moved, &handle) == 0) {
@@ -406,8 +406,8 @@ int g2_connect_silent(void) {
 
 int g2_disconnect(void) {
     /* One-shot: leave the G2 quiet. Nobody reads its stream once we exit, and a G2 left
-     * streaming made the next one-shot's drain spin until killed, and a kill mid-bulk wedges
-     * the G2 (test:g2 2026-10-22). The daemon re-arms at startup anyway (lock/unlock cycle).
+     * streaming makes the next one-shot's drain spin until killed, and a kill mid-bulk wedges
+     * the G2. The daemon re-arms at startup anyway (lock/unlock cycle).
      * Daemon: unlock, i.e. the official editor's idle state (stream on; CSynth::CleanDirtyData
      * ends with START_COMM and nothing is sent on quit). do_reconnect() already zeroes
      * g2_stream_locked before calling this, so this is a no-op on that path. */
@@ -426,49 +426,6 @@ int g2_disconnect(void) {
 
 int g2_is_connected(void) {
     return g2.handle != NULL && g2.interface_claimed;
-}
-
-int g2_send_command(uint8_t *data, int length) {
-    int transferred = 0;
-    int ret;
-
-    if (!g2.handle) {
-        fprintf(stderr, "Not connected\n");
-        return G2_ERR;
-    }
-
-    ret = libusb_bulk_transfer(g2.handle, ENDPOINT_BULK_OUT, data, length, &transferred, USB_TIMEOUT_STANDARD_MS);
-    if (ret == LIBUSB_ERROR_PIPE) {
-        libusb_clear_halt(g2.handle, ENDPOINT_BULK_OUT);
-        ret = libusb_bulk_transfer(g2.handle, ENDPOINT_BULK_OUT, data, length, &transferred, USB_TIMEOUT_STANDARD_MS);
-    }
-    if (ret < 0) {
-        fprintf(stderr, "Write failed: %s\n", libusb_error_name(ret));
-        return G2_ERR_SEND;
-    }
-
-    return transferred;
-}
-
-int g2_recv_response(uint8_t *buffer, int size, int timeout_ms) {
-    int transferred = 0;
-    int ret;
-
-    if (!g2.handle) {
-        fprintf(stderr, "Not connected\n");
-        return G2_ERR;
-    }
-
-    ret = libusb_bulk_transfer(g2.handle, ENDPOINT_INTERRUPT_IN, buffer, size, &transferred, timeout_ms);
-    if (ret < 0) {
-        if (ret == LIBUSB_ERROR_TIMEOUT) {
-            return 0;
-        }
-        fprintf(stderr, "Read failed: %s\n", libusb_error_name(ret));
-        return G2_ERR_RECV;
-    }
-
-    return transferred;
 }
 
 static int send_frame(const char *fn, const uint8_t *buff, int len);
@@ -855,15 +812,15 @@ int recv_interrupt_with_retry(uint8_t *response, int size, int timeout_ms, int r
      * read - the same orphaned-payload wedge as below. */
     if (size > 16) size = 16;
     for (int i = 0; i < retries; i++) {
-        /* Use bulk_transfer even on the interrupt endpoint: g2_recv_response does
-         * the same and libusb_interrupt_transfer on macOS can ignore timeouts
+        /* Use bulk_transfer even on the interrupt endpoint: libusb_interrupt_transfer
+         * on macOS can ignore timeouts
          * after many rapid transfers, causing the watch loop to hang. */
         ret = libusb_bulk_transfer(g2.handle, ENDPOINT_INTERRUPT_IN, response, size, &transferred, timeout_ms);
         /* A header that lands right at the timeout comes back as LIBUSB_ERROR_TIMEOUT
          * with transferred == 16: the G2 has sent it, so it must be used. Dropping it
          * leaves its bulk payload unread on EP 0x82, every later bulk read is one
          * message behind, and the G2 stops answering until a power cycle.
-         * Hardware-confirmed: the listener hits this several times per test run. */
+         * The listener hits this regularly. */
         if (transferred > 0 && (ret == 0 || ret == LIBUSB_ERROR_TIMEOUT)) {
             debug_hex("recv", "direct", response, transferred);
             return transferred;
@@ -1045,10 +1002,9 @@ void discard_bulk(uint16_t sz) {
  * mirror of recv_bulk's loop above.
  * The G2 reads a message as a single byte stream prefixed with its own length,
  * so a partial write has to be completed from where it stopped: re-sending the
- * whole frame (as the callers used to do on a failed transfer) leaves the device
+ * whole frame on a failed transfer leaves the device
  * mid-message and it parses the leftover bytes as further molecules, answering
  * with a 0x7E code-3 NACK and never sending the marker the caller waits for.
- * Confirmed on hardware: performance bank location 16, a 34 KB .prf2.
  * A whole .prf2 goes out in one frame, which at the G2's real full-speed
  * throughput needs far more than USB_TIMEOUT_STANDARD_MS - the reference editor
  * uses 5000 ms (CUSBManager::TxData -> WritePipeTO).
@@ -1077,8 +1033,7 @@ static int send_frame(const char *fn, const uint8_t *buff, int len) {
                                        (uint8_t *)buff + sent, len - sent,
                                        &transferred, USB_TIMEOUT_SEND_MS);
         if (ret == LIBUSB_ERROR_PIPE) {
-            /* Endpoint halted - clear it and retry this chunk, the same
-             * recovery g2_send_command does. Leaving
+            /* Endpoint halted - clear it and retry this chunk. Leaving
              * a halt in place fails every later transfer on the endpoint, which
              * looks like "no USB connection" in the editor while the G2 itself
              * is perfectly fine. */
@@ -1138,7 +1093,7 @@ void g2_rearm(void) {
 }
 
 /* The G2 acks SUB_COMMAND_START_STOP (0x7d), STOP and START alike, with an embedded system ack
- * 62 | 01 0c 00 7f | crc (hardware-captured 2026-11-02; the reference editor sends
+ * 62 | 01 0c 00 7f | crc (the reference editor sends
  * CMSynthUnlockEditorSync through SendUserBubble, which waits for a reply). Here the ack is
  * drained with whatever else was already in flight until nothing more arrives. Also runs with the
  * listener active (g2_events.c, on the mode-change reply): then it drains the listener's queue. */

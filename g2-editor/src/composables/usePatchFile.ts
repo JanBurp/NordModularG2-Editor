@@ -63,10 +63,6 @@ export function usePatchFile() {
 		}
 	}
 
-	async function loadSlotPatch(index: number): Promise<{ name: string; patch: any } | null> {
-		return slotsStore.loadSlot(SLOT_LABELS[index]);
-	}
-
 	async function applyPerformanceFile(prf2: Prf2Data, name: string, rawHex: string, filepath: string, oldFileVersion: number | null): Promise<void> {
 		const connected = device.status === DeviceStatus.Connected;
 		if (connected) {
@@ -107,25 +103,6 @@ export function usePatchFile() {
 			device.updatePerfSettings({ performance: { name, focus: focusLabel, ...settings }, slots });
 			uiStore.setSlotInFocus(focusLabel);
 			uiStore.setGlobalPagesActive(settings.knobSourceGlobal);
-		}
-	}
-
-	async function handleFileLoad(event: Event): Promise<void> {
-		const input = event.target as HTMLInputElement;
-		const file = input.files?.[0];
-		if (!file) return;
-		try {
-			const buffer = await file.arrayBuffer();
-			const parser = new PatchParser(buffer);
-			const parsedPatch = parser.parse() as any;
-			const name = file.name.replace(/\.(pch2|prf2)$/i, '');
-			warnOnBadCrc(new Uint8Array(buffer), name);
-			const rawHex = stripFileHeader(new Uint8Array(buffer));
-			slotsStore.loadPatchFile(uiStore.slotInFocus, parsedPatch, name, rawHex, undefined, parser.oldFileVersion);
-			applyVariation(parsedPatch);
-		} catch (err) {
-			console.error('Failed to load patch file:', err);
-			showToast('Failed to load patch file — the file may be corrupt.');
 		}
 	}
 
@@ -267,10 +244,8 @@ export function usePatchFile() {
 	}
 
 	return {
-		handleFileLoad,
 		handlePatchSelect,
 		handlePerformanceSynthSelect,
-		loadSlotPatch,
 		loadInitPatch,
 		newPatch,
 		openFromElectronDialog,

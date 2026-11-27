@@ -1,7 +1,7 @@
 import type { ParamDefinition } from '../types/index.ts';
+import { DELAY_SYNC } from './paramText';
 
-const CLK_FORMAT =
-	'0 ~ 1/64T, 4 ~ 1/64, 8 ~ 1/32T, 12 ~ 1/64D, 16 ~ 1/32, 20 ~ 1/16T, 24 ~ 1/32D, 28 ~ 1/16, 32 ~ 1/16, 36 ~ 1/8T, 40 ~ 1/8T, 44 ~ 1/16D, 48 ~ 1/16D, 52 ~ 1/8, 56 ~ 1/8, 60 ~ 1/4T, 64 ~ 1/4T, 68 ~ 1/8D, 72 ~ 1/8D, 76 ~ 1/4, 80 ~ 1/4, 84 ~ 1/2T, 88 ~ 1/2T, 92 ~ 1/4D, 96 ~ 1/4D, 100 ~ 1/2, 104 ~ 1/2, 108 ~ 1/1T, 112 ~ 1/2D, 116 ~ 1/1, 120 ~ 1/1D, 124 ~ 2/1';
+const CLK_FORMAT = DELAY_SYNC.map((t, i) => `${i * 4} ~ ${t}`).join(', ');
 
 // prettier-ignore
 const parammap: Record<string, ParamDefinition> = {
@@ -38,10 +38,10 @@ const parammap: Record<string, ParamDefinition> = {
 	DxFeedback: { low: 0, high: 7, def: 0, defin: ['0 ~ 0, 1 ~ 1, 2 ~ 2, 3 ~ 3, 4 ~ 4, 5 ~ 5, 6 ~ 6, 7 ~ 7'], comments: '' },
 	EnvFollowAttack: { low: 0, high: 127, def: 0, defin: ['0 ~ Fast, 1 ~ 0.53m, 64 ~ 23.0m, 127 ~ 1.00s'], comments: '' },
 	EnvFollowRelease: { low: 0, high: 127, def: 20, defin: ['0 ~ 10.0m, 20 ~ 24.6m, 64 ~ 177m, 127 ~ 3.00s'], comments: '' },
-	EnvLevel: { f: 'adsrL', low: 0, high: 127, def: 0, defin: ['0 ~ 0.0, 126 ~ 63.0, 127 ~ 64.0'], comments: '' },
+	EnvLevel: { low: 0, high: 127, def: 0, defin: ['0 ~ 0.0, 126 ~ 63.0, 127 ~ 64.0'], comments: '' },
 	EnvNR: { names: ['N', 'R'], width: 14, low: 0, high: 1, def: 0, defin: ['0 ~ Normal, 1 ~ Reset'], comments: '' },
 	EnvShape_3: { bmp: 'Curve', width: 20, names: ['', '', '', ''], low: 0, high: 3, def: 0, defin: ['0 ~ LogExp, 1 ~ LinExp, 2 ~ ExpExp, 3 ~ LinLin'], comments: '' },
-	EnvTime: { f: 'adsrT', low: 0, high: 127, def: 0, defin: ['0 ~ 0.5m, 127 ~ 45.0s'], comments: '' },
+	EnvTime: { low: 0, high: 127, def: 0, defin: ['0 ~ 0.5m, 127 ~ 45.0s'], comments: '' },
 	EqdB: { low: 0, high: 127, def: 64, defin: ['0 ~ -18.0 dB, 64 ~ 0.0 dB, 127 ~ 18.0 dB'], comments: '' },
 	EqHiFreq: { width: 19, low: 0, high: 2, def: 0, defin: ['0 ~ 6K, 1 ~ 8K, 2 ~ 12K'], comments: '' },
 	EqLoFreq: { width: 19, low: 0, high: 2, def: 0, defin: ['0 ~ 80, 1 ~ 110, 2 ~ 160'], comments: '' },
@@ -53,19 +53,19 @@ const parammap: Record<string, ParamDefinition> = {
 	Fade21Mix: { low: 0, high: 127, def: 64, defin: ['0 ~ I1:127, 64 ~ Mute, 127 ~ I2:127'], comments: '' },
 	FlangerRate: { low: 0, high: 127, def: 64, defin: ['0 ~ 0.01 Hz, 64 ~ 1.46 Hz, 127 ~ 2.91 Hz'], comments: '' },
 	FlipFlopMode: { width: 32, img: 'ModeFF', h: 25, low: 0, high: 1, def: 0, defin: ['0 ~ D type, 1 ~ SR type'], comments: '' },
-	FltFreq: { f: 'filterFreq', low: 0, high: 127, def: 75, defin: ['0 ~ 13.75 Hz, 64 ~ 554.4Hz, 75 ~ 1.05 kHz, 127 ~ 21.1 kHz'], comments: '' },
+	FltFreq: { low: 0, high: 127, def: 75, defin: ['0 ~ 13.75 Hz, 64 ~ 554.4Hz, 75 ~ 1.05 kHz, 127 ~ 21.1 kHz'], comments: '' },
 	FltPhaseNotchCount: { low: 0, high: 5, def: 2, defin: ['0 ~ 1, 1 ~ 2, 2 ~ 3, 3 ~ 4, 4 ~ 5, 5 ~ 6'], comments: '' },
 	FltPhaseType: { width: 29, low: 0, high: 2, def: 0, defin: ['0 ~ Notch, 1 ~ Peak, 2 ~ Deep'], comments: '' },
 	FltSlope_1: { width: 17, mode: 'HR', names: ['6', '12'], low: 0, high: 1, def: 1, defin: ['0 ~ 6, 1 ~ 12'], comments: '' },
 	FltSlope_2: { width: 17, mode: 'HR', names: ['12', '24'], low: 0, high: 1, def: 0, defin: ['0 ~ 12, 1 ~ 24'], comments: '' },
 	FmLinTrk: { width: 35, low: 0, high: 1, def: 0, defin: ['0 ~ Lin, 1 ~ Trk'], comments: '' },
-	Freq_1: { f: 'filterFreq1', low: 0, high: 127, def: 64, defin: ['0 ~ 8.1758 Hz, 64 ~ 329.63 Hz, 127 ~ 12.55 kHz'], comments: '' },
-	Freq_2: { f: 'filterFreq2', low: 0, high: 127, def: 64, defin: ['0 ~ 100.0 Hz, 64 ~ 1.29 kHz, 127 ~ 16.0 kHz'], comments: '' },
+	Freq_1: { low: 0, high: 127, def: 64, defin: ['0 ~ 8.1758 Hz, 64 ~ 329.63 Hz, 127 ~ 12.55 kHz'], comments: '' },
+	Freq_2: { low: 0, high: 127, def: 64, defin: ['0 ~ 100.0 Hz, 64 ~ 1.29 kHz, 127 ~ 16.0 kHz'], comments: '' },
 	Freq_3: { low: 0, high: 127, def: 60, defin: ['0 ~20.00 Hz , 60 ~ 470.5 Hz, 64 ~ 580.8 Hz, 127 ~ 16.0 kHz'], comments: '' },
-	FreqCoarse: { f: 'OscFreq', low: 0, high: 127, def: 64, defin: ['0 ~ -64, 64 ~ 0, 127 ~ +63', '0 ~ 8.1756 Hz, 64 ~ 329.63 Hz, 127 ~ 12.55 kHz', '0 ~ x0.0248, 64 ~ x1.0000, 127 ~ x38.055', '0 ~ 0 Hz, 64 ~ 1:1, 127 ~ 64:1'], comments: 'Modes : Semi, Freq, Fac and Part' },
-	FreqFine: { f: 'OscFreq', low: 0, high: 127, def: 64, defin: ['0 ~ -50.0, 64 ~ +0.0, 127 ~ +49.2'], comments: 'In cents' },
-	FreqMode_2: { width: 29, names: ['Semi', 'Freq', 'Fac'], f: 'OscFreq', low: 0, high: 2, def: 0, defin: ['0 ~ Semi, 1 ~ Freq, 2 ~ Fac'], comments: '' },
-	FreqMode_3: { width: 29, names: ['Semi', 'Freq', 'Fac', 'Part'], f: 'OscFreq', low: 0, high: 3, def: 0, defin: ['0 ~ Semi, 1 ~ Freq, 2 ~ Fac, 3 ~ Part'], comments: '' },
+	FreqCoarse: { low: 0, high: 127, def: 64, defin: ['0 ~ -64, 64 ~ 0, 127 ~ +63', '0 ~ 8.1756 Hz, 64 ~ 329.63 Hz, 127 ~ 12.55 kHz', '0 ~ x0.0248, 64 ~ x1.0000, 127 ~ x38.055', '0 ~ 0 Hz, 64 ~ 1:1, 127 ~ 64:1'], comments: 'Modes : Semi, Freq, Fac and Part' },
+	FreqFine: { low: 0, high: 127, def: 64, defin: ['0 ~ -50.0, 64 ~ +0.0, 127 ~ +49.2'], comments: 'In cents' },
+	FreqMode_2: { width: 29, names: ['Semi', 'Freq', 'Fac'], low: 0, high: 2, def: 0, defin: ['0 ~ Semi, 1 ~ Freq, 2 ~ Fac'], comments: '' },
+	FreqMode_3: { width: 29, names: ['Semi', 'Freq', 'Fac', 'Part'], low: 0, high: 3, def: 0, defin: ['0 ~ Semi, 1 ~ Freq, 2 ~ Fac, 3 ~ Part'], comments: '' },
 	FreqShiftFreq: { low: 0, high: 127, def: 0, defin: ['0 ~ 0.000 Hz, 64 ~ 1.12 Hz, 127 ~ 8.78 Hz', '0 ~ 0.000 Hz, 64 ~ 12.5 Hz, 127 ~ 97.6 Hz', '0 ~ 0.000 Hz, 64 ~ 201 Hz, 127 ~ 1568 Hz'], comments: 'Sub, Lo, Hi. Determined by [FreqShiftRange]' },
 	FreqShiftRange: { width: 19, low: 0, high: 2, def: 0, defin: ['0 ~ Sub, 1 ~ Lo, 2 ~ Hi'], comments: 'Determines [FreqShiftFreq] range' },
 	GateMode: { width: 32, img: 'ModeGate', h: -21, low: 0, high: 5, def: 0, defin: ['0 ~ AND, 1 ~ NAND, 2 ~ OR, 3 ~ NOR, 4 ~ XOR, 5 ~ XNOR'], comments: '' },
@@ -83,10 +83,10 @@ const parammap: Record<string, ParamDefinition> = {
 	LevScaledB: { low: 0, high: 127, def: 64, defin: ['0 ~ -8.0 dB, 64 ~ 0.0 dB, 127 ~ 8.0 dB'], comments: '' },
 	LfoA_Waveform: { mode: 'HR', names: ['', '', '', '', '', ''], width: 17, bmp: 'LfoAWave', low: 0, high: 5, def: 0, defin: ['0 ~ Sine, 1 ~ Tri, 2 ~ Saw, 3 ~ Aqr, 4 ~ RndStep, 5 ~ Rnd'], comments: '' },
 	LfoB_Waveform: { mode: 'HR', names: ['', '', '', ''], width: 17, bmp: 'LfoBWave', low: 0, high: 3, def: 0, defin: ['0 ~ Sine, 1 ~ Tri, 2 ~ Saw, 3 ~ Square'], comments: '' },
-	LfoRange_3: { width: 41, f: 'rateLo', low: 0, high: 3, def: 1, defin: ['0 ~ Sub, 1 ~ Lo, 2 ~ Hi, 3 ~ BPM'], comments: 'Determines [LfoRate_3]' },
-	LfoRange_4: { width: 41, f: 'rateLo', low: 0, high: 4, def: 0, defin: ['0 ~ Rate Sub, 1 ~ Rate Lo, 2 ~ Rate Hi, 3 ~ BPM, 4 ~ Clock'], comments: 'Determines [LfoRate_4]' },
-	LfoRate_3: { f: 'rateLo', low: 0, high: 127, def: 1, defin: ['0 ~ 699s, 127 ~ 5.46s', '1 ~ 62.9s, 127 ~ 24.4 Hz', '2 ~ 0.26 Hz, 127 ~ 392 Hz', '3 ~ 24, 127 ~ 214'], comments: 'Sub, Lo, Hi, BPM =BPM is the same as for RateBpm). Determined by [LfoRange_3]' },
-	LfoRate_4: { f: 'rateLo', low: 0, high: 127, def: 1, defin: ['0 ~ 699s, 127 ~ 5.46s', '1 ~ 62.9s, 127 ~ 24.4 Hz', '2 ~ 0.26 Hz, 127 ~ 392 Hz', '3 ~ 24, 127 ~ 214', '4 ~ 64/1, 64 ~ 1/4D, 127 ~ 1/64T'], comments: 'Sub, Lo, Hi, BPM, Clock =BPM is the same as for RateBpm). Determined by [LfoRange_4]' },
+	LfoRange_3: { width: 41, low: 0, high: 3, def: 1, defin: ['0 ~ Sub, 1 ~ Lo, 2 ~ Hi, 3 ~ BPM'], comments: 'Determines [LfoRate_3]' },
+	LfoRange_4: { width: 41, low: 0, high: 4, def: 0, defin: ['0 ~ Rate Sub, 1 ~ Rate Lo, 2 ~ Rate Hi, 3 ~ BPM, 4 ~ Clock'], comments: 'Determines [LfoRate_4]' },
+	LfoRate_3: { low: 0, high: 127, def: 1, defin: ['0 ~ 699s, 127 ~ 5.46s', '1 ~ 62.9s, 127 ~ 24.4 Hz', '2 ~ 0.26 Hz, 127 ~ 392 Hz', '3 ~ 24, 127 ~ 214'], comments: 'Sub, Lo, Hi, BPM =BPM is the same as for RateBpm). Determined by [LfoRange_3]' },
+	LfoRate_4: { low: 0, high: 127, def: 1, defin: ['0 ~ 699s, 127 ~ 5.46s', '1 ~ 62.9s, 127 ~ 24.4 Hz', '2 ~ 0.26 Hz, 127 ~ 392 Hz', '3 ~ 24, 127 ~ 214', '4 ~ 64/1, 64 ~ 1/4D, 127 ~ 1/64T'], comments: 'Sub, Lo, Hi, BPM, Clock =BPM is the same as for RateBpm). Determined by [LfoRange_4]' },
 	LfoShpA__Waveform: { mode: 'HR', names: ['', '', '', '', '', ''], width: 17, bmp: 'LfoShpAWave', low: 0, high: 5, def: 0, defin: ['0 ~ Sine, 1 ~ CosBell, 2 ~ TriBell, 3 ~ Saw2Tri, 4 ~ Sqr2Tri, 5 ~ Sqr'], comments: '' },
 	LfoShpAPW: { low: 0, high: 127, def: 0, defin: ['0 ~ 1%, 64 ~ 50%, 127 ~ 98%'], comments: '' },
 	LfoWaveform_1: { width: 22, img: 'ModeLfoC', low: 0, high: 7, def: 0, defin: ['0 ~ Sine, 1 ~ Tri, 2 ~ Saw, 3 ~ Square, 4 ~ RndStep, 5 ~ Rnd, 6 ~ RndPulse, 7 ~ RndRoundedPulse'], comments: '' },
@@ -103,7 +103,7 @@ const parammap: Record<string, ParamDefinition> = {
 	MidiCh_17: { low: 0, high: 17, def: 0, defin: ['0 ~ Ch1, 1 ~ Ch2, 2 ~ Ch3, 3 ~ Ch4, 4 ~ Ch5, 5 ~ Ch6, 6 ~ Ch7, 7 ~ Ch8, 8 ~ Ch9, 9 ~ Ch10, 10 ~ Ch11, 11 ~ Ch12, 12 ~ Ch13, 13 ~ Ch14, 14 ~ Ch15, 15 ~ Ch16, 16 ~ This, 17 ~ Keyb'], comments: '' },
 	MidiCh_20: { low: 0, high: 20, def: 0, defin: ['0 ~ Ch1, 1 ~ Ch2, 2 ~ Ch3, 3 ~ Ch4, 4 ~ Ch5, 5 ~ Ch6, 6 ~ Ch7, 7 ~ Ch8, 8 ~ Ch9, 9 ~ Ch10, 10 ~ Ch11, 11 ~ Ch12, 12 ~ Ch13, 13 ~ Ch14, 14 ~ Ch15, 15 ~ Ch16, 16 ~ This, 17 ~ Slot A, 18 ~ Slot B, 19 ~ Slot C, 20 ~ Slot D'], comments: '' },
 	MidiData: { low: 0, high: 127, def: 0, defin: ['0 ~ 0, 127 ~ 127'], comments: 'One to one mapping with MIDI data values' },
-	MidiNote: { f: 'MidiNote', low: 0, high: 127, def: 64, defin: ['0 ~ C-1, 64 ~ E4, 127 ~ G9'], comments: 'MIDI Notes' },
+	MidiNote: { low: 0, high: 127, def: 64, defin: ['0 ~ C-1, 64 ~ E4, 127 ~ G9'], comments: 'MIDI Notes' },
 	MixInvert: { names: ['Inv'], width: 17, low: 0, high: 1, def: 0, defin: ['0 ~ Normal, 1 ~ Inverted'], comments: '' },
 	MixLevel: { low: 0, high: 127, def: 0, defin: ['0 ~ 0, 64 ~ 50, 127 ~ 100', '0 ~ 0, 64 ~ 50, 127 ~ 100', '0 ~ -{00}, 64 ~ -17.6, 127 ~ -0'], comments: 'Lin, Exp, dB' },
 	ModAmtInvert: { width: 29, low: 0, high: 1, def: 0, defin: ['0 ~ m, 1 ~ 1-m'], comments: '' },
@@ -143,7 +143,7 @@ const parammap: Record<string, ParamDefinition> = {
 	Pad_3: { width: 29, low: 0, high: 2, def: 0, defin: ['0 ~ 0 dB, 1 ~ -6 dB, 2 ~ -12 dB'], comments: '' },
 	Pad_4: { width: 29, low: 0, high: 3, def: 1, defin: ['0 ~ +6 dB, 1 ~ 0 dB, 2 ~ -6 dB, 3 ~ -12 dB'], comments: '' },
 	PartialRange: { low: 0, high: 127, def: 0, defin: ['0 ~ {+-}0, 1 ~ {+-}0, 64 ~ {+-}32, 65 ~ {+-}32*, 126 ~ {+-}63*, 126 ~ {+-}63*'], comments: '* clipped at {+-}32 and the lowest bit is not effective' },
-	Phase: { f: 'lfoP', low: 0, high: 127, def: 0, defin: ['0 ~ 0, 64 ~ 180, 127 ~ 357'], comments: 'In degrees, 360 degrees in a full circle' },
+	Phase: { low: 0, high: 127, def: 0, defin: ['0 ~ 0, 64 ~ 180, 127 ~ 357'], comments: 'In degrees, 360 degrees in a full circle' },
 	PhaserFreq: { low: 0, high: 127, def: 64, defin: ['0 ~ 0.05 Hz, 64 ~ 2.98 Hz, 127 ~ 11.6 Hz'], comments: '' },
 	PhaserType: { width: 39, low: 0, high: 1, def: 0, defin: ['0 ~ Type I, 1 ~ Type II'], comments: '' },
 	PolyMono: { width: 29, low: 0, high: 1, def: 0, defin: ['0 ~ Poly, 1 ~ Mono'], comments: '' },
@@ -158,7 +158,7 @@ const parammap: Record<string, ParamDefinition> = {
 	Range_128: { low: 0, high: 127, def: 0, defin: ['0 ~ 1, 127 ~ 128'], comments: 'Mapping of origin zero to origin one' },
 	Range_64: { low: 0, high: 127, def: 0, defin: ['0 ~ 0.0, 1 ~ 0.5, 64 ~ 32.0, 126 ~ 63.0, 127 ~ 64.0'], comments: '' },
 	RangeBip_128: { low: 0, high: 127, def: 64, defin: ['0 ~ -64, 64 ~ 0, 126 ~ 62, 127 ~ 64'], comments: '' },
-	RateBpm: { f: 'rateBPM', low: 0, high: 127, def: 64, defin: ['0 ~ 24 BPM, 64 ~ 120 BPM, 127 ~ 214 BPM'], comments: '' },
+	RateBpm: { low: 0, high: 127, def: 64, defin: ['0 ~ 24 BPM, 64 ~ 120 BPM, 127 ~ 214 BPM'], comments: '' },
 	RatioFixed: { width: 35, names: ['Ratio', 'Fixed'], low: 0, high: 1, def: 0, defin: ['0 ~ Ratio, 1 ~ Fixed'], comments: '' },
 	RectMode: { mode: 'HR', names: ['', '', '', ''], width: 22, bmp: 'Rect', low: 0, high: 3, def: 0, defin: ['0 ~ Half wave positive, 1 ~ Half wave negative, 2 ~ Full wave positive, 3 ~ Full wave negative'], comments: '' },
 	ResonAlg: { names: ['String1', 'String2', 'Tube1', 'Tube2', 'Tube3'], rows: 1, width: 44, low: 0, high: 4, def: 0, defin: ['0 ~ String1, 1 ~ String2, 2 ~ Tube1, 3 ~ Tube2, 4 ~ Tube3'], comments: '' },
@@ -170,7 +170,7 @@ const parammap: Record<string, ParamDefinition> = {
 	RoomType: { width: 44, height: 14, low: 0, high: 3, def: 0, defin: ['0 ~ Small, 1 ~ Medium, 2 ~ Large, 3 ~ Hall'], comments: 'Determines ranges for [ReverbTime]' },
 	SaturateCurve: { width: 12, names: ['1', '2', '3', '4'], low: 0, high: 3, def: 0, defin: ['0 ~ 1, 1 ~ 2, 2 ~ 3, 3 ~ 4'], comments: '' },
 	ScratchDelay: { width: 35, low: 0, high: 3, def: 2, defin: ['0 ~ 12.5m, 1 ~ 25m, 2 ~ 50m, 3 ~ 100m'], comments: 'mili seconds' },
-	ScratchRatio: { f: 'pitchShuttle', low: 0, high: 127, def: 80, defin: ['0 ~ - x4.00, 64 ~ x0, 80 ~ x1.00, 127 ~ x4.00'], comments: 'negative speeds mean backwards playing' },
+	ScratchRatio: { low: 0, high: 127, def: 80, defin: ['0 ~ - x4.00, 64 ~ x0, 80 ~ x1.00, 127 ~ x4.00'], comments: 'negative speeds mean backwards playing' },
 	SeqCtrlXFade: { width: 24, low: 0, high: 3, def: 0, defin: ['0 ~ Off, 1 ~ 25%, 2 ~ 50%, 3 ~ 100%'], comments: '' },
 	SeqLen: { low: 0, high: 15, def: 0, defin: ['0 ~ 1, 1 ~ 2, 2 ~ 3, 3 ~ 4, 4 ~ 5, 5 ~ 6, 6 ~ 7, 7 ~ 8, 8 ~ 9, 9 ~ 10, 10 ~ 11, 11 ~ 12, 12 ~ 13, 13 ~ 14, 14 ~ 15, 15 ~ 16'], comments: '' },
 	ShpExpCurve: { width: 15, names: ['x2', 'x3', 'x4', 'x5'], low: 0, high: 3, def: 0, defin: ['0 ~ x2, 1 ~ x3, 2 ~ x4, 3 ~ x5'], comments: '' },
@@ -197,136 +197,6 @@ const parammap: Record<string, ParamDefinition> = {
 
 export function getParam(name: string): ParamDefinition | undefined {
 	return parammap[name];
-}
-
-export function adsrT(i: number): string {
-	const t = [
-		0.5, 0.6, 0.7, 0.9, 1.1, 1.3, 1.5, 1.8, 2.1, 2.5, 3.0, 3.5, 4.0, 4.7, 5.5, 6.3, 7.3, 8.4, 9.7, 11.1, 12.7, 14.5, 16.5, 18.7, 21.2, 24.0, 27.1, 30.6,
-		34.4, 38.7, 43.4, 48.6, 54.3, 60.6, 67.6, 75.2, 83.6, 92.8, 103, 114, 126, 139, 153, 169, 186, 204, 224, 246, 269, 295, 322, 352, 384, 419, 456, 496,
-		540, 586, 636, 690, 748, 810, 876, 947, 1020, 1100, 1190, 1280, 1380, 1490, 1600, 1720, 1850, 1990, 2130, 2280, 2450, 2620, 2810, 3000, 3210, 3430,
-		3660, 3910, 4170, 4450, 4740, 5050, 5370, 5720, 6080, 6470, 6870, 7300, 7750, 8220, 8720, 9250, 9800, 10400, 11000, 11600, 12300, 13000, 13800, 14600,
-		15400, 16200, 17100, 18100, 19100, 20100, 21200, 22400, 23500, 24800, 26100, 27500, 28900, 30400, 32000, 33600, 35300, 37100, 38900, 40900, 42900,
-		45000,
-	][Math.floor(i)];
-	return t < 1000 ? t + 'm' : t / 1000 + 's';
-}
-
-export function adsrL(i: number): number {
-	let o = Math.floor(i) / 2;
-	if (o > 63) o = 64;
-	return o;
-}
-
-export function lfoP(i: number): number {
-	return Math.round(i < 127 ? i * 2.8125 : 359);
-}
-
-export function rateBPM(i: number): string {
-	i = Math.floor(i);
-	return ((i < 32 && 24 + i * 2) || (i > 95 && -40 + i * 2) || 56 + i) + 'BPM';
-}
-
-// Scratch ratio — official ParamText::PitchShuttle: 1/16 per step from centre, top step pinned to x4.00
-export function pitchShuttle(i: number): string {
-	if (i === 64) return 'x0';
-	if (i === 127) return 'x4.00';
-	return (i < 64 ? '- x' : 'x') + (Math.abs(i - 64) / 16).toFixed(2);
-}
-
-const _clk = [
-	'64/1',
-	'48/1',
-	'32/1',
-	'24/1',
-	'16/1',
-	'12/1',
-	'8/1',
-	'6/1',
-	'4/1',
-	'3/1',
-	'2/1',
-	'1/1D',
-	'1/1',
-	'1/2D',
-	'1/1T',
-	'1/2',
-	'1/4D',
-	'1/2T',
-	'1/4',
-	'1/8D',
-	'1/4T',
-	'1/8',
-	'1/16D',
-	'1/8T',
-	'1/16',
-	'1/32D',
-	'1/16T',
-	'1/32',
-	'1/64D',
-	'1/32T',
-	'1/64',
-	'1/64T',
-];
-
-function numberFormat(value: number) {
-	return (Math.round(value * 100) / 100).toFixed(1);
-}
-
-export function rateLo(i: number, con: unknown, tw: unknown): string | undefined {
-	if (!tw) return;
-	const ca = (tw as { ca?: number[] }).ca;
-	if (!ca) return;
-	const c0 = (con as Record<string, { l: number }>)[ca[0]];
-	const c1 = (con as Record<string, { l: number }>)[ca[1]];
-	if (!c0 || !c1) return;
-	i = c0.l;
-	const bf = [{ b: 0.09259, f: 1.06733 }, { b: 0.64, f: 1.05946309436 }, { b: 10.3, f: 1.05946309436 }, 0, 1][c1.l];
-	if (bf === undefined) return;
-	if (bf == 0) return rateBPM(i).slice(0, -3);
-	if (bf == 1) return _clk[i >> 2];
-	const r = (bf as { b: number; f: number }).b / Math.pow((bf as { b: number; f: number }).f, 64 - Math.floor(i));
-	const sec = numberFormat(1 / r);
-	// sec.toFixed(1);
-	return (r < 0.1 && sec + 's') || r.toFixed((r < 10 && 2) || 1) + 'Hz';
-}
-
-export function OscFreq(i: number, con: unknown, tw: unknown): string | undefined {
-	if (!tw) return;
-	const ca = (tw as { ca?: number[] }).ca;
-	if (!ca) return;
-	const cc = con as Record<string, { l: number }>;
-	if (!cc[ca[0]] || !cc[ca[1]] || !cc[ca[2]]) return;
-	const c = Math.floor(cc[ca[0]].l);
-	const f = Math.floor(cc[ca[1]].l);
-	const m = cc[ca[2]].l;
-	let r: number;
-	switch (m) {
-		case 0:
-			return (c > 63 ? '+' : '') + (c - 64).toFixed(0) + '\xA0\xA0\xA0' + (f > 63 ? '+' : '') + (((f - 64) * 1) / 1.28).toFixed(0);
-		case 1:
-			r = 339.134 / Math.pow(1.05946309436, 64 - (c - 0.5 + ((f - 63) * 1) / 128));
-			return r < 1000 ? r.toFixed((r < 100 && 3) || 2) + 'Hz' : (r / 1000).toFixed((r < 10000 && 3) || 2) + 'kHz';
-		case 2:
-			r = 1.0288383386318507 / Math.pow(1.05946309436, 64 - (c - 0.5 + ((f - 63) * 1) / 128));
-			return 'x' + r.toFixed((r < 10 && 6) || 5);
-		case 3:
-			return (c > 63 ? c - 63 + ':1' : '1:' + Math.abs(c - 65)) + '\xA0\xA0\xA0' + (f > 63 ? '+' : '') + (((f - 64) * 1) / 1.28).toFixed(0);
-	}
-}
-
-export function filterFreq(i: number): string {
-	const r = 554.4 / Math.pow(1.05946309436, 64 - i);
-	return r < 1000 ? r.toFixed((r < 100 && 3) || 2) + 'Hz' : (r / 1000).toFixed((r < 10000 && 3) || 2) + 'kHz';
-}
-
-export function filterFreq2(i: number): string {
-	const r = 1290 / Math.pow(1 + 0.05946309436 / 1.465, 64 - i);
-	return r < 1000 ? r.toFixed((r < 100 && 3) || 2) + 'Hz' : (r / 1000).toFixed((r < 10000 && 3) || 2) + 'kHz';
-}
-
-export function filterFreq1(i: number): string {
-	const r = 329.63 / Math.pow(1.05946309436, 64 - i);
-	return r < 1000 ? r.toFixed((r < 100 && 3) || 2) + 'Hz' : (r / 1000).toFixed((r < 10000 && 3) || 2) + 'kHz';
 }
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
