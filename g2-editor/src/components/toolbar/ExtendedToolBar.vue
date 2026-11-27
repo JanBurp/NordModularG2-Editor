@@ -10,8 +10,8 @@
 	     Spacing is gap, not margins, so wrapped rows start flush left.
 	     Short window (useShortWindow): slim rows — Undo/New/Init as a 2×2 grid, mini load meter; ModulePicker and
 	     MorphGroups slim themselves. -->
-	<ToolBar class="gap-x-6!">
-		<div class="gap-1 -ml-1 -mr-4 @max-[1550px]/toolbar:hidden" :class="short ? 'grid grid-cols-2' : 'flex flex-col'">
+	<ToolBar class="gap-x-2!">
+		<div class="gap-1 -ml-1 @max-[1550px]/toolbar:hidden" :class="short ? 'grid grid-cols-2' : 'flex flex-col'">
 			<UndoRedo />
 			<Button variant="default" size="xs" hint="newPatch" @click="patchFile.newPatch()">New</Button>
 			<Button variant="default" size="xs" hint="initPatch" @click="patchFile.loadInitPatch(1)">Init 1</Button>
@@ -28,6 +28,9 @@
 			<CPU :compact="mode === 'compact'" :mini="short" />
 		</div>
 
+		<!-- hidden (keys too, see App.vue) while the big Patch Mutator is open -->
+		<MiniMutator v-if="!settingsStore.patchMutatorVisible" />
+
 		<MorphGroups />
 	</ToolBar>
 </template>
@@ -40,11 +43,14 @@
 	import CPU from './CPU.vue';
 	import MorphGroups from './MorphGroups.vue';
 	import ParameterPagesGroup from './ParameterPagesGroup.vue';
+	import MiniMutator from './MiniMutator.vue';
 	import { usePatchFile } from '../../composables/usePatchFile';
 	import { useShortWindow } from '../../composables/useShortWindow';
+	import { useSettingsStore } from '../../store/settings';
 
 	withDefaults(defineProps<{ mode?: 'classic' | 'compact' }>(), { mode: 'classic' });
 
 	const patchFile = usePatchFile();
+	const settingsStore = useSettingsStore();
 	const short = useShortWindow();
 </script>

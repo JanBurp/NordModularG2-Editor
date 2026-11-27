@@ -1,6 +1,6 @@
 <template>
 	<div
-		class="relative bg-surface-2 rounded px-2 flex cursor-pointer"
+		class="relative bg-surface-2 rounded px-1 flex cursor-pointer"
 		:class="mini ? 'h-6 gap-3 items-center' : 'h-full py-1 flex-col justify-around'"
 		data-testid="load-meter"
 		@click="detailsOpen = !detailsOpen"
@@ -16,9 +16,9 @@
 			<CPUpart :value="va.memory" :large="!mini" />
 			<span
 				v-if="!compact && !mini"
-				class="text-[10px] text-content-muted ml-1 whitespace-nowrap @max-[1414px]/toolbar:hidden"
+				class="text-[10px] text-content-muted ml-1 whitespace-nowrap @max-[1414px]/toolbar:hidden flex-col"
 				data-testid="area-counts-va"
-				>{{ va.modules }}m/{{ va.cables }}c</span
+				>{{ va.modules }}m<br />{{ va.cables }}c</span
 			>
 		</div>
 		<div class="flex gap-1 items-center">
@@ -29,7 +29,7 @@
 				v-if="!compact && !mini"
 				class="text-[10px] text-content-muted ml-1 whitespace-nowrap @max-[1414px]/toolbar:hidden"
 				data-testid="area-counts-fx"
-				>{{ fx.modules }}m/{{ fx.cables }}c</span
+				>{{ fx.modules }}m<br />{{ fx.cables }}c</span
 			>
 		</div>
 		<!-- Per-resource breakdown, as in the early official Patch Settings dialog ("Resources used, PVA / CVA in %") -->

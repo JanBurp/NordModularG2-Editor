@@ -35,11 +35,6 @@
 		<ColorPicker />
 		<CableVisibilitySelector />
 		<ToolBarDivider />
-		<!-- hidden (keys too, see App.vue) while the big Patch Mutator is open -->
-		<template v-if="!settingsStore.patchMutatorVisible">
-			<MiniMutator />
-			<ToolBarDivider />
-		</template>
 		<PatchLevel />
 	</ToolBar>
 </template>
@@ -57,12 +52,10 @@
 	import PatchLevel from './PatchLevel.vue';
 	import { useSlotsStore } from '../../store/slots';
 	import { useUiStore } from '../../store/ui';
-	import { useSettingsStore } from '../../store/settings';
 	import { useContextMenu } from '../../composables/useContextMenu';
 	import { SOUND_CATEGORIES as soundCategories, VARIATION_OPTIONS } from '../../constants';
 	import { VOICES } from '../../types/patch';
 	import ColorPicker from '../common/ColorPicker.vue';
-	import MiniMutator from './MiniMutator.vue';
 
 	withDefaults(defineProps<{ patchName: string; mode?: 'classic' | 'compact' }>(), { mode: 'classic' });
 	const emit = defineEmits<{
@@ -72,7 +65,6 @@
 
 	const slotsStore = useSlotsStore();
 	const uiStore = useUiStore();
-	const settingsStore = useSettingsStore();
 
 	const currentPatch = computed(() => slotsStore.getPatchForSlot(uiStore.slotInFocus));
 
