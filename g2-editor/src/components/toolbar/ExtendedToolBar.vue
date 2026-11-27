@@ -27,8 +27,8 @@
 			<CPU :compact="mode === 'compact'" :mini="short" />
 		</div>
 
-		<!-- hidden (keys too, see App.vue) while the big Patch Mutator is open -->
-		<MiniMutator v-if="!settingsStore.patchMutatorVisible" />
+		<!-- user preference, set in the Patch Mutator pane (hides the U/N keys too, see App.vue) -->
+		<MiniMutator v-if="settingsStore.showMiniMutator" />
 
 		<MorphGroups />
 	</ToolBar>

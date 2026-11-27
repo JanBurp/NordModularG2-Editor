@@ -874,7 +874,7 @@
 					return;
 				case 'u':
 				case 'n':
-					if (settingsStore.patchMutatorVisible) return; // Mini Mutator hidden while the big one is open
+					if (!settingsStore.showMiniMutator) return; // Mini Mutator hidden by the user (Patch Mutator pane)
 					e.preventDefault();
 					void useMutatorStore().mutateCurrent(e.key === 'u' ? 'mutate' : 'randomize');
 					return;

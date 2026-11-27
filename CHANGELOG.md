@@ -27,6 +27,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Set Value: a number without a unit counts in Hz or ms (1500 = 1.5kHz, 200 = 200ms), as in Find & Replace
 - ModulePicker has a full module preview
 - Better visible hover/selected param
+- Hidden modules now in Filter category (saves space in toolbar)
 
 ### Fixed
 - About window stayed open behind the "USB Driver Problem" dialog and after the driver install

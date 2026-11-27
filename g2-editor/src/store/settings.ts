@@ -53,6 +53,7 @@ export const useSettingsStore = defineStore('settings', {
 		patchAdjusterOpen: true as boolean, // collapsible sections of the Patch Mutator pane
 		patchMutatorOpen: true as boolean,
 		patchMutatorKeysOpen: true as boolean,
+		showMiniMutator: true as boolean, // Mini Mutator in the ExtendedToolBar (and its U/N keys)
 		browserSortMode: 'location' as PatchSortMode,
 		organizerSortModes: ['location', 'location'] as [PatchSortMode, PatchSortMode], // Bank Organizer left/right column
 		organizerSortLinked: false as boolean, // both columns use the same sort
