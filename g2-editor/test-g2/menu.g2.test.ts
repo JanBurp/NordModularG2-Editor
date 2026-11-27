@@ -36,8 +36,8 @@ describe.skipIf(!inject('g2') || process.platform !== 'darwin')('Synth menu on a
 		await g?.close();
 	});
 
-	// Daemon exit + reconnect used to clear the main process's active session id for good: the menu then
-	// showed the not-connected default (all Synth items dimmed) until the window was refocused.
+	// Guards against daemon exit + reconnect clearing the main process's active session id for good: the menu
+	// then shows the not-connected default (all Synth items dimmed) until the window is refocused.
 	it('Synth items are enabled again after the daemon exits and the editor reconnects', async () => {
 		expect(disabled(await synthMenuWhen(g!, true))).toEqual([]);
 

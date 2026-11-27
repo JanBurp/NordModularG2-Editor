@@ -64,7 +64,7 @@ export function useMidiControl(ctx: TargetContext): void {
 	let learnProbe: { profileId: string; target: string; value: number } | null = null; // just-learned CC, for learnMode
 
 	// The G2's USB note input (play-note) is one key: a note-on while another is held is ignored and
-	// leaves the held note stuck (hardware-verified 2026-11-25). So forwarding is mono, last-note
+	// leaves the held note stuck. So forwarding is mono, last-note
 	// priority: the newest held key sounds (the previous one is released first), and releasing it
 	// falls back to the newest key still held.
 	const heldKeys: { note: number; velocity: number }[] = []; // keys down on the controller, oldest first

@@ -25,7 +25,7 @@ Reference derived from the CLI source in `cli/src/g2_device.c`, `cli/include/def
 - Stale interrupt drain: 20 ms (`USB_TIMEOUT_STALE_MS`)
 - Pending-notification drain: 50 ms (`USB_TIMEOUT_DRAIN_MS`)
 - Drain upper bound: 1000 ms (`USB_DRAIN_MAX_MS`). A streaming G2 is never quiet, so a drain stops here (see §19)
-- Standard command/response: 500 ms (`USB_TIMEOUT_STANDARD_MS`). It used to be 100 ms, which was too tight under LED/VU telemetry load.
+- Standard command/response: 500 ms (`USB_TIMEOUT_STANDARD_MS`). 100 ms is too tight under LED/VU telemetry load.
 - Long (patch name, slow ops): 2000 ms (`USB_TIMEOUT_LONG_MS`)
 - Bulk-OUT write: 5000 ms (`USB_TIMEOUT_SEND_MS`). A whole `.prf2` is ~34 KB. A partial write resumes at the offset already sent.
 - Send delay (after every bulk write): 10 ms (`USB_SEND_DELAY_US`)
@@ -195,8 +195,7 @@ Response: Embedded ACK.
 
 ### Daemon connect sequence
 
-The daemon (and a reconnect) runs the full sequence, as captured with `g2-cli --debug daemon`
-(2026-11-02):
+The daemon (and a reconnect) runs the full sequence, as `g2-cli --debug daemon` shows it:
 
 ```
 1. CMD_INIT (0x80)                      → extended reply, bulk[0] = 0x80
@@ -231,7 +230,7 @@ However, some commands that need to be version-matched use the **performance ver
 | `0x02` | GET_SYNTH_SETTINGS | — | Extended bulk (§10) |
 | `0x03` | SET_SYNTH_SETTINGS | synth settings payload (§10a) | Embedded ACK |
 | `0x04` | GET_ASSIGNED_VOICES *(not implemented yet)* | — | Embedded; 4 voice counts at `[5..8]` |
-| `0x0A ss bb ll` | RETRIEVE (bank→slot) | slot (0-3), bank (0-based), location (0-based) | Embedded ACK |
+| `0x0A ss bb ll` | RETRIEVE (bank→slot) | slot (0-3, 4 = performance), bank (0-based), location (0-based, 0-127: all 128 locations, as `select-patch`/`select-perf` accept 1-128) | Embedded ACK |
 | `0x0B ss bb ll` | STORE (slot→bank) | slot (0-3 = patch in slot A-D, 4 = the performance), bank (0-based), location (0-based) | Embedded ACK |
 | `0x0C tt bb ll 00` | CLEAR | file_type (0=patch,1=perf), bank, location, `0x00` | Embedded ACK |
 | `0x0E tt bb ff tt 00` | CLEAR_BANK | file_type, bank, from_loc, bank, to_loc, `0x00` | Embedded ACK |
@@ -241,10 +240,15 @@ However, some commands that need to be version-matched use the **performance ver
 | `0x28 ss` | GET_PATCH_NAME (sys) | `ss`=slot (0-3) | Embedded; name at `response[5+]` |
 | `0x35 ss` | GET_PATCH_VERSION | `ss`=slot (0-3) | Embedded; version at `response[6]` |
 | `0x3B` | GET_MASTER_CLOCK *(not implemented yet)* | — | Embedded (`R_EXT_MASTER_CLOCK`) |
-| `0x3E mm ss` | SET_PERF_MODE | `mm`=mode (0=patch, 1=performance), `ss`=SHIFT state (0=plain PERF, 1=SHIFT+PERF: patch→perf creates a new performance from the slot patches, perf→patch keeps its patches in the slots; hardware-verified) | Bulk `0x0C/0x1F` version_update (see §13) |
+| `0x3E mm ss` | SET_PERF_MODE | `mm`=mode (0=patch, 1=performance), `ss`=SHIFT state (0=plain PERF, 1=SHIFT+PERF: patch→perf creates a new performance from the slot patches, perf→patch keeps its patches in the slots) | Bulk `0x0C/0x1F` version_update (see §13) |
 | `0x7D 0x00` | START_NOTIFICATIONS | — | Embedded ACK |
 | `0x7D 0x01` | STOP_NOTIFICATIONS | — | Embedded ACK |
 | `0x81` | UNKNOWN_1 (init query) | — | Extended bulk |
+
+> **Patch mode and Performance mode are kept apart.** The G2 keeps a separate focused slot and
+> separate slot contents per mode: in Patch mode it plays its own patch, not the performance's
+> slot. `get-perf-file` and `upload-perf` work on the current mode only, and `upload-perf` doesn't
+> change the Patch-mode focus. To back up or restore both, do it once in each mode.
 
 **Daemon commands:**
 
@@ -255,8 +259,8 @@ select-patch         <slot> <bank> <loc>      (0x0A)
 select-perf          <bank> <loc>             (0x0A, slot byte=4)
 store-patch          <slot> <bank> <loc>      (0x0B)
 clear-patch          <type> <bank> <loc>      (0x0C)
-clear-bank           <type> <bank> <from> <to> (0x0E)
-reload-names         <mode> [bank]            (0x14)
+clear-bank           <type> <bank>            (0x0E, locations 1-128)
+reload-names                                  (0x14, all banks)
 get-bank             <type> <bank> <folder> [name] (0x17, looped over all 128 locations)
 get-perf-settings                              (0x02, then falls through to §6b's 0x10)
 ```
@@ -268,7 +272,7 @@ never touches slots A-D, unlike `select-patch`/`select-perf` (RETRIEVE,
 `0x18` marker (entry empty/corrupt, or memory protected/full — abort) or the
 `0x19` extended-bulk patch data before moving to the next location; there is
 no "bank complete" sentinel from the hardware, the host just stops after
-location 128. Confirmed against the official editor's decompiled source
+location 128. This matches the official editor's decompiled source
 (`other-approaches/G2-ReverseEngineered/G2Editor.c`, `CFlashDumper` /
 `CMFlashDumpRequest` / `CMFlashDumpMarker` / `CMFlashDumpRawData`) — see
 `g2_get_bank()` in `cli/src/g2_device.c` for the implementation.
@@ -276,7 +280,7 @@ location 128. Confirmed against the official editor's decompiled source
 **Store / clear result.** `store-patch`, `clear-patch` and `clear-bank` wait for the G2's answer
 (`await_flash_result()` / `check_flash_result()` in `g2_device.c`). The answer is either a
 `CMFlashCommandResult` (`0x0D`: `[flag][bank][location][fileType][result]`) or a `0x18` marker.
-It comes as its own embedded message or inside one bulk message (hardware-captured 2026-10-24/26):
+It comes as its own embedded message or inside one bulk message:
 
 ```
 clear:      01 0c 00 | 15 type bank loc | 13 lo hi | 0d .. .. .. .. 05 | crc
@@ -286,8 +290,8 @@ clear-bank: [12 type bank from bank to][13 lo hi][0d result]
 
 Result codes, as in `CFlashData::HandleFlashCommandResult`: `0`, `2`, `5` = done (a clear answers 5),
 `1` = can't load, `3` = memory full, `4` = memory protect on. With memory protect on, a
-clear-bank gets only the `0x0D` result (status 4). Before 2026-10-26 a blind single read reported
-success while nothing reached the flash. Like the official editor, the next flash command must
+clear-bank gets only the `0x0D` result (status 4), so a blind single read would report success
+while nothing reaches the flash. Like the official editor, the next flash command must
 not go out before this answer, or it takes other commands' replies. The `13 lo hi` part is the
 flash usage (§11). The acks are also relayed to the watch stream (§14).
 
@@ -311,10 +315,16 @@ These use the same scope (`0x2C`) but put the **performance version** at the cmd
 | `0x29` | SET_PERF_NAME | perf_name (null-terminated; empty `""` is accepted) | Embedded ACK |
 | `0x3F FF 01 bpm` | SET_MASTER_CLOCK_BPM | `FF` unknown, `01`=BPM mode, `bpm`=value | None |
 | `0x3F FF 00 run` | SET_MASTER_CLOCK_RUN | `FF` unknown, `00`=run mode, `run`=0/1 | None |
-| `0x3F FF 02 global` | SET_KNOB_SOURCE (`g2_set_knob_source`) | `FF` unknown, `02`=knob-source mode, `global`=1(Global)/0(Patch) | None (confirmed 2026-08-28 via 4 consecutive real SHIFT+GLOBAL front-panel presses, echoing `ff0201`/`ff0200` in lockstep on the same channel as the two rows above — this is the actual Patch/Global Parameter Pages source toggle, not the page-select opcodes `0x2D`/`0x1E`, which only choose a page *within* whichever source this sets) |
-| `0x56 oo nn` | PLAY_NOTE (`play-note`) | `oo`=on/off (0=on,1=off), `nn`=MIDI note | None |
+| `0x3F FF 02 global` | SET_KNOB_SOURCE (`g2_set_knob_source`) | `FF` unknown, `02`=knob-source mode, `global`=1(Global)/0(Patch) | None. The front-panel SHIFT+GLOBAL toggle echoes `ff0201`/`ff0200` on the same channel as the two rows above. This is the Patch/Global Parameter Pages source toggle, not the page-select opcodes `0x2D`/`0x1E`, which only choose a page *within* whichever source this sets |
+| `0x56 oo nn` | PLAY_NOTE (`play-note`) | `oo`=on/off (0=on,1=off), `nn`=MIDI note. No slot and no velocity: the keyed slots play it at velocity 127 | None (sent fire-and-forget with the cached perf version) |
 | `0x59` | UNKNOWN_2 (perf init query) *(not implemented yet)* | — | Embedded ACK |
 | `0x5E` | GET_GLOBAL_KNOBS (`g2_get_global_knobs`) | — | Extended bulk; response chunk `C_KNOBS_GLOBAL` (`0x5F`, see §17) |
+
+> **PLAY_NOTE is a single virtual key.** A note-on while another note is held is ignored, and the
+> held note keeps sounding. A note-on that reaches the G2 within ~20 ms of a note-off is ignored the
+> same way. The editor therefore releases the sounding note first and sends a note-on no sooner than
+> 50 ms after the last note-off (`NOTE_OFF_GAP_MS` in `store/device.ts`), and forwards MIDI notes mono
+> with last-note priority (`midi/controlEngine.ts`).
 
 **Daemon commands:**
 
@@ -372,9 +382,9 @@ Setting only the `active`, `key`, or `hold` field for one slot uses the same ful
 
 > **Every perf-settings read-modify-write must use `perf_settings_read()` / `perf_settings_write()`** (`cli/src/g2_device.c`). The read waits for the tagged `0x29` reply via `await_reply` (§12), and the write waits for the G2's `0x0C` ack. All per-slot flags, `set-slot-range`, `set-range-enable` and `switch-slot` go through these helpers.
 >
-> Before 2026-10-05 the four RMW copies took the first extended message as the reply: no tag check, buffer not zeroed, length ignored. They also never waited for the write's ack, and the editor fired two or more of them on every slot switch. During bursts, rearms, or right after a get-patch this wrote garbage settings back. The G2 wedged (RECV timeout / USB drop) and afterwards reported "Perf. Corrupt" on loads until it was power cycled.
+> A read that takes the first extended message as the reply (no tag check), or a write that doesn't wait for its ack, writes garbage settings back during bursts, rearms or right after a get-patch. The G2 then wedges (RECV timeout / USB drop) and reports "Perf. Corrupt" on loads until it is power cycled.
 >
-> Like the official editor, a slot click in the editor is now **focus-only** (`0x09`). Do not add per-switch key moves back. Regression test: `test_daemon_set_slot_key_burst`.
+> Like the official editor, a slot click in the editor is **focus-only** (`0x09`). Do not add per-switch key moves. Test: `test_daemon_set_slot_key_burst`.
 
 #### Two-field slot update — `set-slot-range`
 
@@ -439,12 +449,10 @@ The `version` byte is obtained by GET_PATCH_VERSION before each slot command.
 > **Patch notes (`0x6E`/`0x6F`) — there is no live SET.** `0x6F` is the chunk ID for the text-pad
 > section *inside the full patch file/bulk format* (used by `set-patch-description`-style whole-
 > patch writes, `.pch2` save/load, and `upload-patch`) — it is not a standalone live USB command.
-> Confirmed against the official Nord editor's decompiled message set: only a `CMTextpadRequest`
-> (GET, `0x6E`) exists; there is no write/dump class for notes at all, unlike patch name which has
-> a real `CMPatchNameDump` (`0x27`) write path. An earlier implementation here speculatively sent
-> `0x6F` standalone as if it were SET_PATCH_NOTES — confirmed on real hardware to hang the G2's USB
-> comms (required a power cycle to recover). Don't reintroduce it; notes only reach the device
-> embedded in a full patch write.
+> The official Nord editor's message set has only a `CMTextpadRequest` (GET, `0x6E`); there is no
+> write/dump class for notes at all, unlike patch name which has a real `CMPatchNameDump` (`0x27`)
+> write path. Sending `0x6F` standalone as if it were SET_PATCH_NOTES hangs the G2's USB comms
+> until a power cycle. Notes only reach the device embedded in a full patch write.
 
 > **SET_PATCH_DESCRIPTION (`0x21`) gotcha:** the daemon's `voice-mode` and `voice-count` commands wrap this in a read-modify-write via `g2_get_patch()` — do not call them from an editor that already has the patch loaded in memory (it will race with the editor's own copy). Use `set-patch-description` directly with the full 15-byte body instead.
 
@@ -486,7 +494,7 @@ Nearly every command above also sends `0x35` (GET_PATCH_VERSION) first to fetch/
 
 ### Edit acknowledgement (`send_slot_edit`)
 
-Every structural slot edit goes through `send_slot_edit()` (`cli/src/g2_device.c`): send the frame, then wait for the G2's answer. This covers add/del cable, set-cable-color, add/del/move module, module colour/name/labels/mode, patch name/description, and `seq` frames. Before 2026-10-08 edits were fire-and-forget. A NACKed add-module still returned `ok`, the editor then cabled the module the G2 had refused, and the G2 wedged.
+Every structural slot edit goes through `send_slot_edit()` (`cli/src/g2_device.c`): send the frame, then wait for the G2's answer. This covers add/del cable, set-cable-color, add/del/move module, module colour/name/labels/mode, patch name/description, and `seq` frames. Without this wait a NACKed add-module would still return `ok`, the editor would then cable the module the G2 refused, and the G2 would wedge.
 
 | Answer | Wire (embedded) | Result |
 |--------|-----------------|--------|
@@ -496,42 +504,61 @@ Every structural slot edit goes through `send_slot_edit()` (`cli/src/g2_device.c
 
 - **The slot tag on a NACK is unreliable.** A slot-D add-module NACK arrived tagged slot A, so any NACK counts while waiting.
 - The G2 answers every edit, typically in 50–450 ms and up to ~750 ms when edits are queued. Only one edit is in flight at a time, like the reference editor's `CBubblePort`.
-- **Late acks:** if an edit timed out, `edit_ack_owed_slot` makes the next `send_slot_edit` first wait for and discard that late answer. Otherwise it would be credited to the new edit. Not hardware-verified, because a timeout is hard to force.
+- **Late acks:** if an edit timed out, `edit_ack_owed_slot` makes the next `send_slot_edit` first wait for and discard that late answer. Otherwise it would be credited to the new edit.
 - `SET_PARAM` (`0x40`, `COMMAND_WRITE_NO_RESP`) is never acked. Do not wait for it.
 - New slot-edit commands must use `send_slot_edit`, not `send_slot` + drain.
 
 ### Module constraints
 
-These rules are enforced by both the CLI and the editor. Breaking any of them has wedged or corrupted a real G2.
+These rules are enforced by both the CLI and the editor. Breaking any of them wedges or corrupts the G2.
 
-- **Module index is 1..127 per area** (`G2_MAX_MODULE_INDEX`, guarded in `g2_build_add_module_op`). Index 128 is NACKed with code 3, and a follow-up add/cable to it wedged the G2 until it was power cycled. Allocate the lowest free index the way the official `CPatchData::GetUniqueID` does (`freeModuleIds()` in `slotHelpers.ts`); never use `max + 1`.
-- **Fx-In (type 127) is FX-area only.** Source: the official Mac v1.62 editor binary, which still has its symbols. In it, the `IsValidContext` mask (`SModuleInfo+0x20`) is `0b111` (all areas) for 171 of 172 module types. Fx-In's mask is `0b001` (context 0 = FX). This is strongly supported but not hardware-confirmed. It is guarded by `G2_MODULE_TYPE_FX_IN` and `isValidInArea()` in `nmg2mods.ts`.
-- **ADD_MODULE parameter values are ignored.** The G2 sets a new module's params to its own defaults. These defaults were measured on hardware for all 166 addable types (`src/renderer/__tests__/g2ModuleDefaults.json`). Delphi `ModuleDef.xml` agrees on 793 of 794 params; the exception is Fx-In Pad (G2 = 1).
+- **Module index is 1..127 per area** (`G2_MAX_MODULE_INDEX`, guarded in `g2_build_add_module_op`). Index 128 is NACKed with code 3, and a follow-up add/cable to it wedges the G2 until it is power cycled. Allocate the lowest free index the way the official `CPatchData::GetUniqueID` does (`freeModuleIds()` in `slotHelpers.ts`); never use `max + 1`.
+- **Fx-In (type 127) is FX-area only.** Source: the official Mac v1.62 editor binary, which still has its symbols. In it, the `IsValidContext` mask (`SModuleInfo+0x20`) is `0b111` (all areas) for 171 of 172 module types. Fx-In's mask is `0b001` (context 0 = FX). It is guarded by `G2_MODULE_TYPE_FX_IN` and `isValidInArea()` in `nmg2mods.ts`.
+- **ADD_MODULE parameter values are ignored.** The G2 sets a new module's params to its own defaults, listed for all 166 addable types in `src/renderer/__tests__/g2ModuleDefaults.json`. Delphi `ModuleDef.xml` agrees on 793 of 794 params; the exception is Fx-In Pad (G2 = 1).
 - **Zero a module's morph ranges before DEL_MODULE.** If a module that still has a morph assignment is deleted, the G2 stays corrupted until power-off. From then on, every add of types 58–61 (DrumSynth, CompLev, Mux8-1X, Clip) gets NACK code 3 and the slot is renamed "Error". The official editor zeroes morphs (and deassigns knobs/controllers) before `CMModuleDelete` (`CMorphMap::GetDeleteModuleMolecules`). Dangling knob or MIDI-CC assignments alone do not trigger it. Editor: `_clearModuleMorphOnDevice` in `slots.ts`.
 - A slot named **"Error"** after an edit means the G2 NACKed it (code 3, "Error in synth.") and wiped the slot. The name persists through re-uploads until another patch is loaded over it.
 
 ### Patch Mutator: variation 9, section dump, mutation lock
 
-Hardware-verified 2026-10-12. Implemented on the `feat/mutator` branch.
-
-- **Variation 9 is a live, hidden audition variation.** `SELECT_VARIATION 9` (`variation 10 <slot>` in the CLI) and `SET_PARAM` / `SET_MORPH_RANGE` with variation 9 all work. `get-patch` then dumps 10 variations, and the patch description reports variation 9. The official editor auditions mutator results exactly this way. The claim in G2-Edit that the firmware only understands 0-7 is wrong.
-- **Bursts of `SET_PARAM` lose values.** `SET_PARAM` is never acked. A burst of 100+ through `seq` silently dropped 14 of 173 values on the G2. Whole-variation writes therefore use the official `CMMutaParamDump`: one slot edit carrying `.pch2`-style sections `[0x4D patch-ctx][0x4D VA][0x4D FX][0x65 morph]` with `numvar = 1` and the variation index set to the target (`send-sections`, `serializeVariationDump`). It is acked, exact and fast (158 params ≈ 0.2 s). A dump **replaces** that variation's morph list and leaves the other variations alone.
+- **Variation 9 is a live, hidden audition variation.** `SELECT_VARIATION 9` (`variation 10 <slot>` in the CLI) and `SET_PARAM` / `SET_MORPH_RANGE` with variation 9 all work. `get-patch` then dumps 10 variations, and the patch description reports variation 9. The official editor auditions mutator results exactly this way. The firmware is not limited to variations 0-7 (as G2-Edit assumes).
+- **Bursts of `SET_PARAM` lose values.** `SET_PARAM` is never acked. A burst of 100+ through `seq` silently loses some values on the G2. Whole-variation writes therefore use the official `CMMutaParamDump`: one slot edit carrying `.pch2`-style sections `[0x4D patch-ctx][0x4D VA][0x4D FX][0x65 morph]` with `numvar = 1` and the variation index set to the target (`send-sections`, `serializeVariationDump`). It is acked, exact and fast (158 params ≈ 0.2 s). A dump **replaces** that variation's morph list and leaves the other variations alone.
 - **`0x90` SET_MUTATION_LOCK** (`CMMutaLock`, `loc mod locked`) flips the module-record bit after `uprate` ("Exclude From Mutation", see patch-format §6.3).
+
+### Resources used (`0x71` / `0x72`)
+
+The `0x72` reply holds one block per location; a compound reply packs both areas (block 0 at
+offset 0, a `0x72` marker at offset 28, block 1 at offset 29). Each block (official
+`CMPatchLoad::ReadStream`): location byte, then 14-bit words (`hi*128 + lo`) cyclesRed, cyclesBlue,
+a zero-page byte, two unknown bytes, xmem1, ymem1, pmem1, xmem2, ymem2, pmem2, ram, a 32-bit qmem and
+rmem. The editor's load meters use the official `CPatchLoad` formulas (`parseResourceCycles` /
+`parseResourceMemory` in `store/slots.ts`), in %:
+
+```
+cycles = (cyclesRed + cyclesBlue * 0.25) * 100 / 1371
+pmem   = (pmem1 + pmem2) * 100 / 6498
+xmem   = (xmem1 + xmem2) * 100 / 4336
+ymem   = (ymem1 + ymem2) * 100 / 2992
+zpmem  = zeroPage * 100 / 128
+ram    = ram * 100 / 131072
+qmem   = qmem * 100 / 260096
+rmem   = rmem * 100 / 256
+```
+
+The memory meter shows the highest of the memory types (`FindCriticalResourceType`); a meter turns
+red only above 100%.
 
 ### Current note (`0x68` / `0x69`)
 
-Hardware-verified 2026-10-15 and 2026-11-03.
-
-`0x69` (`CMCurrentNotesDump`) is **only** sent as the reply to a `0x68` request. The G2 never pushes it when keys are played (160 replies, 0 unsolicited). Bulk: `[1]` = `0x08|slot`, `[3]` = `0x69`, then a 16-bit byte count and the bits MSB-first. Bytes `[3..]` are exactly the `.pch2` `0x69` section:
+`0x69` (`CMCurrentNotesDump`) is **only** sent as the reply to a `0x68` request. The G2 never pushes it when keys are played. Bulk: `[1]` = `0x08|slot`, `[3]` = `0x69`, then a 16-bit byte count and the bits MSB-first. Bytes `[3..]` are exactly the `.pch2` `0x69` section:
 
 ```
 note:7 attack:7 release:7 count:5          most recent key event
 (count+1) × { note:7 attack:7 release:7 }   one entry per voice (16 voices → 46 bytes)
 ```
 
-The size follows the number of voice entries: 9 bytes for 2 entries, 88 for 32 (both seen on hardware).
+The size follows the number of voice entries: 9 bytes for 2 entries, 88 for 32.
 
-**Read with every patch.** Like the official editor (`CPatch::CleanDirtyData`, once per patch read from the G2, never on file loads), `fetch_patch` sends `0x68` after the name request and appends the reply to the section train. get-patch, get-patch-file and get-perf-file therefore carry the real chunk, and the file writers move it to its canonical place after the `0x4a` pair. Without a reply, the idle default (`kCurrentNoteDefault`) is filled in. The G2 applies an uploaded `0x69`: a file with the stored note changed from 63 to 48 read back as 48. So the notes a patch is saved with are restored on upload, which is what lets an arp or sequencer start without a held key.
+**Read with every patch.** Like the official editor (`CPatch::CleanDirtyData`, once per patch read from the G2, never on file loads), `fetch_patch` sends `0x68` after the name request and appends the reply to the section train. get-patch, get-patch-file and get-perf-file therefore carry the real chunk, and the file writers move it to its canonical place after the `0x4a` pair. Without a reply, the idle default (`kCurrentNoteDefault`) is filled in. The G2 applies an uploaded `0x69`, so the notes a patch is saved with are restored on upload, which is what lets an arp or sequencer start without a held key.
 
 Voices are assigned round-robin. A key press overwrites `note` + `attack` (note-on velocity), and a key release overwrites `release` (note-off velocity). There is no held/gate flag, so "held" can only be inferred by diffing polls (~300 ms works). A release with an unchanged value is invisible.
 
@@ -541,16 +568,16 @@ These are combined into slot-command messages. Each message can contain multiple
 
 | Sub-cmd | Name | Payload bytes | Response |
 |---------|------|---------------|----------|
-| `0x1C` | ASSIGN_GLOBAL_KNOB (`g2_assign_global_knob`, hardware-verified 2026-10-29 incl. level meters and a target slot other than the transport slot) | `(is_led<<6 \| target_slot<<4 \| location<<2) mod param 00 knob_index` — 2-bit fields MSB-first: assign type (0=param, 1=level meter; `param` is then the LED number), target slot (0-3=A-D), location, pad, per G2Editor.c `CMGlobalKnobAssign::WriteStream`. BVE.NMG2Mess.pas has a 4-bit slot there instead, without the assign type | via parent message |
+| `0x1C` | ASSIGN_GLOBAL_KNOB (`g2_assign_global_knob`; works for level meters and for a target slot other than the transport slot) | `(is_led<<6 \| target_slot<<4 \| location<<2) mod param 00 knob_index` — 2-bit fields MSB-first: assign type (0=param, 1=level meter; `param` is then the LED number), target slot (0-3=A-D), location, pad, per G2Editor.c `CMGlobalKnobAssign::WriteStream`. BVE.NMG2Mess.pas has a 4-bit slot there instead, without the assign type | via parent message |
 | `0x1D` | DEASSIGN_GLOBAL_KNOB (`g2_deassign_global_knob`, UNVERIFIED against real hardware) | `00 knob_index` | via parent message |
-| `0x1E` | SEL_GLOBAL_PAGE (`g2_select_global_page`, confirmed 2026-08-28: editor→hardware page-select works) | `page` | via parent message; the hardware's own echo of this arrives system-wide as `global_page_change` (see the Performance messages / `aCmd==0x04` table below), not slot-scoped like this send side |
+| `0x1E` | SEL_GLOBAL_PAGE (`g2_select_global_page`) | `page` | via parent message; the hardware's own echo of this arrives system-wide as `global_page_change` (see the Performance messages / `aCmd==0x04` table below), not slot-scoped like this send side |
 | `0x22` | ASSIGN_MIDICC | `loc mod param cc` | Embedded ACK |
 | `0x23` | DEASSIGN_MIDICC | `cc` | Embedded ACK |
-| `0x25` | ASSIGN_KNOB | `mod param (loc<<6 \| is_led<<4) 00 knob_index` — location is a 2-bit field followed by the 2-bit assign type (0=param, 1=level meter; `param` is then the LED number) and 4 pad bits, MSB-first (Delphi `AddAssignKnobMessage`), unlike MIDI CC's bare location byte; sending bare `loc` made VA assigns land as FX and left the G2 in a bad state | Embedded ACK — the hardware accepts any value without error (no NACK for a nonexistent module), and the front panel never echoes 0x25 itself for its own knob assigns (see `0x74` below), so verify via get-patch |
+| `0x25` | ASSIGN_KNOB | `mod param (loc<<6 \| is_led<<4) 00 knob_index` — location is a 2-bit field followed by the 2-bit assign type (0=param, 1=level meter; `param` is then the LED number) and 4 pad bits, MSB-first (Delphi `AddAssignKnobMessage`), unlike MIDI CC's bare location byte; a bare `loc` byte makes VA assigns land as FX and leaves the G2 in a bad state | Embedded ACK — the hardware accepts any value without error (no NACK for a nonexistent module), and the front panel never echoes 0x25 itself for its own knob assigns (see `0x74` below), so verify via get-patch |
 | `0x26` | DEASSIGN_KNOB | `00 knob_index` | Embedded ACK — same caveat; also, deassign has no front-panel gesture at all (editor-only) |
 | `0x2D` | SEL_PARAM_PAGE | `page_id` | Embedded ACK |
-| `0x58` | GET_PARAM_PAGE (`g2_request_param_page`) | none (slot-scoped request, `send_slot`) | The G2 answers with an ordinary `0x2D` message (`param_page_change` event). Confirmed on hardware 2026-09-30; the editor sends it at connect and on every slot change. Always the *Patch* page, even while the front panel is in Global source |
-| `0x59` | GET_GLOBAL_PAGE (`g2_request_global_page`) | none (slot-scoped, `send_slot`) | Reply is `0x1E` + page byte, tagged with the slot (unlike the system-wide `0x1E` echo). Always the Global page. Confirmed on hardware 2026-09-30. The Patch/Global source itself is the low 2 bits of perf-header byte `remaining[4]` (`0`=Patch, `1`=Global), reported as `knobSourceGlobal` |
+| `0x58` | GET_PARAM_PAGE (`g2_request_param_page`) | none (slot-scoped request, `send_slot`) | The G2 answers with an ordinary `0x2D` message (`param_page_change` event). The editor sends it at connect and on every slot change. Always the *Patch* page, even while the front panel is in Global source |
+| `0x59` | GET_GLOBAL_PAGE (`g2_request_global_page`) | none (slot-scoped, `send_slot`) | Reply is `0x1E` + page byte, tagged with the slot (unlike the system-wide `0x1E` echo). Always the Global page. The Patch/Global source itself is the low 2 bits of perf-header byte `remaining[4]` (`0`=Patch, `1`=Global), reported as `knobSourceGlobal` |
 
 ### SEL_PARAM_PAGE (`0x2D`) — front-panel Parameter Page
 
@@ -571,15 +598,15 @@ from the front panel, decoded as the `param_page_change` watch event (§14). Sen
 editor also produces an echo carrying the value we just set, which is idempotent for the UI.
 
 This packing is the same one the knob address uses: knob slot index `= page_id * 8 + knob`, i.e.
-`page*24 + bank*8 + knob` (see `g2-editor/src/renderer/paramPages.ts`). Confirmed against the
+`page*24 + bank*8 + knob` (see `g2-editor/src/renderer/paramPages.ts`), as in the
 decompiled Clavia editor (`CMParameterPageFocus::WriteStream`, `GetPageId`,
 `CParameterPages::SetFocusedParameterPage`).
 
 ### Knob map change notification (`0x74`) — front-panel Parameter Page knob assign
 
-Confirmed by a real hardware capture (2026-08-28): assigning a knob to a Parameter Page slot from
-the physical front panel does **not** echo `ASSIGN_KNOB` (`0x25`). It instead sends this unrelated
-sub-command, with **zero payload bytes** — nothing beyond the standard 5-byte response header.
+Assigning a knob to a Parameter Page slot from the physical front panel does **not** echo
+`ASSIGN_KNOB` (`0x25`). When anything arrives, it is this unrelated sub-command, with **zero
+payload bytes** — nothing beyond the standard 5-byte response header.
 
 In the decompiled reference editor this is `CMBarbMapChangeNotify` ("Barb" is that source's
 internal name for a knob/controller assignment, shared with `CBarbTargetSpec` inside `CMKnobAssign`
@@ -589,25 +616,18 @@ no `module`/`param`/`location`/`slot_index` fields at all. Decoded as `knob_map_
 frontend responds with a full slot reload (`loadSlot(slot, true)`), the only way to recover the new
 assignment since the notification itself carries none of the details.
 
-**Follow-up (2026-08-28): not reproducible, and not a decode gap.** After the initial capture, a
-raw-USB-level debug pass (unconditional logging of every interrupt read, no filtering at all)
-showed the G2 sends *nothing* on the wire for a front-panel knob assign — repeated several times in
-a row, with the assignment reliably taking effect on the device each time — while ordinary
-parameter changes kept notifying normally in the same session. Clavia's own official editor was
-then checked directly against the same hardware and shows the identical gap: it does not reflect a
-front-panel knob assignment live either. So `0x74` firing at all appears to be rare/inconsistent
-rather than a normal per-assign echo, and no editor — official or otherwise — achieves live sync
-for this specific action. The decode above is kept as correct-if-it-ever-fires, but front-panel
-knob assignment should be treated as a confirmed, accepted gap (workaround: manual slot reload),
-not a bug to keep chasing.
+Usually the G2 sends *nothing* on the wire for a front-panel knob assign, while ordinary parameter
+changes keep notifying normally. The official editor has the same gap: it does not reflect a
+front-panel knob assignment live either. So front-panel knob assignment is not synced live
+(workaround: reload the slot); the `0x74` decode only handles the rare case that it fires.
 
-There is no front-panel gesture to deassign a knob (confirmed on real hardware) — deassign is
+There is no front-panel gesture to deassign a knob — deassign is
 editor-only, so no companion "deassign" notify exists. A performance-wide sibling, `0x75`
-(`CMPerfBarbMapChangeNotify`, the Global Parameter Pages front-panel-assign echo), is now decoded
-as `global_knob_map_changed` (same stateless "go re-fetch" shape and the same UNVERIFIED-whether-
-it-ever-fires caveat as `0x74` above) — see `g2_events.c`. `0x1E`'s echo (`CMGlobalParameterPageFocus`,
-decoded as `global_page_change`) is likewise decoded defensively; the Delphi reference source never
-implements either opcode's receive side, so whether the G2 actually sends them is unconfirmed.
+(`CMPerfBarbMapChangeNotify`, the Global Parameter Pages front-panel-assign echo), is decoded
+as `global_knob_map_changed` (same stateless "go re-fetch" shape as `0x74` above; whether the G2
+ever sends it is unverified) — see `g2_events.c`. The Delphi reference source implements the receive
+side of neither `0x75` nor `0x1E`'s echo (`CMGlobalParameterPageFocus`, decoded as
+`global_page_change`); the `0x1E` echo does arrive, system-wide (§14).
 
 ### MIDI CC Commands
 
@@ -669,7 +689,7 @@ Bit 3  : location  0=FX, 1=VA
 Bits 2-0: color    0-6
 ```
 
-The full payload is 5 bytes: `[flags][from_mod][from_con][to_mod][to_con]` (reference: `BVE.NMG2Mess.pas` `AddSetCableColorMessage` and its parser). Before 2026-10-07 the CLI sent DEL_CABLE's flags byte plus a trailing colour byte (6 bytes). The G2 answered with NACK code 3, renamed the slot "Error" and wiped its cable lists. Unit test `test_set_cable_color_payload_layout` pins the bytes.
+The full payload is 5 bytes: `[flags][from_mod][from_con][to_mod][to_con]` (reference: `BVE.NMG2Mess.pas` `AddSetCableColorMessage` and its parser). A 6-byte payload with DEL_CABLE's flags byte plus a trailing colour byte gets NACK code 3: the G2 renames the slot "Error" and wipes its cable lists. Unit test `test_set_cable_color_payload_layout` pins the bytes.
 
 ### Connector byte (from_con / to_con)
 
@@ -701,9 +721,9 @@ Slot command `0x42` sets a text label for a parameter's value slot(s).
 [6+7*label_idx .. +6]    target label text, null-padded to exactly 7 bytes
 ```
 
-**The message replaces the module's whole label list.** Confirmed on hardware and in the original editor (`CMCustomData::WriteStream` sends the module's entire custom data): a message carrying one param's entry blanks every other labelled param of that module. To rename one button of a multi-param switch (e.g. Mixer On1..On4), send all labelled params in one message — `module_len` then covers every entry, each `[is_string, param_len, param_idx, labels...]`. The only CLI command for it is `set-module-labels <slot> <loc> <mod> <param> <count> <label>... [<param> <count> <label>...]` (also usable in `seq`) builds it (the old single-param `set-param-label` was removed because it blanked the module's other params); Morph Group labels use it too, with location `patch`. `module_len` is one byte, so the combined entries are limited to 255 bytes.
+**The message replaces the module's whole label list.** The original editor's `CMCustomData::WriteStream` sends the module's entire custom data, and the G2 behaves accordingly: a message carrying one param's entry blanks every other labelled param of that module. To rename one button of a multi-param switch (e.g. Mixer On1..On4), send all labelled params in one message — `module_len` then covers every entry, each `[is_string, param_len, param_idx, labels...]`. The CLI command that builds it is `set-module-labels <slot> <loc> <mod> <param> <count> <label>... [<param> <count> <label>...]` (also usable in `seq`); there is deliberately no single-param command. Morph Group labels use it too, with location `patch`. `module_len` is one byte, so the combined entries are limited to 255 bytes.
 
-**The block size is fixed per module type.** The official editor always sends one entry for every label control of the module (decompiled `HandleModuleCustomDataDump` size check, `CustomDataItemRequestChange`). For example, Mix4-1C is always 40 bytes for params 4–7. If fewer entries are sent, the device keeps the old block size and leaves a zero/garbage tail. This crashed parsing of a "RhytmGen" patch (2026-10-03). Always send the module's full label set with default texts for the untouched params. The label params and their defaults are the `label: string[]` field in `nmg2mods.ts` (34 params on 20 modules, taken from the official PANL resources). The editor builds the block with `fullLabelBlock()` in `slots.ts`. Morph Group labels always send all 8 entries (params 8–15).
+**The block size is fixed per module type.** The official editor always sends one entry for every label control of the module (decompiled `HandleModuleCustomDataDump` size check, `CustomDataItemRequestChange`). For example, Mix4-1C is always 40 bytes for params 4–7. If fewer entries are sent, the device keeps the old block size and leaves a zero/garbage tail, which breaks parsing of the patch. Always send the module's full label set with default texts for the untouched params. The label params and their defaults are the `label: string[]` field in `nmg2mods.ts` (34 params on 20 modules, taken from the official PANL resources). The editor builds the block with `fullLabelBlock()` in `slots.ts`. Morph Group labels always send all 8 entries (params 8–15).
 
 **Key points:**
 - Labels are **null-padded** (not space-padded) to 7 bytes each
@@ -837,7 +857,7 @@ The bulk data from GET_SYNTH_SETTINGS (`0x02`) starts with the synth name at `bu
 
 Field layout per the official `CSynthMap::ReadStream` / `WriteStream`. The sort modes, send arp and vibrato rate have no editor UI; `set-synth-settings` keeps them (§10a).
 
-> **Name parsing rule (Delphi `ReadClaviaString`):** read bytes up to a NUL or 16 bytes, whichever comes first. Do not stop at non-printable bytes; they are shown as `?`. On 2026-10-06 a G2 Engine had the stored name `"\x01"`. The old `parse_name` stopped at that byte without consuming it, so every following field was read 2 bytes early: Performance mode showed as Patch, and the mode byte `0x81` showed up as perfBank 129. A settings write after such a misread (e.g. a rename) stores the shifted values back. One sanity check is that the pedal byte (base+20) has `0x40` set. If a single unit reports strange synth settings, capture the raw bytes with `g2-cli --debug daemon` (it logs bulk payloads as `listener_bulk`; one-shot commands log `direct` / `direct_bulk`) before touching the parser.
+> **Name parsing rule (Delphi `ReadClaviaString`):** read bytes up to a NUL or 16 bytes, whichever comes first. Do not stop at non-printable bytes; they are shown as `?`. A stored name such as `"\x01"` is valid: a parser that stops at that byte without consuming it reads every following field 2 bytes early, so Performance mode shows as Patch and the mode byte `0x81` as perfBank 129. A settings write after such a misread (e.g. a rename) stores the shifted values back. One sanity check is that the pedal byte (base+20) has `0x40` set. If a single unit reports strange synth settings, capture the raw bytes with `g2-cli --debug daemon` (it logs bulk payloads as `listener_bulk`; one-shot commands log `direct` / `direct_bulk`) before touching the parser.
 
 ### Performance settings (second query)
 
@@ -852,7 +872,7 @@ After GET_SYNTH_SETTINGS the CLI issues two more system commands to get performa
 - `[name_end]` = `0x11` (C_PERF_SETTINGS chunk type)
 - `[name_end+1..2]` = inner_size (big-endian, typically `0x00 0x50` = 80)
 - `[name_end+3..10]` = 8 bytes perf settings (official `CPerformanceHeader_11`): [3]=category (0-15), [4]=selectedSlot(packed) + knob source, [5]=rangeEnable (KB Split), [6]=BPM, [7]=a bool (G2Alike: clock keyboard trig), [8]=clockRun, [9-10]=0
-- `[name_end+11..]` = 4 × slot blocks, each: name (16-char rule) + 10 bytes (active, key, hold, bank, patch, rangeLow, rangeHigh, MIDI channel, 2 padding). The MIDI channel mirrors the synth-settings channel of that slot; the G2 ignores it on upload (hardware, 2026-11-02)
+- `[name_end+11..]` = 4 × slot blocks, each: name (16-char rule) + 10 bytes (active, key, hold, bank, patch, rangeLow, rangeHigh, MIDI channel, 2 padding). The MIDI channel mirrors the synth-settings channel of that slot; the G2 ignores it on upload
 - `[last 2]` 2-byte bulk trailer
 
 For SET_PERF_SETTINGS, send only the chunk: `[0x11][sizeHi][sizeLo][80 bytes]` (83 bytes total). Do **not** include the outer 4-byte header, perf name, or 2-byte trailer.
@@ -900,7 +920,7 @@ Total payload length = base + 38 bytes.
 
 This is the ClaviaString encoding used throughout the protocol: name chars, null terminator only if the name is shorter than 16 chars.
 
-**Read-modify-write:** the message carries every synth setting, so `g2_set_synth_settings` first reads the current settings (tagged GET) and sends `patchSortMode`, `perfSortMode`, `midiSendArp` and `vibratoRate` back unchanged unless the JSON passes them. Writing 0 there used to reset them on every settings change.
+**Read-modify-write:** the message carries every synth setting, so `g2_set_synth_settings` first reads the current settings (tagged GET) and sends `patchSortMode`, `perfSortMode`, `midiSendArp` and `vibratoRate` back unchanged unless the JSON passes them. Writing 0 there would reset them on every settings change.
 
 > **Note:** The Delphi editor hardcodes `base+0 = 0x80` (always Performance). The CLI reads the current mode from params so the G2 stays in its current mode.
 
@@ -916,14 +936,14 @@ Every list reply (and the store/clear acks) opens with the `0x13` molecule, the 
 to 1000, `G2_FLASH_USAGE` in `defs.h`). `list` reports it as `flashUsage` when unfiltered.
 
 The last page (only the end marker) fits an **embedded** message:
-`c2 | 01 0c 00 13 lo hi 16 01 01 04 | crc` (hardware-captured 2026-10-26). Until that was
-handled, every full list ended with a 2 s timeout.
+`c2 | 01 0c 00 13 lo hi 16 01 01 04 | crc`. A reader that only expects bulk replies ends every
+full list with a 2 s timeout.
 
 Response data starting at `response[9]` contains a sequence of control codes:
 
 | Code | Name | Meaning | Following bytes |
 |------|------|---------|-----------------|
-| `> 5` | Name | Patch/perf name | name (up to 16 characters, NUL only when shorter), then a category index byte (0-15) — for patches **and** performances (official `CMFlashDataDump::ReadStream`; hardware-captured 2026-11-02: `cat1test 00 00 04`) |
+| `> 5` | Name | Patch/perf name | name (up to 16 characters, NUL only when shorter), then a category index byte (0-15) — for patches **and** performances (official `CMFlashDataDump::ReadStream`; e.g. `cat1test 00 00 04`) |
 | `0x01` | LIST_JUMP | Jump to patch number | `[1]`=patch location |
 | `0x02` | LIST_SKIP | Skip one slot | — |
 | `0x03` | LIST_BANK | Switch bank | `[1]`=new bank, `[2]`=new patch location |
@@ -935,7 +955,7 @@ Response data starting at `response[9]` contains a sequence of control codes:
 `no_cat`, `acoustic`, `sequencer`, `bass`, `classic`, `drum`, `fantasy`, `fx`, `lead`, `organ`, `pad`, `piano`, `synth`, `audio_in`, `user_1`, `user_2`
 
 `list` reports `category` for performances too. Its source is not the performance's 0x11 header
-byte 0: a performance stored with that byte set to 1 still lists as `no_cat` (2026-11-02).
+byte 0: a performance stored with that byte set to 1 still lists as `no_cat`.
 
 ---
 
@@ -977,9 +997,9 @@ Read exactly `size` bytes from EP `0x82` (bulk in).
 
 ### Reading replies: never trust the first packet
 
-The G2 sends notifications (LED/VU, version changes, resources, …) at any time, so a reply is not guaranteed to be the next message. Two rules came out of the hang investigations:
+The G2 sends notifications (LED/VU, version changes, resources, …) at any time, so a reply is not guaranteed to be the next message. Two rules apply:
 
-**1. Never drop a header that arrives together with a timeout.** An interrupt read on EP `0x81` that times out just as a header arrives returns `LIBUSB_ERROR_TIMEOUT` **with `transferred = 16`**. The old code discarded it because `ret != 0`. The bulk payload announced by that header then stayed unread on EP `0x82`, so every later bulk read was one message behind. G2 output stalled and OUT writes started to time out. Only a power cycle (or USB reset + resync) recovered. This was the root cause of the "G2 stops answering" hangs. LED streaming only gave the race more chances to happen. Fix in `g2_io.c`:
+**1. Never drop a header that arrives together with a timeout.** An interrupt read on EP `0x81` that times out just as a header arrives returns `LIBUSB_ERROR_TIMEOUT` **with `transferred = 16`**. If that header is discarded because `ret != 0`, the bulk payload it announces stays unread on EP `0x82`, so every later bulk read is one message behind. G2 output stalls and OUT writes start to time out; only a power cycle (or USB reset + resync) recovers. This is what makes a G2 "stop answering"; LED streaming only gives the race more chances to happen. `g2_io.c` therefore:
 - accept the data on a timeout when `transferred > 0`;
 - cap interrupt reads at 16 bytes, because a larger request swallows the following headers;
 - count the bytes that came with a timeout in the bulk loops.
@@ -988,8 +1008,7 @@ The G2 sends notifications (LED/VU, version changes, resources, …) at any time
 message's `len` bytes after byte 0, or the whole bulk. `g2_crc_ok` checks it, as the official
 `InterruptHandleData` / `IsUSBCheckSumOK` do, both in the listener and in direct reads. A mismatch
 is logged (`[crc]` on stderr, and appended to the file in `G2_CRC_LOG` when set), counted in
-`g2_crc_drops` and the message dropped, without resync. A healthy run has zero
-(`make test` + `npm run test:g2`, 2026-11-02).
+`g2_crc_drops` and the message dropped, without resync. A healthy connection has zero.
 
 **2. Match the reply by its tag.** Every request/response read goes through `await_reply()` (`cli/src/g2_device.c`) with a predicate. Anything else that arrives meanwhile is relayed as an event after the wait. Examples:
 
@@ -1006,9 +1025,17 @@ A query the G2 refuses gets a system NACK (`aCmd 0x0C`, `subCmd 0x7E`) instead o
 `await_reply` fails at once with `G2_ERR_REJECTED` then, instead of after its timeout. Ok acks and
 slot NACKs are not handed to a query.
 
-Before 2026-10-07 the patch-data step and `g2_list` took the first extended message as the reply. In a 4 h duration run, 44 of 704 get-patch replies were really `resources_used` (`0x72`) or other payloads, and one stray LED/VU message taken as a list reply shifted every later list request by one answer. **Deterministic repro:** start a daemon, let it idle ~8 s (stream armed), then SIGKILL it so no STOP_COMM is sent. The G2 keeps streaming, and a one-shot `get-patch` / `list` then sees LED/VU data first. Test: `test_oneshot_queries_with_stream_left_on` (`cli/test/test_daemon.c`).
+Taking the first extended message as the reply goes wrong: a get-patch can get `resources_used`
+(`0x72`) or other payloads instead, and one stray LED/VU message taken as a list reply shifts every
+later list request by one answer. This is easy to provoke: start a daemon, let it idle ~8 s (stream
+armed), then SIGKILL it so no STOP_COMM is sent. The G2 keeps streaming, and a one-shot `get-patch` /
+`list` then sees LED/VU data first. Test: `test_oneshot_queries_with_stream_left_on`
+(`cli/test/test_daemon.c`).
 
-The perf-settings readers followed on 2026-10-20. `startup` (`g2_device_info`), `get-perf-settings` and `get-perf-file` now all read through `perf_settings_bytes()` → `perf_settings_read()` and fail with an error instead of parsing zeros. Before that, they now and then reported every slot inactive/unkeyed. `get-perf-file` fetches each slot with `fetch_patch()` (same tagged read as `get-patch`); before that it sometimes failed with "Failed to convert patch for slot X".
+The perf-settings readers — `startup` (`g2_device_info`), `get-perf-settings` and `get-perf-file` —
+all read through `perf_settings_bytes()` → `perf_settings_read()` and fail with an error instead of
+parsing zeros (which would report every slot inactive/unkeyed). `get-perf-file` fetches each slot
+with `fetch_patch()`, the same tagged read as `get-patch`.
 
 ---
 
@@ -1071,11 +1098,11 @@ bulk[end-2..end-1] = CRC-16  (already stripped before CLI emits JSON)
 | `0x05` | `assigned_voices` | `voices`: [r[5], r[6], r[7], r[8]] — **1-based** counts; 0 = non-poly slot |
 | `0x09` | `slot_change` | `slot` = response[5] |
 | `0x10` or `0x11` | `perf_settings_update` | — |
-| `0x1E` | `global_page_change` | `page`=r[5] (packed: `page/3` = Page A-E, `page%3` = Bank 1-3) — Global Parameter Pages sibling of the slot-scoped `0x2D` below; confirmed 2026-08-28 to arrive here (system-wide, no slot tag) rather than per-slot, since Global page state isn't slot-scoped, same as `0x3F` below |
+| `0x1E` | `global_page_change` | `page`=r[5] (packed: `page/3` = Page A-E, `page%3` = Bank 1-3) — Global Parameter Pages sibling of the slot-scoped `0x2D` below; it arrives here (system-wide, no slot tag) rather than per-slot, since Global page state isn't slot-scoped, same as `0x3F` below |
 | `0x29` | `perf_name` | `name` (null-terminated from response[5]) |
-| `0x3F` | `master_clock_run` / `master_clock_bpm` / `knob_source_change` | response[6] selects the sub-type: `0x00`=run (`run`=r[7]), `0x01`=bpm (`bpm`=r[7]), `0x02`=knob-assign source toggle confirmed 2026-08-28 via the SHIFT+GLOBAL front-panel combo (`global`=r[7], 1=Global/0=Patch) |
+| `0x3F` | `master_clock_run` / `master_clock_bpm` / `knob_source_change` | response[6] selects the sub-type: `0x00`=run (`run`=r[7]), `0x01`=bpm (`bpm`=r[7]), `0x02`=knob-assign source toggle, the SHIFT+GLOBAL front-panel combo (`global`=r[7], 1=Global/0=Patch) |
 | `0x5D` | `ext_master_clock` | `value` = (response[6]<<8)\|response[7] |
-| `0x38` | `patch_version_change` | `slot`=r[5], `version`=r[6]. Unsolicited (`82 01 04 40 38 …`): a patch was loaded into the slot on the G2 itself (front panel). Nothing else follows and the G2 stops streaming. The official name is `CMSessionPatchRelease` (slot, session number); the official editor creates a new patch (no file, fresh undo), requests it and sends START. The editor does the same: it reloads the slot, and that get-patch rearms (captured 2026-11-05; our own edits and uploads send no 0x38) |
+| `0x38` | `patch_version_change` | `slot`=r[5], `version`=r[6]. Unsolicited (`82 01 04 40 38 …`): a patch was loaded into the slot on the G2 itself (front panel). Nothing else follows and the G2 stops streaming. The official name is `CMSessionPatchRelease` (slot, session number); the official editor creates a new patch (no file, fresh undo), requests it and sends START. The editor does the same: it reloads the slot, and that get-patch rearms. Our own edits and uploads cause no 0x38 |
 | `0x7E` | `error` | `code` = response[5] |
 | `0x7F` | `ok` | — |
 | `0x80` | `midi_cc` | `cc` = response[6] |
@@ -1103,8 +1130,8 @@ When `version != 0x40`:
 | `0x59` or `0x70` or `0x7F` | `ok` | `slot` |
 | `0x6A` | `variation_change` | `slot`, `variation`=r[5] |
 | `0x72` | `resources_used` | `slot`, `location`=r[5] |
-| `0x74` | `knob_map_changed` | `slot` — no other fields (CMBarbMapChangeNotify, zero payload bytes; not reproducible on demand, see §7 note above) |
-| `0x75` | `global_knob_map_changed` | no fields — Global Parameter Pages sibling of `0x74` (CMPerfBarbMapChangeNotify); same reproducibility caveat |
+| `0x74` | `knob_map_changed` | `slot` — no other fields (CMBarbMapChangeNotify, zero payload bytes; rarely sent, see §7 note above) |
+| `0x75` | `global_knob_map_changed` | no fields — Global Parameter Pages sibling of `0x74` (CMPerfBarbMapChangeNotify); may never be sent |
 | `0x7E` | `error` | `slot`, `code`=r[5] |
 
 ### Bulk notification sub-commands (`aCmd 0x00-0x03`)
@@ -1182,7 +1209,7 @@ Emitted JSON: `{"type":"version_update","perf_version":N,"slot_versions":[{"slot
 |-----------|---------|
 | `device_disconnected` | `LIBUSB_ERROR_NO_DEVICE` during poll |
 | `device_reconnected` | Successful reconnect after disconnect |
-| `device_retargeted` | `bus`, `device`: the target G2 was opened at a new address on the same port path. A G2 self-reboot re-enumerates it at a new address (seen 0:4 → 0:5, 2026-10-22). The daemon follows it by port path, as the official editor does with the IOKit locationID |
+| `device_retargeted` | `bus`, `device`: the target G2 was opened at a new address on the same port path. A G2 self-reboot re-enumerates it at a new address (e.g. 0:4 → 0:5). The daemon follows it by port path, as the official editor does with the IOKit locationID |
 
 ### Daemon Lifecycle Events
 
@@ -1406,7 +1433,7 @@ Electron       Main thread                    G2
 
 The key difference: hardware path receives 0x04/0x40/0x1F (sentinel=2, G2 already stopped streaming); editor path receives 0x0C/0x1F (sentinel=0, G2 still streaming → requires explicit `g2_stop_comm()`).
 
-> **One-shot `set-perf-mode` (no daemon):** the `0x0C/0x1F` mode-change reply arrives ~650 ms after `0x3E`, which is after the 200 ms sleep and the STOP_COMM drain. Before 2026-10-20, `g2_rearm()` in `g2_disconnect()` read that header as its START_COMM ack and left the 19-byte bulk unread. The orphaned payload wedged the G2 ("No response from G2" until a power cycle), the same family as the timeout header drop in §12. `g2_rearm()` now reads the bulk of any extended header (`discard_bulk()`, exported from `g2_io.c`). Found by the hardware suite `npm run test:g2`.
+> **One-shot `set-perf-mode` (no daemon):** the `0x0C/0x1F` mode-change reply arrives ~650 ms after `0x3E`, after the STOP_COMM drain. If `g2_rearm()` in `g2_disconnect()` took that header as its START_COMM ack and left the 19-byte bulk unread, the orphaned payload would wedge the G2 ("No response from G2" until a power cycle), the same family as the timeout header drop in §12. So `g2_rearm()` reads the bulk of any extended header (`discard_bulk()`, exported from `g2_io.c`).
 
 ### `seq` — Batch slot mutations in one USB frame
 
@@ -1440,11 +1467,11 @@ Arg layout per sub-command is identical to the individual daemon commands (posit
 
 - No STOP_COMM / START_COMM per command (matches Delphi) — except when explicitly required before direct queries (see editor path above)
 - `g2_listener_active` flag switches `recv_interrupt()` / `recv_bulk()` / `g2_drain_pending()` / `g2_rearm()` between direct libusb and queue-based modes; `g2_stop_comm()` is safe to call from main thread in either mode
-- Drains are bounded: `g2_drain_quiet(quiet_ms, &needs_rearm)` reads until nothing arrives for `quiet_ms`, at most `USB_DRAIN_MAX_MS` (1 s). The unbounded loop it replaced spun forever on a streaming G2. `g2_drain_pending()` is `g2_drain_quiet(USB_TIMEOUT_DRAIN_MS)` plus `g2_rearm()` if the stream stopped meanwhile
-- Exit state: a one-shot command sends STOP_COMM in `g2_disconnect()`, so the G2 is left quiet. Nobody reads its stream after exit, and the next one-shot would have had to drain it. The daemon leaves the stream on (the official editor's idle state) and re-arms at startup. One-shot `set-perf-mode` waits for the `0x0C/0x1F` reply (up to `USB_TIMEOUT_LONG_MS`) instead of a fixed 200 ms sleep
+- Drains are bounded: `g2_drain_quiet(quiet_ms, &needs_rearm)` reads until nothing arrives for `quiet_ms`, at most `USB_DRAIN_MAX_MS` (1 s); an unbounded drain would spin forever on a streaming G2. `g2_drain_pending()` is `g2_drain_quiet(USB_TIMEOUT_DRAIN_MS)` plus `g2_rearm()` if the stream stopped meanwhile
+- Exit state: a one-shot command sends STOP_COMM in `g2_disconnect()`, so the G2 is left quiet. Nobody reads its stream after exit, and the next one-shot would otherwise have to drain it. The daemon leaves the stream on (the official editor's idle state) and re-arms at startup. One-shot `set-perf-mode` waits for the `0x0C/0x1F` reply (up to `USB_TIMEOUT_LONG_MS`) instead of a fixed 200 ms sleep
 - Error replies carry the last `g2_err()` message of the command (e.g. "store-patch: device refused 1-3 (Memory protect on)") instead of the generic error text
 - Queue cap: 64 entries. When full, the oldest LED/VU message is evicted (the next one replaces its state); only when there is none, the oldest message. Every eviction counts in `g2_msg_drops`: a non-LED eviction can be a reply, and the command waiting for it then aborts
-- Read errors: `LIBUSB_ERROR_NO_DEVICE` is a disconnect at once. `LIBUSB_ERROR_IO`/`PIPE` only after at least 50 of them over at least 1 s with no successful read or plain timeout in between (`g2_io_err_streak`). Reconnecting on a single IO error wedged the G2 mid-traffic; a recovered run is logged as `[usb] listener: N IO/PIPE error(s) over M ms, then recovered`
+- Read errors: `LIBUSB_ERROR_NO_DEVICE` is a disconnect at once. `LIBUSB_ERROR_IO`/`PIPE` only after at least 50 of them over at least 1 s with no successful read or plain timeout in between (`g2_io_err_streak`). Reconnecting on a single IO error wedges the G2 mid-traffic; a recovered run is logged as `[usb] listener: N IO/PIPE error(s) over M ms, then recovered`
 - `g2_slot_version[4]` maintained by listener; device functions use cached value instead of extra GET_PATCH_VERSION round-trips
 - **Startup**: daemon queries all 4 slots before `g2_rearm()` and emits them as `slot_data` events; frontend applies them directly via `_applyPatchOutput` in the `slot_data` watch handler
 

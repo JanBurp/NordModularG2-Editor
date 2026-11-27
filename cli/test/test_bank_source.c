@@ -81,8 +81,8 @@ void test_parse_pchlist_missing_file_returns_negative_one(void) {
 }
 
 /* Not every .pchList producer follows get-bank's own "%03d_<name>.<ext>"
- * sibling-file convention - a real Nord Modular G2 bank dump (confirmed
- * against a real fixture 2026-09-14) writes the name WITH its extension
+ * sibling-file convention - a real Nord Modular G2 bank dump writes the
+ * name WITH its extension
  * already, no location prefix at all. This must resolve too. */
 void test_parse_pchlist_resolves_name_with_extension_and_no_prefix(void) {
     make_dir(TMP_DIR);

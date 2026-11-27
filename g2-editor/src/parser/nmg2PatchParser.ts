@@ -82,7 +82,7 @@ export interface CurrentVoice {
 // C_CURRENT_NOTE_2 ($69) section data: the G2's last key event, then one {note, attack, release}
 // entry per voice (7 bits each, count stored as count-1). A key press overwrites a voice's note and
 // attack and sets `last` to it. A key release sets only last.note (attack kept, release velocity in
-// the voice's release field); there is no held flag. Hardware-captured 2026-11-25.
+// the voice's release field); there is no held flag.
 export function parseCurrentVoices(data: Uint8Array): { last: CurrentVoice; voices: CurrentVoice[] } {
 	const r = new BitReader();
 	r.reset(data);
@@ -202,10 +202,8 @@ class G2Parser {
 	private pd: (PatchDescription | null)[] = [];
 	private currentNotes: number[][] = [];
 	// CONTROLLERS ($60) and C_KNOBS ($62) are both per-patch, so both are stored per-slot-index
-	// here (mirroring patchParamsData) — a .prf2's 4 slots would otherwise collide. controllersData
-	// used to be a single shared list: the last slot parsed won, and every slot was then
-	// re-serialized with that one's MIDI-CC assignments, corrupting three of four slots on
-	// Performance → Download.
+	// here (mirroring patchParamsData) — a .prf2's 4 slots would otherwise collide, and every slot
+	// would be re-serialized with the last parsed slot's MIDI-CC assignments.
 	private controllersData: MidiCCAssignment[][] = [];
 	private knobsData: ParamPageAssignment[][] = [];
 	// Performance-scoped (not per-slot, unlike knobsData) — see GlobalParamPageAssignment.
@@ -591,9 +589,8 @@ class G2Parser {
 		const morphCount = this.getBits(4); // NMORPHS, always 8
 		// One 2-bit keyboard-morph-assign value per morph group — morphCount of them, so 16 bits
 		// in practice. The reference writer (G2Editor.c CMorphMapData_11::WriteStream) emits
-		// exactly this; an earlier reading of a flat 20 stole 4 bits from the first variation's
-		// index and paid them back with a filler between variations, leaving the chunk 4 bits
-		// too long (which the G2 rejects — see the serializer).
+		// exactly this. Not a flat 20 bits: that would leave the chunk 4 bits too long, which
+		// the G2 rejects (see the serializer).
 		const keyboardAssign: number[] = [];
 		for (let i = 0; i < morphCount; i++) keyboardAssign.push(this.getBits(2));
 		this.morphKeyboardAssignData[slotIdx] = keyboardAssign;

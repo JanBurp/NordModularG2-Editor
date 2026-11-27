@@ -219,7 +219,7 @@ export const useSettingsStore = defineStore('settings', {
 			store.setCableGravity(store.cableGravity);
 			store.setCableThickness(store.cableThickness);
 			store.setKnobSensitivity(store.knobSensitivity);
-			// Renamed from blocksFolder (2026-10-28): keep a folder chosen under the old name.
+			// Renamed from blocksFolder: keep a folder chosen under the old name.
 			const state = store.$state as { blocksFolder?: string };
 			if (state.blocksFolder && !store.libraryFolder) store.setLibraryFolder(state.blocksFolder);
 			delete state.blocksFolder;

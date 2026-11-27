@@ -110,7 +110,7 @@
 	const CURRENT_NOTE_POLL_MS = 100;
 	const liveNotes = ref<number[] | null>(null);
 	// Keys played into the G2 itself (e.g. its MIDI IN), guessed from successive polls (there is no held
-	// flag; hardware-captured 2026-11-25):
+	// flag):
 	// - press: a voice's note or attack changed;
 	// - release: the last-event note changed to a held note without a press of it (a release only
 	//   rewrites last.note). Missed when the released note was already the last event, or when several

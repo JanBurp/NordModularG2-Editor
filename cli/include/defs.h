@@ -103,12 +103,12 @@ typedef enum {
 #define USB_TIMEOUT_STALE_MS                (20)    /* drain stale interrupt data */
 #define USB_TIMEOUT_DRAIN_MS                (50)    /* drain pending notifications */
 #define USB_DRAIN_MAX_MS                    (1000)  /* upper bound of a drain: a streaming G2 is never quiet */
-#define USB_TIMEOUT_STANDARD_MS             (500)   /* normal command/response - was 100ms, too tight under LED/VU telemetry load */
+#define USB_TIMEOUT_STANDARD_MS             (500)   /* normal command/response - 100ms is too tight under LED/VU telemetry load */
 #define USB_TIMEOUT_LONG_MS                 (2000)  /* patch name fetch, slow ops */
 #define USB_TIMEOUT_SEND_MS                 (5000)  /* bulk-OUT write; a whole .prf2 is ~34 KB */
 
 /* Largest message the G2 will accept on bulk OUT.
- * Empirical (2026-09-17): a 30,493-byte .prf2 (message ~30,440) writes fine, a
+ * A 30,493-byte .prf2 (message ~30,440) writes fine, a
  * 34,065-byte one (~34,012) is rejected with a 0x7E code-3 parse NACK - the
  * device then reads the overflow as further molecules, renames the live slots
  * to "Error" and stops answering until a power cycle. The official Clavia
@@ -119,7 +119,7 @@ typedef enum {
 #define G2_MAX_MESSAGE_LEN                  (32768)
 
 /* Module indices run 1..127 per area (official editor: CPatchData::GetUniqueID, which also
- * borrows bit 7 as a temporary flag). Hardware-observed 2026-10-04: add-module with index 128
+ * borrows bit 7 as a temporary flag). add-module with index 128
  * gets a 0x7E code-3 NACK, and a follow-up add/cable on that index wedges the G2 until a
  * power cycle. */
 #define G2_MAX_MODULE_INDEX                 (127)

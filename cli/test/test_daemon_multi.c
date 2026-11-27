@@ -53,10 +53,9 @@ void test_daemon_multi_starts(void) {
     TEST_ASSERT_TRUE(g_db.pid > 0);
 
     /* 20s per line, not 5s: "names" (full patch/performance list) is the slowest startup
-     * event, hardware-measured 2026-09-28 at ~10.9s / ~5.2s for the two attached units -
-     * driven entirely by each device's own catalog size, not by contention between the two
-     * daemons (confirmed: same gap solo and paired, within measurement noise). Startup line
-     * count now varies with catalog size (one names_progress event per bank ahead of
+     * event, ~10.9s / ~5.2s for two units with large catalogs - driven entirely by each
+     * device's own catalog size, not by contention between the two daemons (same gap solo
+     * and paired). Startup line count varies with catalog size (one names_progress event per bank ahead of
      * "watch_armed"), so this is time-bound (40s overall) rather than attempt-bound - see
      * test_daemon.c's identical read_event_of_type("watch_armed", ...) for the single-daemon
      * case of the same underlying cost. */

@@ -169,8 +169,8 @@ static int wf_capture_slot_a_patch(daemon_ctx_t *d, uint8_t **out_buf, size_t *o
  * reload roundtrip compare -> restore slot A -> verify perf mode & other slots
  * unchanged. Mutates real slot A, so cleanup runs unconditionally regardless of
  * any failure recorded along the way (same defensive pattern as
- * test_bank_transfer.c's do_bank_roundtrip, adopted there after a real incident
- * where a skipped cleanup left test data on real hardware). */
+ * test_bank_transfer.c's do_bank_roundtrip: a skipped cleanup would leave test
+ * data on real hardware). */
 void test_patch_workflow_full_cycle(void) {
     if (test_daemon_shared_ok() != 0) TEST_IGNORE_MESSAGE("G2 device not connected");
     daemon_ctx_t *d = test_daemon_shared_ctx();
@@ -246,7 +246,7 @@ void test_patch_workflow_full_cycle(void) {
         WF_STEP(wf_cmd(d, "set-param", 6, "A","va","5","0","80","0"), "set-param Mix21A Lev1 failed");
 
         /* -- save/reload roundtrip --
-         * Hardware-confirmed: uploading a patch reverses the element order of at
+         * Uploading a patch reverses the element order of at
          * least one list-type section (CABLE_LIST, 0x52) every time the G2 ingests
          * it, so two captures either side of a SINGLE re-upload never byte-match
          * (the list is reversed each pass, so it flips between two forms). What IS
@@ -324,11 +324,11 @@ static int wf_seq(daemon_ctx_t *d, const char *ops_json) {
     return send_and_expect_ok(d, buf, id);
 }
 
-/* Replace-module regression: the editor's "replace" (triangle menu) has no device command of its
+/* Replace-module: the editor's "replace" (triangle menu) has no device command of its
  * own - like the official editor (G2Editor.c CPatchData::GetReplaceModuleMolecules) it is
  * composed of del-cable(s), del-module, add-module, add-cable. Sending del-module without first
  * deleting the module's cables, then re-adding the same module index with add-module+add-cable in
- * one frame, left the G2 in a bad state and dropped the USB connection. This replays the
+ * one frame, leaves the G2 in a bad state and drops the USB connection. This replays the
  * editor's exact sequence (OscPM -> OscB, same index) twice and checks the device still answers
  * get-patch and holds the new module. Restores slot A afterwards, like the full-cycle test. */
 void test_patch_workflow_replace_module(void) {

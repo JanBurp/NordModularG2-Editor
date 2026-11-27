@@ -98,7 +98,7 @@ void test_base64_decode_rejects_bad_input(void) {
     TEST_ASSERT_EQUAL_INT(-1, base64_decode(NULL, &dec));
 }
 
-/* Numeric args used to come back as NULL, which arg_i turned into a silent 0. */
+/* Numeric args must not come back as NULL, which arg_i would turn into a silent 0. */
 void test_daemon_arg_s_accepts_numbers(void) {
     cJSON *args = cJSON_Parse("[\"A\", 32, 64.0, 0.5, -3, null, true]");
     TEST_ASSERT_EQUAL_STRING("A", arg_s(args, 0));

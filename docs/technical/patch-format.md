@@ -144,7 +144,7 @@ Slot block (10 bytes):
 | 4 | `patch` | patch location |
 | 5 | `rangeLow` | MIDI note low |
 | 6 | `rangeHigh` | MIDI note high |
-| 7 | `midiChannel` | the slot's MIDI channel (official `SetMidiChannel`), 0-based, 16 = off. The G2 reports its synth-settings channel here and ignores the byte on upload (hardware, 2026-11-02) |
+| 7 | `midiChannel` | the slot's MIDI channel (official `SetMidiChannel`), 0-based, 16 = off. The G2 reports its synth-settings channel here and ignores the byte on upload |
 | 8–9 | padding | 0 |
 
 Header (8 bytes), as `writePerfSettings` writes it and `parsePrfData` reads it into `settings`:
@@ -215,7 +215,7 @@ Bit-packed. One section per area (areaIdx 0 = FX, 1 = Voice).
 | +23–29 | `vert` | 7 | Row position |
 | +30–37 | `colour` | 8 | Module colour |
 | +38 | `uprate` | 1 | High-rate processing flag |
-| +39 | `mutaLock` | 1 | Exclude From Mutation (Patch Mutator). Set with `set-mutation-lock` (`0x90`). Fixtures from the official editor have it set on default-locked types (CompLev, NoteRcv, LevConv…). The parser used to call this field `leds` |
+| +39 | `mutaLock` | 1 | Exclude From Mutation (Patch Mutator). Set with `set-mutation-lock` (`0x90`). Files from the official editor have it set on default-locked types (CompLev, NoteRcv, LevConv…) |
 | +40–45 | *(padding)* | 6 | Discarded |
 | +46–49 | `nmodes` | 4 | Number of mode values |
 | +50… | `modes[i]` | 6×nmodes | Mode values |
@@ -254,6 +254,8 @@ Two distinct layouts depending on `areaIdx`.
 | paramCount × value | 7 each |
 
 Storage in `ModuleInstance`: `lv[variation × pcnt + paramIdx]`.
+
+Values are raw (0–127 for most params). The texts the editor shows for them (Hz, dB, ms, note names…) are ports of the official editor's `ParamText` functions (`renderer/paramText.ts`); which function and arguments each param uses is the `PARAM_TEXT` table in `renderer/paramTypeIds.ts`, generated from the official binary and PANL layouts.
 
 #### areaIdx 2 — Global patch parameters
 
@@ -379,7 +381,7 @@ A module's block holds one entry for **every** label param of its type, so the b
 
 **areaIdx 2 — Morph Group labels.** One module entry, module index 1 (`PATCH_MORPH_MODULE_ID`),
 with `isString = 1` entries on params 8–15: the label of Morph Group i is param 8+i. A hardware
-get-patch carries this section too (5b:2 5b:1 5b:0, captured 2026-11-02).
+get-patch carries this section too (5b:2 5b:1 5b:0).
 
 **SeqNote view entries.** SeqNote stores its Magnifier (zoom) and octave-offset widgets as two
 entries with `isString = 0`, `paramLen = 1`: zoom first, then octave offset, in `paramIndex`.
@@ -439,6 +441,7 @@ official saves byte for byte (checked in `parserRobustness.test.ts`).
 - Module parameter storage: `lv[variation × pcnt + paramIdx]` (`ModuleInstance.lv`)
 - Global patch parameter storage: `patchParams[variation]` (array of `PatchParamVariation`)
 - Constant `NUM_VARIATIONS = 9` defined in `patch.ts`
+- Morph assignments (`MORPH_PARAMS`) are per variation. At most **25 distinct parameters** can be morphed in one variation; a parameter in several Morph Groups counts once (`MAX_MORPHED_PARAMS` / `fitMorphLimit` in `slotHelpers.ts`, after the official `GetNumberOfMorphedParams`). Some parameters can't be morphed at all (mode switches, MIDI channels, Vocoder bands, …), per the official `IsParamMorphable` flag (`isParamMorphable` in `nmg2mods.ts`). The editor blocks assignments past either limit.
 - The G2 also has a hidden 10th variation, **index 9**. The Patch Mutator uses it to audition results live. After it has been written, `get-patch` dumps 10 variations (see usb-protocol §7, Patch Mutator)
 
 ---

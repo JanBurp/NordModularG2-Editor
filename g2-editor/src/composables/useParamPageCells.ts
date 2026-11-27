@@ -251,7 +251,7 @@ export function useParamPageCells() {
 	}
 
 	// The real mode-switch is the SHIFT+GLOBAL front-panel combo (set-knob-source, opcode 0x3F
-	// sub-mode 0x02 — confirmed against real hardware 2026-08-28), NOT the page-select opcodes.
+	// sub-mode 0x02), NOT the page-select opcodes.
 	// Push that first so the front panel actually switches source, then read back the page the
 	// G2 shows in that source (it keeps a separate Patch and Global page) instead of pushing ours.
 	// The G2's own A-E / 1-3 buttons are the same selection: push it to the hardware so the front

@@ -13,7 +13,7 @@ declare module 'vitest' {
 	}
 }
 
-// A G2 that was just switched on enumerates after ~6 s (2026-10-20).
+// A G2 that was just switched on enumerates after ~6 s.
 const ENUMERATE_TIMEOUT_MS = 10_000;
 
 export default async function setup(project: TestProject): Promise<void> {

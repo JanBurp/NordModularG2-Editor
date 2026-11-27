@@ -94,8 +94,8 @@ extern volatile unsigned long g2_crc_drops;
 
 /* A run of LIBUSB_ERROR_IO/PIPE reads on the interrupt endpoint with no successful read (or plain
  * timeout) in between. Only a run of at least G2_IO_ERR_MIN_COUNT errors lasting G2_IO_ERR_MIN_MS
- * counts as a lost device: reconnecting on a single IO error wedged a G2 mid-traffic (2026-11-02),
- * while a healthy G2 gave none in a full make test-e2e + test-cli (2026-11-03). A failed read retries
+ * counts as a lost device: reconnecting on a single IO error can wedge a G2 mid-traffic, and a
+ * healthy G2 gives none over a full make test-e2e + test-cli. A failed read retries
  * every ~10 ms, so an endpoint that stays broken reaches both limits after about a second. */
 #define G2_IO_ERR_MIN_COUNT 50
 #define G2_IO_ERR_MIN_MS    1000
@@ -159,8 +159,8 @@ int recv_bulk(uint8_t *data, uint16_t size);
 void discard_bulk(uint16_t sz);
 
 /* Read and drop interrupt+bulk messages until none arrives for quiet_ms, for at most USB_DRAIN_MAX_MS:
- * a streaming G2 is never quiet, and the unbounded loop this replaces hung one-shot commands forever
- * (one-shot set-perf-mode after a one-shot mode change, test:g2 2026-10-22). Sets *needs_rearm (may be
+ * a streaming G2 is never quiet, so an unbounded loop would hang one-shot commands forever
+ * (e.g. one-shot set-perf-mode after a one-shot mode change). Sets *needs_rearm (may be
  * NULL) when the all-slots version update that stops the stream went by. Returns the message count.
  * With the listener active it drains the listener's queue (g2_stop_comm needs that); direct-mode-only
  * callers check g2_listener_active themselves. */

@@ -38,7 +38,7 @@ export function vuStripKey(moduleDef: ModuleDefinition | null | undefined, ledNo
 	return `vu-${(moduleDef?.ve ?? []).filter((v) => v.type === 'vu').indexOf(target)}`;
 }
 
-// The meter law, measured on the G2 (G2-Edit Docs/findings.md 2026-09-12, sound-engine-reference §1):
+// The meter law, measured on the G2 (G2-Edit Docs/findings.md, sound-engine-reference §1):
 // the meter reads the PEAK, one step per octave. Low nibble = step: 1..7 = peak ≥ 6.02·(step−8) dB
 // re full scale (1 = −42 dB … 7 = −6 dB); above full scale it skips: 9 = 0 dB, 11 = +6, 12 = +12.
 // Bit 0x40 = clip (held 1 s), 0x20 = 1 s hold after an 11; neither changes the step.

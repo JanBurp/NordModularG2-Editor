@@ -308,7 +308,7 @@ function createDeviceView(host: Host): DeviceView {
 	contents.on('page-title-updated', (_e, title) => {
 		if (dv.host.active === dv && !dv.host.window.isDestroyed()) dv.host.window.setTitle(title);
 	});
-	// Diagnostics: a duration run (2026-10-09) lost its only window with nothing in the log.
+	// Diagnostics: log why a renderer died, which otherwise leaves nothing in the log.
 	contents.on('render-process-gone', (_e, details) =>
 		console.log(`[window] renderer gone (webContents ${wcId}): ${details.reason} (exit ${details.exitCode})`),
 	);
@@ -1643,8 +1643,7 @@ function buildMenu(recentFiles: RecentFileEntry[], menuState: MenuState): Electr
 
 let lastRecentFiles: RecentFileEntry[] = [];
 // Fallback menu state for a window that has no bound DeviceSession yet (e.g. the
-// initial window before a device is chosen) — mirrors what used to be the single
-// global menuState singleton.
+// initial window before a device is chosen).
 let lastMenuState: MenuState = defaultMenuState;
 
 function currentMenuState(): MenuState {
@@ -1652,8 +1651,8 @@ function currentMenuState(): MenuState {
 }
 
 // Windows/Linux: each window has its own menu bar showing its own session's state. Swapping
-// every window's menu (via setApplicationMenu) on focus change broke all accelerators on Windows
-// after switching windows, while clicking the menu items still worked.
+// every window's menu (via setApplicationMenu) on focus change breaks all accelerators on Windows
+// after switching windows, while clicking the menu items still works.
 function applyWindowMenu(window: BrowserWindow): void {
 	if (window.isDestroyed()) return;
 	const active = hostOf(window)?.active;

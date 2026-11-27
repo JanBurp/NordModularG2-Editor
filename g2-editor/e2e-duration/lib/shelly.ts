@@ -12,7 +12,7 @@ export const shellyPreflight = () => shelly('on');
 
 const OFF_MS = 5_000;
 const ENUMERATE_TIMEOUT_MS = 120_000;
-// Memory note: the G2 needs ~25 s after a power reset before it answers reliably.
+// The G2 needs ~25 s after a power reset before it answers reliably.
 const SETTLE_MS = 25_000;
 
 /** Power-cycles the G2 via the Shelly plug and waits until it enumerates on USB and has settled. Returns false when it never came back. */

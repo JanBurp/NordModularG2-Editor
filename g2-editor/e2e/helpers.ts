@@ -83,7 +83,7 @@ export async function createCable(
 type JackRef = { moduleShort: string; jackType: 'input' | 'output'; connectorIdx: number; occurrence?: number };
 
 /**
- * Ctrl/Cmd-drag an existing cable's endpoint to relocate or delete it (the new cable-editing gesture).
+ * Ctrl/Cmd-drag an existing cable's endpoint to relocate or delete it (the cable-editing gesture).
  * `cableIndex` selects which cable to grab, by DOM render order (0-based; cables render in creation order).
  * `grabNear` is the jack whose end of that cable gets grabbed. `target` is the destination jack,
  * or `{ empty: true }` to drop in empty canvas space (deletes the cable).

@@ -61,7 +61,7 @@ function queueRefresh(): void {
 	});
 }
 
-// The first request at startup can stay pending forever (seen in Electron on macOS 2026-11-25, no error),
+// The first request at startup can stay pending forever (Electron on macOS, no error),
 // while a later one is granted. So ask again every REQUEST_RETRY_MS until one of them settles.
 const REQUEST_RETRY_MS = 2000;
 function requestAccess(): Promise<MIDIAccess> {

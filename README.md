@@ -43,7 +43,7 @@ The Electron app can run in offline mode (editing files only, no G2 connected) o
 ## Prerequisites
 
 - **macOS**: `brew install libusb`
-- **Windows**: handled via the release build script (MinGW cross-compile)
+- **Windows**: MSYS2 UCRT64 with `make`, `mingw-w64-ucrt-x86_64-gcc` and `mingw-w64-ucrt-x86_64-libusb` (see `.github/workflows/build.yml`)
 
 ## Build & Test
 

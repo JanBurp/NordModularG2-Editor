@@ -106,14 +106,13 @@ export function useSlotEvents(log: LogFn) {
 		if (ev.type === 'param_page_change') {
 			log('←', 'Watch', `param_page_change slot=${ev.slot} page=${ev.page}`);
 			// One byte packs both selectors: page = byte/3 (A-E), bank = byte%3 (1-3). This opcode
-			// (0x2D) turns out to be SHARED between Patch and Global page display — like 0x3F's
+			// (0x2D) is SHARED between Patch and Global page display — like 0x3F's
 			// run/bpm/source sub-modes, the hardware reports "the displayed page changed" once and
 			// relies on the already-known current source (uiStore.globalPagesActive, tracked via
 			// knob_source_change) to disambiguate, rather than always sending the separate
-			// global_page_change (0x1E) echo. Confirmed 2026-08-28: front-panel page buttons
-			// pressed while in Global mode landed here, not in global_page_change — this handler
-			// previously force-set Patch mode on every receipt, silently reverting the toggle the
-			// instant a page changed while actually in Global mode. Values >= 15 are out of range —
+			// global_page_change (0x1E) echo: front-panel page buttons pressed in Global mode land
+			// here, not in global_page_change, so this handler must not force Patch mode.
+			// Values >= 15 are out of range —
 			// the device's own decoder ignores them, so we do too.
 			const page = ev.page as number;
 			if (page > 14) return true;
@@ -212,11 +211,9 @@ export function useSlotEvents(log: LogFn) {
 		}
 		if (ev.type === 'knob_map_changed') {
 			// Front-panel Parameter Page knob assign, decoded from CMBarbMapChangeNotify (0x74) —
-			// see cli/src/g2_events.c. NOTE (2026-08-28): a one-off capture showed this instead of
-			// an S_ASSIGN_KNOB (0x25) echo, but it wasn't reproducible on a follow-up pass — an
-			// unconditional raw-USB debug capture showed nothing sent at all for several repeated
-			// front-panel assigns, and Clavia's own official editor doesn't reflect front-panel
-			// knob assigns live either. So this handler is effectively unreachable in practice —
+			// see cli/src/g2_events.c. The G2 normally sends nothing at all for a front-panel assign
+			// (no S_ASSIGN_KNOB (0x25) echo either), and Clavia's own official editor doesn't reflect
+			// front-panel knob assigns live. So this handler is effectively unreachable in practice —
 			// kept as correct-if-it-ever-fires (full reload, since the notification carries no
 			// module/param/slot-index fields), not as a working live-sync feature. Front-panel
 			// knob assignment not syncing live is an accepted gap (manual reload picks it up).
@@ -242,7 +239,7 @@ export function useSlotEvents(log: LogFn) {
 			// version 0 = bulk C_PATCH_DESCR (description only): applied in place by 'patch_description'.
 			// Any other version: another patch was loaded into the slot on the G2 itself (front panel). The G2
 			// sends only this and stops streaming; the reload's get-patch restarts it (rearm_after_get_patch
-			// in daemon.c). Our own edits and uploads send no such message (captured 2026-11-05). Like a synth
+			// in daemon.c). Our own edits and uploads send no such message. Like a synth
 			// select in the editor: the new patch has no file and no undo history.
 			if (sl && ev.version !== 0) {
 				await slotsStore.loadSlot(sl);

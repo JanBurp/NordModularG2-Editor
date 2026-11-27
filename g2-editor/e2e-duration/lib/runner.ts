@@ -14,7 +14,7 @@ const PROBE_EVERY_MS = 5 * 60_000;
 const PROBE_TIMEOUT_MS = 30_000;
 const CONSISTENCY_EVERY_MS = 2 * 60_000;
 const ACTION_TIMEOUT_MS = 90_000;
-// A spontaneous G2 reboot took ~105 s to re-enumerate (duration run 2026-10-04), so wait longer than that before escalating.
+// A spontaneous G2 reboot can take ~105 s to re-enumerate, so wait longer than that before escalating.
 const SELF_RECONNECT_MS = 150_000;
 const SELF_PROBE_EVERY_MS = 30_000;
 const EDITOR_RECONNECT_MS = 45_000;
@@ -132,7 +132,7 @@ export class Runner {
 		let healthy = false;
 
 		if (this.page.isClosed() && this.relaunch) {
-			// The editor app itself went away (2026-10-09 run): power-cycling the G2 cannot bring a closed page back.
+			// The editor app itself went away: power-cycling the G2 cannot bring a closed page back.
 			level = 'app-relaunch';
 			const fresh = await this.relaunch();
 			this.ctx.page = fresh.page;

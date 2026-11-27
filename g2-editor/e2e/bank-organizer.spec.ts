@@ -4,7 +4,7 @@ import { test, expect } from './fixtures/electron';
 
 // Bank Organizer, offline: Temporary Storage works without a G2 (files on this computer).
 // Note: Playwright's HTML5 drag emulation here can start the drag on the neighbouring box (first
-// storage box → its neighbour); a real mouse drag picks the right one (checked by hand 2026-10-24).
+// storage box → its neighbour); a real mouse drag picks the right one.
 // So tests that care WHICH item is acted on use the context menu instead of dragging.
 test.describe('Bank Organizer – offline', () => {
 	test.beforeEach(async ({ app, page, sendMenuAction }) => {

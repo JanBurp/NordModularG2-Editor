@@ -74,7 +74,7 @@ export async function snapshotG2(): Promise<G2Snapshot> {
 	};
 }
 
-/** What is wrong with a bank listing: a location listed twice in a bank means the list replies got out of step (seen 2026-10-06). */
+/** What is wrong with a bank listing: a location listed twice in a bank means the list replies got out of step. */
 export function bankListProblems(snap: Pick<G2Snapshot, 'patchBanks' | 'perfBanks'>): string[] {
 	const out: string[] = [];
 	for (const [kind, banks] of [['patch', snap.patchBanks], ['performance', snap.perfBanks]] as const) {

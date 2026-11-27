@@ -110,8 +110,8 @@ test.describe('DrumSynth preset selector', () => {
 		await input.press('Enter');
 		await expect(kick1.locator('[data-testid="drumsynth-preset-name"]')).toHaveText('none');
 
-		// The stepper must still work from here — regression guard for the bug where "none" left
-		// next/prev permanently stuck (nothing to step from).
+		// The stepper must still work from here — guards against "none" leaving next/prev
+		// permanently stuck (nothing to step from).
 		await kick1.locator('[data-testid="drumsynth-preset-next"]').click();
 		await expect(kick1.locator('[data-testid="drumsynth-preset-name"]')).toHaveText('Kick 2');
 	});

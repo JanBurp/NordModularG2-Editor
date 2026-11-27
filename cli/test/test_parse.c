@@ -84,7 +84,7 @@ void test_parse_name_only_null(void) {
 }
 
 /* 0x16 list reply: performances carry a category byte too (CMFlashDataDump::ReadStream). A perf
- * with category 1 used to have that byte read as LIST_JUMP, eating the next entry. */
+ * with category 1 must not have that byte read as LIST_JUMP, eating the next entry. */
 void test_parse_list_entry_perf_category(void) {
     uint8_t data[] = {'P', 'e', 'r', 'f', 0, 0x01, 'N', 'e', 'x', 't', 0, 0x00};
     char buf[32] = {0};
@@ -109,8 +109,8 @@ void test_parse_list_entry_16_chars_and_truncated(void) {
     TEST_ASSERT_EQUAL_INT(-1, parse_list_entry(data, 16, buf, sizeof(buf), &category)); /* category byte missing */
 }
 
-/* Upload and other name fields: 16 characters go out with no NUL (official PutString, max 16); the
- * uploads used to cut names to 15 and always add a NUL. parse_name reads the field back. */
+/* Upload and other name fields: 16 characters go out with no NUL (official PutString, max 16), not
+ * cut to 15 with a NUL added. parse_name reads the field back. */
 void test_put_name_field_16_char_rule(void) {
     uint8_t out[20];
     char back[32];

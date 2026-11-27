@@ -17,8 +17,8 @@ void test_pch2_old_file_version(void) {
     TEST_ASSERT_EQUAL_INT(0, pch2_old_file_version(noVersion, sizeof(noVersion)));
 }
 
-/* get-patch data: sections only, starting `21 00 0f` (captured 2026-11-05). voice-count/voice-mode used to
- * look for a file header's NUL first, found the 00 of that section header and never found the description. */
+/* get-patch data: sections only, starting `21 00 0f`. voice-count/voice-mode must not look for a file
+ * header's NUL first: they would find the 00 of that section header and never find the description. */
 void test_patch_set_voice_field(void) {
     uint8_t sections[] = {
         0x21, 0x00, 0x0f, 0x00, 0xec, 0x00, 0x00, 0x01, 0x00, 0x00, 0x20, 0x44, 0x01, 0x5f, 0xd0, 0x00, 0x00, 0x00,

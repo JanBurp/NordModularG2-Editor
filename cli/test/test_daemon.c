@@ -39,14 +39,12 @@ void test_daemon_starts(void) {
     TEST_ASSERT_TRUE(g_daemon.pid > 0);
 
     /* Drain usb_devices + device_info + slot_data×4 + global_knobs_data + names_progress
-     * (one line per bank, up to 40 - added for the startup progress bar) + names +
+     * (one line per bank, up to 40, for the startup progress bar) + names +
      * synth_settings_update + watch_armed. "names" (all patch/performance names across every
-     * bank) is the slowest line to arrive - originally hardware-measured at ~2.2s on a
-     * moderately full G2 (2s was intermittently too tight, bumped to 5s). Re-measured
-     * 2026-09-28 against two units with larger catalogs: consistently ~10.9s and ~5.2s
-     * solo AND under two-daemon contention (contention itself adds no measurable delay -
-     * this is pure per-device g2_list() enumeration cost, proportional to catalog size), so
-     * 5s is intermittently too tight again. Line count now varies with catalog size (one
+     * bank) is the slowest line to arrive - ~2.2s on a moderately full G2, ~10.9s and ~5.2s
+     * on two units with larger catalogs, solo AND under two-daemon contention (contention
+     * adds no measurable delay - this is pure per-device g2_list() enumeration cost,
+     * proportional to catalog size). Line count varies with catalog size (one
      * names_progress per bank), so this is time-bound rather than attempt-bound: 40s overall
      * gives ~4x headroom above the worst measured startup, and 20s per line still catches a
      * genuine hang on any single line without masking it. */
@@ -97,8 +95,8 @@ void test_daemon_variation_cmd(void) {
 }
 
 /* Test: select-param (hardware cursor sync) reaches g2_select_param via the daemon's
- * JSON dispatch — regression test for an arg-count guard mismatch (n >= 5 required but
- * only 4 args are ever sent) that silently dropped every keyboard-nav cursor sync. Uses
+ * JSON dispatch with the 4 args the editor sends (an arg-count guard requiring n >= 5
+ * would silently drop every keyboard-nav cursor sync). Uses
  * a high module/param id (250/250) unlikely to collide with a real module. */
 void test_daemon_select_param_cmd(void) {
     if (g_daemon_ok != 0) TEST_IGNORE_MESSAGE("G2 device not connected");
@@ -123,7 +121,7 @@ void test_daemon_stdin_burst_forwards_events_promptly(void) {
     char cmd[96];
 
     /* Fire the whole burst without waiting for any response in between — this is what
-     * starves the listener queue under the old unconditional-drain loop. */
+     * would starve the listener queue under an unconditional-drain loop. */
     for (int n = 0; n < BURST; n++) {
         ids[n] = g_cmd_id++;
         int len = snprintf(cmd, sizeof(cmd),
@@ -194,8 +192,8 @@ static int upload_slot_a(daemon_ctx_t *d, const uint8_t *buf, size_t len) {
 
 /* g2_dump_patch treats slot A's cached cable version being 0 ("empty/uninitialized")
  * as a hard error, unlike g2_send_controller_snapshot which just skips a version-0
- * slot (confirmed on real hardware: dump-patch failed here while send-controller-
- * snapshot right after it still passed). This shared-daemon suite otherwise never
+ * slot (dump-patch fails here while send-controller-snapshot right after it
+ * still passes). This shared-daemon suite otherwise never
  * loads a scratch patch, so whatever happens to already be in slot A - including
  * a freshly-booted "empty" state that reports version 0 - isn't guaranteed to be
  * non-empty. Upload a real fixture first so both tests below have a deterministic,
@@ -314,7 +312,7 @@ static int capture_slot_a_patch(daemon_ctx_t *d, uint8_t **out_buf, size_t *out_
 }
 
 /* Uploads a buffer captured by capture_slot_a_patch back to slot A. After an upload the G2 returns
- * the cable lists (0x52) in a different order and the next upload flips them back (2026-10-24), so
+ * the cable lists (0x52) in a different order and the next upload flips them back, so
  * this uploads, captures what the G2 made of it and uploads that. Non-zero unless the cables then
  * read back exactly as captured. */
 static int restore_slot_a_patch(daemon_ctx_t *d, const uint8_t *buf, size_t len) {
@@ -610,8 +608,8 @@ void test_daemon_set_param_label_four_button_switch(void) {
 }
 
 /* Test: a get-patch right after two add-modules must succeed. The G2 answers the version query
- * late (~555 ms seen in the 2026-10-04 duration test) while it is still applying the adds; the old
- * 500 ms wait failed and the real reply then surfaced as a stray patch_version event. Uses module
+ * late (over 500 ms) while it is still applying the adds; a too-short wait fails and the real
+ * reply then surfaces as a stray patch_version event. Uses module
  * indices 126/127 (the highest valid ones). Restores slot A afterwards. */
 void test_daemon_get_patch_right_after_add_modules(void) {
     if (g_daemon_ok != 0) TEST_IGNORE_MESSAGE("G2 device not connected");
@@ -651,9 +649,8 @@ void test_daemon_get_patch_right_after_add_modules(void) {
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, restore_r, "teardown: restore slot A to its original patch");
 }
 
-/* Test: a paste batch with a mode change. seq rejected set-module-mode ("invalid parameter"), so every
- * pasteParams onto a module with modes failed (8x in the 2026-10-07 duration test). Edits now wait for
- * the G2's ok/NACK, so the ok here also means the G2 accepted the add and the mode change.
+/* Test: a paste batch with a mode change. seq must accept set-module-mode, or every pasteParams onto
+ * a module with modes fails ("invalid parameter"). Edits wait for the G2's ok/NACK, so the ok here also means the G2 accepted the add and the mode change.
  * Adds an OscD (type 96, one mode) at index 126 and restores slot A afterwards. */
 void test_daemon_seq_set_module_mode(void) {
     if (g_daemon_ok != 0) TEST_IGNORE_MESSAGE("G2 device not connected");
@@ -696,9 +693,9 @@ static int read_slot_flags(daemon_ctx_t *d, const char *flag, int keys[4]) {
 }
 
 /* Test: rapid set-slot-key writes right after a get-patch (which triggers a stream rearm burst).
- * Each set-slot-key is a read-modify-write of the whole performance settings; it used to take the
- * first extended message as its reply and not wait for the write's ack, so a burst of them wedged the
- * G2 (duration test 2026-10-05). Afterwards the G2 must still answer and the key flags must read back
+ * Each set-slot-key is a read-modify-write of the whole performance settings; taking the first
+ * extended message as its reply and not waiting for the write's ack lets a burst of them wedge the
+ * G2. Afterwards the G2 must still answer and the key flags must read back
  * exactly as last written. Restores the original key flags. */
 void test_daemon_set_slot_key_burst(void) {
     if (g_daemon_ok != 0) TEST_IGNORE_MESSAGE("G2 device not connected");
@@ -840,7 +837,7 @@ static int toggle_slot_flag_and_back(const char *cmd_name, const char *flag) {
 
 /* Test: Patch mode -> Performance mode -> toggle slot D's active and key flag and back, what the
  * duration test's togglePerfMode + slotActiveKey do when coverage switches modes to reach a
- * Performance-only action (2026-10-20). Each write must answer ok and read back; ends in the mode the G2 was in. */
+ * Performance-only action. Each write must answer ok and read back; ends in the mode the G2 was in. */
 void test_daemon_slot_flags_after_patch_to_perf(void) {
     if (g_daemon_ok != 0) TEST_IGNORE_MESSAGE("G2 device not connected");
     const char *orig = g2_mode();
@@ -918,7 +915,7 @@ static int daemon_cmd(const char *name, const char *args) {
 /* Sends one edit and reports whether slot A's section(s) `sec` changed: 1 = changed, 0 = same,
  * -1 = not ok. Only the edited section is compared: the G2 leaves stale bits in the padding of
  * bit-packed sections (last byte, 0x5a's location byte), which differ between two reads of an
- * unchanged patch (seen 2026-10-24), so whole-patch byte compares are not meaningful. */
+ * unchanged patch, so whole-patch byte compares are not meaningful. */
 static int edit_changes_section(const char *name, const char *args, int sec) {
     char *before = slot_a_field("data");
     int r = daemon_cmd(name, args);
@@ -1096,10 +1093,9 @@ static int locations_unique(cJSON *names, const char *group) {
 }
 
 /* Test: one-shot get-patch and list while the G2 is still streaming (a daemon that quit leaves it
- * so, like the official editor). Both used to take the first extended message as their reply: get-patch
- * returned LED/VU payloads as patch data (8 of 8 calls), list read every page one request late -
- * pages listed twice, performances under patch banks. Seen in the duration test of 2026-10-06
- * (44 of 704 get-patch replies, 3 of 4 bank snapshots) and reproduced exactly this way. Runs before
+ * so, like the official editor). Both must take only their tagged reply: taking the first extended
+ * message makes get-patch return LED/VU payloads as patch data and list read every page one request
+ * late - pages listed twice, performances under patch banks. Runs before
  * the shared daemon starts (one-shot group); the last one-shot leaves the G2 quiet (STOP_COMM at exit). */
 void test_oneshot_queries_with_stream_left_on(void) {
     /* No g_daemon_ok guard: this runs before the shared daemon exists; the runner already
@@ -1107,10 +1103,10 @@ void test_oneshot_queries_with_stream_left_on(void) {
     daemon_ctx_t d = daemon_spawn();
     TEST_ASSERT_TRUE_MESSAGE(d.pid > 0, "setup: spawn daemon");
     /* Let startup arm the stream (output drained meanwhile: a full pipe blocks the daemon
-     * mid-operation, which wedged the G2), then quit it the way the editor does, leaving the
+     * mid-operation, which wedges the G2), then quit it the way the editor does, leaving the
      * G2 streaming. Not SIGKILL: a streaming G2 is never idle, so a kill can cut a USB
-     * transfer and the G2 then stays silent until a power cycle (4 of 10 runs, 2026-10-22;
-     * a graceful exit: 0 of 8). */
+     * transfer and the G2 then often stays silent until a power cycle (a graceful exit
+     * does not). */
     char line[4096];
     for (time_t end = time(NULL) + 8; time(NULL) < end; ) read_line_timeout(d.out_fd, line, sizeof(line), 1);
     daemon_shutdown(&d);
@@ -1194,11 +1190,10 @@ static int refused_for_memory_protect(const char *name, const char *args) {
 }
 
 /* store-patch and clear-bank must report the G2's answer: with Memory Protect on the G2 refuses the store, and
- * the CLI used to answer ok anyway (user report: "saved" patch gone after a power cycle). With
+ * an ok answer would make the editor show a patch as saved that is gone after a power cycle. With
  * protect on, clear-bank 32 is refused too: if that check ever fails, bank 32 (scratch) is cleared. Runs on
- * the daemon like the editor does: a one-shot store-patch in performance mode wedges the G2, with
- * or without this fix (2026-10-26, open). Uses the scratch location 32-120 and leaves it empty,
- * with Memory Protect off. */
+ * the daemon like the editor does.
+ * Uses the scratch location 32-120 and leaves it empty, with Memory Protect off. */
 void test_daemon_store_patch_memory_protect(void) {
     if (g_daemon_ok != 0) TEST_IGNORE_MESSAGE("G2 device not connected");
     if (!g_device_info) TEST_IGNORE_MESSAGE("no device_info from daemon startup");
@@ -1221,7 +1216,7 @@ void test_daemon_store_patch_memory_protect(void) {
     TEST_ASSERT_TRUE_MESSAGE(bank_refused, "clear-bank with Memory Protect on: not refused with \"Memory protect on\"");
 }
 
-/* Bank locations run 1..128 and select-patch used to reject 128 (PR #24). Stores slot A at the scratch
+/* Bank locations run 1..128 and select-patch must accept 128. Stores slot A at the scratch
  * location 32-128, renames slot A, then selects 32-128 back into slot A: the stored name must return, so
  * the G2 really loaded location 128. Slot A ends as it started; 32-128 is left empty. */
 void test_daemon_select_patch_location_128(void) {

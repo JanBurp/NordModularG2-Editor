@@ -197,8 +197,7 @@ int pch2_file_from_sections(const uint8_t *sections, size_t sections_len,
 /* Canonical per-slot chunk order inside a .prf2/.pch2, as written by both reference editors
  * (Delphi TG2FilePatch.Write, G2Editor.c CPatchFile_13::WriteMolecules) and as both .prf2
  * fixtures carry it. The G2 rejects a performance upload whose slots deviate from it —
- * confirmed on hardware, where an out-of-order slot comes back as an error event with every
- * patch renamed "Error". GET_PATCH answers in a *different* order (0x5a before 0x5b) and omits
+ * an out-of-order slot comes back as an error event with every patch renamed "Error". GET_PATCH answers in a *different* order (0x5a before 0x5b) and omits
  * 0x69 (fetch_patch appends the separate 0x68 reply), so a slot captured from the wire has to be rewritten into this order before it
  * can go into a file that is meant to be uploadable again. */
 static const uint8_t kSlotChunkOrder[] = {

@@ -327,18 +327,15 @@ function writeMorphParamSection(params: PatchParamVariation[], keyboardAssign?: 
 	const bw = new BitWriter();
 	bw.write(8, vars.length);
 	bw.write(4, 8); // MorphCount, constant 8 (NMORPHS)
-	// 8 morph modes, 2 bits each — 16 bits, per G2Editor.c CMorphMapData_11::WriteStream. This
-	// used to be 20 bits of "Reserved1", paid back with a 4-bit filler after every variation. The
-	// two cancel out at every field the parser reads, so round-trips stayed self-consistent and
-	// the section merely ended 4 bits long — which, whenever those 4 bits crossed a byte boundary,
-	// made the chunk one byte longer than the G2 computes from the counts. It rejects the whole
-	// patch then: {"type":"error","code":3}, name replaced by "Error" (reproduced on hardware, and
-	// this is what made Save Performance's output un-uploadable).
+	// 8 morph modes, 2 bits each — 16 bits, per G2Editor.c CMorphMapData_11::WriteStream. Not
+	// 20 bits of "Reserved1" plus a 4-bit filler per variation: that round-trips self-consistently
+	// but can make the chunk one byte longer than the G2 computes from the counts, and the G2 then
+	// rejects the whole patch: {"type":"error","code":3}, name replaced by "Error".
 	// One 2-bit keyboard-morph-assign value per morph group, preserved from the source rather
 	// than zeroed — see Patch.morphKeyboardAssign.
 	for (let j = 0; j < NMORPHS; j++) bw.write(2, keyboardAssign?.[j] ?? 0);
 	for (const v of vars) {
-		// Every assignment is written, including range 0. Filtering those out dropped real data:
+		// Every assignment is written, including range 0. Filtering those out drops real data:
 		// 27 of 361,430 morph assignments across the 4,055-patch reference library have range 0,
 		// and the reference reader (G2Editor.c CMorphMapData_11::ReadStream) AddMorph()s every
 		// entry it reads without inspecting the range. Same mistake as writeModuleNames'.
@@ -654,11 +651,10 @@ function processSection(
 	} else if (type === SectionType.PARAMETERS && areaIdx <= 1 && !w.m4d.has(areaIdx)) {
 		out.push(writeParameters(areaIdx as 0 | 1, patch.areas[areaIdx].modules, variations));
 		w.m4d.add(areaIdx);
-		// C_PARAM_NAMES is deliberately NOT emitted here. It used to be, "so labels survive even
-		// if the template predates them", but that interleaved a 0x5b between the three
-		// consecutive C_PARAM_LIST sections and the G2 rejects the resulting performance upload
-		// (error code 3, performance renamed "Error" — reproduced on real hardware). The chunk
-		// order is fixed: 4a 4a 69 52 52 4d 4d 4d 65 62 60 5b 5b 5b 5a 5a 6f. Each 0x5b is now
+		// C_PARAM_NAMES is deliberately NOT emitted here: that would interleave a 0x5b between
+		// the three consecutive C_PARAM_LIST sections and the G2 rejects such a performance upload
+		// (error code 3, performance renamed "Error"). The chunk
+		// order is fixed: 4a 4a 69 52 52 4d 4d 4d 65 62 60 5b 5b 5b 5a 5a 6f. Each 0x5b is
 		// written at its own template position below, with an append-if-missing fallback in
 		// serializePatch/serializePerformance for a template that carries none.
 	} else if (type === SectionType.PARAM_NAMES && areaIdx <= 1) {

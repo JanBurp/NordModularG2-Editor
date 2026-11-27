@@ -98,7 +98,7 @@ test.describe('Small screen (800×480)', () => {
 	test('short window gets the slim ExtendedToolBar (category dropdown, no morph source buttons)', async ({ page }) => {
 		await expect(page.getByTitle('Module category')).toBeVisible();
 		await expect(page.locator('[data-morph-group] .btn-xs')).toHaveCount(0);
-		// device bar + slim extended toolbar (wrapped) + patch toolbar: was ~280px before the slim layout
+		// device bar + slim extended toolbar (wrapped) + patch toolbar
 		const toolbarsBottom = await page.locator('[data-toolbar]').evaluateAll((bars) => Math.max(...bars.map((b) => b.getBoundingClientRect().bottom)));
 		expect(toolbarsBottom).toBeLessThan(210);
 	});
