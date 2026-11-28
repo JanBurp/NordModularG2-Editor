@@ -78,6 +78,7 @@ export const STATUS_HINTS = {
 	organizerSortLink: 'Click: both columns use the same sort (on/off)',
 	organizerSwapBanks: 'Click: swap the banks of the left and right column',
 	organizerBankTransfer: 'Upload: save this bank from the G2 to disk · Download: overwrite this bank on the G2 from disk',
+	organizerBankClear: 'Click: clear all locations of this bank on the G2 (asks first)',
 	organizerClose: `${MOD}3/Escape: close the Bank Organizer`,
 	expandCollapseAll: 'Click: expand/collapse all',
 	libraryFavoritesOnly: 'Click: show all items / only the favorites',

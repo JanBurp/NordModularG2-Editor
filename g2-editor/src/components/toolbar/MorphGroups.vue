@@ -63,6 +63,7 @@
 				<div class="h-full" :style="{ width: `${(morphCount / MAX_MORPHED_PARAMS) * 100}%`, background: limitColor }" />
 			</div>
 			<span class="text-[8px] leading-none text-content-secondary tabular-nums">{{ morphCount }}/{{ MAX_MORPHED_PARAMS }}</span>
+			<Icon name="expand" class="w-2.5 h-2.5 shrink-0 self-center text-content-secondary" />
 		</div>
 	</ToolBarGroup>
 </template>
@@ -71,6 +72,7 @@
 	import { computed } from 'vue';
 	import MidiBadge from '../canvas/MidiBadge.vue';
 	import Knob from '../common/Knob.vue';
+	import Icon from '../common/Icon.vue';
 	import MorphSourceSelect from './MorphSourceSelect.vue';
 	import { useSlotsStore } from '../../store/slots';
 	import { defaultPatchParams, MAX_MORPHED_PARAMS, morphGroupName } from '../../store/slotHelpers';

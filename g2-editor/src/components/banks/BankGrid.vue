@@ -30,6 +30,16 @@
 				>
 					Download
 				</Button>
+				<Button
+					variant="default"
+					:disabled="!connected"
+					title="Clear all in bank"
+					hint="organizerBankClear"
+					:data-testid="`bank-clear-${side}`"
+					@click="clearOpen = true"
+				>
+					Clear
+				</Button>
 			</div>
 			<div class="flex items-center justify-end gap-1">
 				<span class="text-xs text-content-secondary">Sort by</span>
@@ -93,6 +103,9 @@
 				<span class="truncate" :class="cell.patch ? 'text-content-primary' : 'text-content-muted'">{{ cell.patch?.name ?? '—' }}</span>
 			</div>
 		</div>
+		<Dialog v-model="clearOpen" title="Clear Bank" confirm-label="Clear" @confirm="browser.clearBank(bank, kind)">
+			<p class="text-sm text-content-primary">Clear all {{ kind === 'performance' ? 'performances' : 'patches' }} in Bank {{ bank }}?</p>
+		</Dialog>
 	</div>
 </template>
 
@@ -102,6 +115,7 @@
 	import BtnGroup from '../toolbar/BtnGroup.vue';
 	import Button from '../toolbar/Button.vue';
 	import Icon from '../common/Icon.vue';
+	import Dialog from '../common/Dialog.vue';
 	import { useBrowserStore, type BankKind, type BankLoc, type SynthPatch } from '@/store/browser';
 	import { sortPatches, type PatchSortMode } from '@/utils/sortPatches';
 	import { categoryTint } from './categoryTint';
@@ -139,6 +153,7 @@
 	const { showHint, clearHint } = useStatusHint();
 	const { open: openContextMenu } = useContextMenu();
 	const dropTarget = ref<number | null>(null);
+	const clearOpen = ref(false);
 
 	const LOCATIONS = 128;
 	const ROWS = LOCATIONS / 8;

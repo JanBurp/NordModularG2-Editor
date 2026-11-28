@@ -78,7 +78,8 @@
 		</div>
 	</div>
 
-	<div class="self-stretch flex flex-col h-22 justify-between">
+	<!-- compact (ExtendedToolBar): fixed height; full bar: the taller cells' height -->
+	<div class="self-stretch flex flex-col justify-between" :class="{ 'h-22': compact }">
 		<Button variant="toggle" :active="uiStore.globalPagesActive" hint="globalPages" @click="onToggleGlobalPages()" data-testid="global-pages-toggle">
 			Global
 		</Button>
@@ -91,19 +92,21 @@
 			@update:model-value="(v) => onBankSelect((v as number) - 1)"
 		/>
 	</div>
-	<div class="flex gap-2 h-22">
+	<div class="flex gap-2" :class="compact ? 'h-22' : 'self-stretch'">
 		<BtnGroup
 			:model-value="uiStore.globalPagesActive ? uiStore.displayedGlobalParamPage : uiStore.displayedParamPage"
 			:options="pageOptions"
 			variant="variation"
 			:size="compact ? 'xs' : 'normal'"
 			vertical
+			:stretch="!compact"
 			testIdPrefix="param-page"
 			@update:model-value="(v) => onPageSelect(v as number)"
 			class="w-8"
 		/>
+		<!-- one name per page button, centred on it (same flex-1 split as the stretched buttons) -->
 		<div v-if="!compact" class="hidden @5xl:flex flex-col text-content-muted">
-			<div v-for="name in PAGE_NAMES" :key="name">{{ name }}</div>
+			<div v-for="name in PAGE_NAMES" :key="name" class="flex-1 flex items-center">{{ name }}</div>
 		</div>
 	</div>
 </template>

@@ -98,6 +98,10 @@ export const useMeterGraphStore = defineStore('meterGraph', () => {
 		meters.forEach((m) => add(m));
 	}
 
+	function removeAll() {
+		[...traces.value].forEach(remove);
+	}
+
 	function toggleHidden(m: MeterId) {
 		const id = meterKey(m);
 		traces.value = traces.value.map((t) => (t.id === id ? { ...t, hidden: !t.hidden } : t));
@@ -184,5 +188,5 @@ export const useMeterGraphStore = defineStore('meterGraph', () => {
 		return { label: has(m) ? 'Remove from Meter Graph' : 'Show in Meter Graph', action: () => toggle(m) };
 	}
 
-	return { traces, paused, windowSec, buffers, label, has, add, addAll, remove, toggle, toggleHidden, clear, record, menuItem };
+	return { traces, paused, windowSec, buffers, label, has, add, addAll, remove, removeAll, toggle, toggleHidden, clear, record, menuItem };
 });

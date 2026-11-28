@@ -34,6 +34,8 @@
 			/>
 			<Button variant="toggle" size="small" :active="store.paused" @click="store.paused = !store.paused">Pause</Button>
 			<Button variant="default" size="small" @click="onClear">Clear</Button>
+			<Button variant="default" size="small" :disabled="patchMeters.every((m) => store.has(m))" @click="store.addAll(patchMeters)">Add all VU</Button>
+			<Button variant="default" size="small" :disabled="store.traces.length === 0" @click="store.removeAll()">Remove all</Button>
 			<Button variant="default" size="small" @click="settingsStore.showMeterGraph = false">×</Button>
 		</div>
 		<div ref="bodyRef" class="flex-1 min-h-0 relative">
@@ -45,16 +47,28 @@
 <script setup lang="ts">
 	// Level of the picked meters over time (store/meterGraph.ts), "now" at the right edge.
 	// Y = dB re full scale by the G2's measured meter law (vuLevelDb), with dB scales left and right.
-	import { ref, watch, onMounted, onUnmounted } from 'vue';
+	import { computed, ref, watch, onMounted, onUnmounted } from 'vue';
 	import Button from '../toolbar/Button.vue';
 	import BtnGroup from '../toolbar/BtnGroup.vue';
 	import { useMeterGraphStore, WINDOW_OPTIONS, BUFFER_CAPACITY, type SampleBuffer, type WindowSec } from '../../store/meterGraph';
 	import { useSettingsStore } from '../../store/settings';
+	import { useSlotsStore } from '../../store/slots';
+	import { useUiStore } from '../../store/ui';
+	import { meterRows } from '../../renderer/vuAutoAssign';
 	import { VU_DB_FLOOR, vuLevelDb, vuClipped } from '../../utils/vuLevel';
 	import { VU_ZONES, METER_GRAPH } from '../../constants/colors';
 
 	const store = useMeterGraphStore();
 	const settingsStore = useSettingsStore();
+	const slotsStore = useSlotsStore();
+	const uiStore = useUiStore();
+
+	// "Add all VU": the focused patch's connected level meters, as the Parameter Pages' "Assign VU meters" picks them
+	const patchMeters = computed(() => {
+		const slot = uiStore.slotInFocus;
+		const patch = slot ? slotsStore.slots[slot].patch : null;
+		return slot && patch ? meterRows(patch).flatMap((row) => row.map((m) => ({ slot, ...m }))) : [];
+	});
 
 	const rootRef = ref<HTMLElement | null>(null);
 	const bodyRef = ref<HTMLElement | null>(null);

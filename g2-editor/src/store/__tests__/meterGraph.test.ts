@@ -121,6 +121,14 @@ describe('meterGraph store', () => {
 		expect(store.traces[1].hidden).toBe(false);
 	});
 
+	it('removeAll drops every trace and its buffer', async () => {
+		const { store } = await setup();
+		store.addAll([meter(0), meter(1)]);
+		store.removeAll();
+		expect(store.traces).toEqual([]);
+		expect(store.buffers.size).toBe(0);
+	});
+
 	it('menu item label follows the toggle state', async () => {
 		const { store } = await setup();
 		expect(store.menuItem(meter(0)).label).toBe('Show in Meter Graph');
