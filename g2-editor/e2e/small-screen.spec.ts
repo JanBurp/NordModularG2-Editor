@@ -74,12 +74,13 @@ test.describe('Small screen (800×480)', () => {
 		}
 	});
 
-	test('ExtendedToolBar narrows in steps: Undo column and load meter make room, then every module icon still fits', async ({ app, page, sendMenuAction }) => {
+	test('ExtendedToolBar narrows in steps: Undo column and load meter make room, then every module icon still fits', async ({ app, page }) => {
 		const bar = page.locator('[data-toolbar]').nth(1);
 		// the Mini Mutator is the user's choice and may make the bar wrap: one row is only promised without it
-		await sendMenuAction('toggle-patch-mutator');
-		await page.getByTestId('mutator-show-mini').click();
-		await sendMenuAction('toggle-patch-mutator');
+		await bar.click({ button: 'right', position: { x: 2, y: 2 } });
+		await page.getByRole('menuitem', { name: 'Edit Toolbar…' }).click();
+		await page.getByTestId('toolbar-item-miniMutator').getByRole('checkbox').click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
 		await expect(bar.getByTestId('mini-mutator')).toHaveCount(0);
 		const resize = (w: number) => evaluateWithRetry(app, ({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(size, 900), w);
 		await resize(1300); // < 1414: no Undo column, load meter as two bars
@@ -107,9 +108,10 @@ test.describe('Small screen (800×480)', () => {
 	test('short window gets the slim ExtendedToolBar (category dropdown, no morph source buttons)', async ({ page }) => {
 		await expect(page.getByTitle('Module category')).toBeVisible();
 		await expect(page.locator('[data-morph-group] .btn-xs')).toHaveCount(0);
-		// device bar + slim extended toolbar (wrapped) + patch toolbar
+		// device bar + slim extended toolbar (wrapped; the default layout's Mini Mutator takes an extra row, the user can
+		// remove it via Edit Toolbar) + patch toolbar
 		const toolbarsBottom = await page.locator('[data-toolbar]').evaluateAll((bars) => Math.max(...bars.map((b) => b.getBoundingClientRect().bottom)));
-		expect(toolbarsBottom).toBeLessThan(210);
+		expect(toolbarsBottom).toBeLessThan(250);
 	});
 
 	test('wide pane resize keeps the canvas at least 240px and the panel at least 300px', async ({ page, sendMenuAction }) => {

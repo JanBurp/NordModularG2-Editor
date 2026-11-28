@@ -18,6 +18,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Mini Mutator in Patch Toolbar (with keycommands)
 - Copy param(s) to all/other Variations (in ContextMenu's and Edit menu)
 - Find & Replace improvements: More search types, also filter on param values as shown (Hz, dB, Saw…) and edit them, numbering with {n}, combine searches with & (same module), | (either), ! (not), type: and name:, and more
+- Editable Toolbars
 - Windows: Improved & automatically installing usb driver
 - Linux build added
 

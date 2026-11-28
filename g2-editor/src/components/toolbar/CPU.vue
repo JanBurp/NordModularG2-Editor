@@ -24,7 +24,7 @@
 			<span class="w-4 text-xs text-content-secondary">VA</span>
 			<CPUpart :value="va.cycles" :large="!mini" />
 			<CPUpart :value="va.memory" :large="!mini" />
-			<span v-if="!compact && !mini" class="text-[10px] text-content-muted ml-1 whitespace-nowrap" data-testid="area-counts-va"
+			<span v-if="!mini" class="text-[10px] text-content-muted ml-1 whitespace-nowrap" data-testid="area-counts-va"
 				>{{ va.modules }}m<br />{{ va.cables }}c</span
 			>
 		</div>
@@ -32,7 +32,7 @@
 			<span class="w-4 text-xs text-content-secondary">FX</span>
 			<CPUpart :value="fx.cycles" :large="!mini" />
 			<CPUpart :value="fx.memory" :large="!mini" />
-			<span v-if="!compact && !mini" class="text-[10px] text-content-muted ml-1 whitespace-nowrap" data-testid="area-counts-fx"
+			<span v-if="!mini" class="text-[10px] text-content-muted ml-1 whitespace-nowrap" data-testid="area-counts-fx"
 				>{{ fx.modules }}m<br />{{ fx.cables }}c</span
 			>
 		</div>
@@ -74,7 +74,7 @@
 	import { areaConfig } from '../../store/slotHelpers';
 	import { useStatusHint } from '@/composables/useStatusHint';
 
-	withDefaults(defineProps<{ compact?: boolean; mini?: boolean }>(), { compact: false, mini: false });
+	withDefaults(defineProps<{ mini?: boolean }>(), { mini: false });
 
 	const slotsStore = useSlotsStore();
 	const uiStore = useUiStore();

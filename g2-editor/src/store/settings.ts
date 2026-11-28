@@ -2,6 +2,7 @@ import { clamp } from '@/utils/math';
 import { defineStore } from 'pinia';
 import type { PatchSortMode } from '@/utils/sortPatches';
 import type { SearchItem } from '@/utils/searchReplace';
+import { DEFAULT_TOOLBAR_LAYOUTS, validLayout, type ToolbarLayoutKey } from '@/constants/toolbarLayouts';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type PaneTab = 'browser' | 'modules' | 'library' | 'midicc' | 'morph' | 'overview' | 'mutator' | 'text' | 'settings' | '';
@@ -53,7 +54,8 @@ export const useSettingsStore = defineStore('settings', {
 		patchAdjusterOpen: true as boolean, // collapsible sections of the Patch Mutator pane
 		patchMutatorOpen: true as boolean,
 		patchMutatorKeysOpen: true as boolean,
-		showMiniMutator: true as boolean, // Mini Mutator in the ExtendedToolBar (and its U/N keys)
+		// visible items per bar, in order (constants/toolbarLayouts.ts)
+		toolbarLayouts: Object.fromEntries(Object.entries(DEFAULT_TOOLBAR_LAYOUTS).map(([k, ids]) => [k, [...ids]])) as Record<ToolbarLayoutKey, string[]>,
 		browserSortMode: 'location' as PatchSortMode,
 		organizerSortModes: ['location', 'location'] as [PatchSortMode, PatchSortMode], // Bank Organizer left/right column
 		organizerSortLinked: false as boolean, // both columns use the same sort
@@ -77,6 +79,11 @@ export const useSettingsStore = defineStore('settings', {
 	getters: {
 		// The big Patch Mutator section is on screen
 		patchMutatorVisible: (s) => s.showRightPane && s.rightPaneTab === 'mutator' && s.patchMutatorOpen,
+		// A Mini Mutator is on screen (its U/N keys only work then): in the shown ExtendedToolBar layout or the PatchToolBar
+		miniMutatorShown: (s) => {
+			const ids = [...(s.toolbarMode === 'hidden' ? [] : s.toolbarLayouts[s.toolbarMode]), ...s.toolbarLayouts.patch];
+			return ids.includes('miniMutator') || ids.includes('miniMutatorRow');
+		},
 	},
 	actions: {
 		addRecentFile(path: string, kind: RecentFile['kind']) {
@@ -105,6 +112,12 @@ export const useSettingsStore = defineStore('settings', {
 		},
 		toggleParamPages() {
 			this.showParamPages = !this.showParamPages;
+		},
+		setToolbarLayout(key: ToolbarLayoutKey, ids: string[]) {
+			this.toolbarLayouts[key] = ids;
+		},
+		resetToolbarLayout(key: ToolbarLayoutKey) {
+			this.toolbarLayouts[key] = [...DEFAULT_TOOLBAR_LAYOUTS[key]];
 		},
 		setShowStatusBar(value: boolean) {
 			this.showStatusBar = value;
@@ -224,6 +237,12 @@ export const useSettingsStore = defineStore('settings', {
 			const state = store.$state as { blocksFolder?: string };
 			if (state.blocksFolder && !store.libraryFolder) store.setLibraryFolder(state.blocksFolder);
 			delete state.blocksFolder;
+			// Replaced by the Mini Mutator being an item of the editable toolbars.
+			delete (store.$state as { showMiniMutator?: boolean }).showMiniMutator;
+			// Drop items that no longer exist; a bar missing from an old save gets its default.
+			const saved = store.toolbarLayouts as Partial<Record<ToolbarLayoutKey, string[]>>;
+			for (const key of Object.keys(DEFAULT_TOOLBAR_LAYOUTS) as ToolbarLayoutKey[])
+				store.toolbarLayouts[key] = saved[key] ? validLayout(key, saved[key]) : [...DEFAULT_TOOLBAR_LAYOUTS[key]];
 		},
 	},
 });

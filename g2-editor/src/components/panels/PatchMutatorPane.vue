@@ -190,12 +190,6 @@
 						</div>
 					</div>
 				</div>
-
-				<!-- preference: the Mini Mutator in the ExtendedToolBar (MiniMutator.vue) -->
-				<div class="self-center flex items-center gap-2 text-content-secondary">
-					<CheckBox v-model="settings.showMiniMutator" data-testid="mutator-show-mini" />
-					Show Mini Mutator in the toolbar
-				</div>
 			</div>
 		</Collapsible>
 
@@ -213,7 +207,6 @@
 	import Knob from '../common/Knob.vue';
 	import Icon from '../common/Icon.vue';
 	import Collapsible from '../common/Collapsible.vue';
-	import CheckBox from '../common/CheckBox.vue';
 	import BracketLabel from './BracketLabel.vue';
 	import MutaBox from './MutaBox.vue';
 	import PatchAdjuster from '../toolbar/PatchAdjuster.vue';

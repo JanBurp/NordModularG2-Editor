@@ -38,10 +38,12 @@
 			@toggle-off="(tab) => settingsStore.toggleSidebar(tab as PaneTab)"
 		/>
 	</div>
+	<ToolbarEditDialog v-model="editing" layout="status" title="Edit Side Panel Buttons" :spacers="false" />
 </template>
 
 <script setup lang="ts">
 	import { computed, onMounted, onUnmounted, ref } from 'vue';
+	import ToolbarEditDialog from './ToolbarEditDialog.vue';
 	import { useUiStore } from '../../store/ui';
 	import BtnGroup from './BtnGroup.vue';
 	import { AREA_OPTIONS, PANE_TAB_OPTIONS } from '../../constants';
@@ -49,6 +51,7 @@
 	import type { PaneTab } from '../../store/settings';
 	import { useAreaMode } from '../../composables/useAreaMode';
 	import { useContextMenu } from '../../composables/useContextMenu';
+	import { useToolbarEdit } from '../../composables/useToolbarEdit';
 	import { groupHint } from '../../composables/useStatusHint';
 	import { MOD, ALT } from '../../constants/statusHints';
 	import { isMac } from '../../utils/platform';
@@ -58,13 +61,13 @@
 	const { handleAreaChange, handleAreaToggleOff } = useAreaMode();
 	const { open: openContextMenu } = useContextMenu();
 
-	// Compact: Library, Mutator and Settings open via shortcuts/menus instead.
-	const STATUS_BAR_TABS: PaneTab[] = ['browser', 'modules', 'midicc', 'overview', 'text'];
-	const paneTabOptions = PANE_TAB_OPTIONS.filter((o) => STATUS_BAR_TABS.includes(o.value as PaneTab));
+	// The side-panel buttons and their order are the user's (right-click → Edit Side Panel Buttons…).
+	const paneTabOptions = computed(() => settingsStore.toolbarLayouts.status.map((tab) => PANE_TAB_OPTIONS.find((o) => o.value === tab)!));
+	const { editing, menuItems } = useToolbarEdit('status', 'Side Panel Buttons');
 
-	// Brought back via View > Show Status Bar or Editor Options.
+	// Hidden: brought back via View > Show Status Bar or Editor Options.
 	function onContextMenu(e: MouseEvent) {
-		openContextMenu(e, [{ label: 'Hide Status Bar', action: () => settingsStore.setShowStatusBar(false) }]);
+		openContextMenu(e, [...menuItems(), { type: 'separator' }, { label: 'Hide Status Bar', action: () => settingsStore.setShowStatusBar(false) }]);
 	}
 
 	// Held modifier switches the hint to that modifier's gestures.

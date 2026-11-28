@@ -47,18 +47,14 @@
 			</button>
 		</ToolBar>
 
-		<ExtendedToolBar
-			v-if="settingsStore.toolbarMode !== 'hidden' && !uiStore.showBankOrganizer"
-			:mode="settingsStore.toolbarMode === 'compact' ? 'compact' : 'classic'"
-		/>
+		<ExtendedToolBar v-if="settingsStore.toolbarMode !== 'hidden' && !uiStore.showBankOrganizer" :layout="settingsStore.toolbarMode" />
 		<PatchToolBar
 			v-if="currentPatch && !uiStore.showBankOrganizer"
 			:patch-name="patchName"
-			:mode="settingsStore.toolbarMode === 'compact' ? 'compact' : 'classic'"
 			@variation-click="handleVariationClick"
 			@patch-name-click="() => openPatchNameDialog(patchName)"
 		/>
-		<ParameterPages v-if="currentPatch && !uiStore.showBankOrganizer && settingsStore.showParamPages && settingsStore.toolbarMode !== 'compact'" />
+		<ParameterPages v-if="currentPatch && !uiStore.showBankOrganizer && settingsStore.showParamPages" />
 		<SearchReplaceBar v-if="currentPatch && !uiStore.showBankOrganizer && settingsStore.showSearchReplace" />
 		<ParamDragGhost />
 		<ToolbarValueHint />
@@ -874,7 +870,7 @@
 					return;
 				case 'u':
 				case 'n':
-					if (!settingsStore.showMiniMutator) return; // Mini Mutator hidden by the user (Patch Mutator pane)
+					if (!settingsStore.miniMutatorShown) return; // no Mini Mutator in the toolbars (user's choice)
 					e.preventDefault();
 					void useMutatorStore().mutateCurrent(e.key === 'u' ? 'mutate' : 'randomize');
 					return;

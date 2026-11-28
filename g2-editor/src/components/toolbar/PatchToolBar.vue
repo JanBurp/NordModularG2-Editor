@@ -1,153 +1,53 @@
 <template>
-	<!-- Groups are spaced by gap (no dividers), so wrapped rows start flush left -->
-	<ToolBar class="gap-x-4!" data-hint-bounds>
-		<div class="flex items-center gap-2">
-			<ToolBarLabel class="w-10">Patch:</ToolBarLabel>
-			<ToolBarText class="w-36 cursor-pointer hover:text-input" data-testid="patch-name" hint="renamePatch" @click="emit('patchNameClick')">{{
-				patchName
-			}}</ToolBarText>
-		</div>
-
-		<div class="flex items-center gap-1.5">
-			<ToolBarLabel>Cat:</ToolBarLabel>
-			<Select v-model="selectedCategory" :options="soundCategories" title="Sound Category" />
-		</div>
-
-		<div class="flex items-center gap-1.5">
-			<ToolBarLabel>Voice Mode:</ToolBarLabel>
-			<Select v-model="voiceSelection" :options="voiceOptions" title="Voice mode / count" class="w-18" />
-		</div>
-
-		<div class="flex items-center gap-2">
-			<BtnGroup
-				:model-value="uiStore.variation"
-				:options="VARIATION_OPTIONS"
-				variant="variation"
-				testIdPrefix="variation"
-				draggable
-				@update:model-value="onVariationSelect"
-				@btn-dragstart="onVariationDragStart"
-				@btn-drop="onVariationDrop"
-				@btn-contextmenu="onVariationContextMenu"
-			/>
-		</div>
-
-		<ColorPicker />
-		<CableVisibilitySelector />
-		<!-- ml-auto: always at the far right, also on a wrapped row -->
-		<div class="ml-auto flex items-center gap-2">
-			<ToolBarDivider />
-			<PatchLevel />
-		</div>
+	<!-- The items and their order are the user's (right-click → Edit Toolbar…). Groups are spaced by gap (no dividers),
+	     so wrapped rows start flush left; the default's flexible space keeps Patch Level at the far right. -->
+	<ToolBar class="gap-x-4!" data-hint-bounds @contextmenu="onContextMenu">
+		<ToolbarItems
+			layout="patch"
+			:components="COMPONENTS"
+			:item-props="{
+				patchName: { name: patchName, onClick: () => emit('patchNameClick') },
+				variations: { onSelect: (v: string | number | (string | number)[]) => emit('variationClick', v) },
+				loadMeterSmall: { mini: true },
+				miniMutatorRow: { row: true },
+			}"
+		/>
 	</ToolBar>
+	<ToolbarEditDialog v-model="editing" layout="patch" />
 </template>
 
 <script setup lang="ts">
-	import { computed, ref } from 'vue';
-
 	import ToolBar from './ToolBar.vue';
-	import ToolBarDivider from './ToolBarDivider.vue';
-	import ToolBarLabel from './ToolBarLabel.vue';
-	import ToolBarText from './ToolBarText.vue';
-	import BtnGroup from './BtnGroup.vue';
-	import Select from '../common/Select.vue';
+	import ToolbarItems from './ToolbarItems.vue';
+	import ToolbarEditDialog from './ToolbarEditDialog.vue';
 	import CableVisibilitySelector from './CableVisibilitySelector.vue';
-	import PatchLevel from './PatchLevel.vue';
-	import { useSlotsStore } from '../../store/slots';
-	import { useUiStore } from '../../store/ui';
-	import { useContextMenu } from '../../composables/useContextMenu';
-	import { SOUND_CATEGORIES as soundCategories, VARIATION_OPTIONS } from '../../constants';
-	import { VOICES } from '../../types/patch';
+	import CPU from './CPU.vue';
+	import MiniMutator from './MiniMutator.vue';
 	import ColorPicker from '../common/ColorPicker.vue';
+	import PatchNameField from './items/PatchNameField.vue';
+	import CategorySelect from './items/CategorySelect.vue';
+	import VoiceModeSelect from './items/VoiceModeSelect.vue';
+	import VariationButtons from './items/VariationButtons.vue';
+	import PatchLevelGroup from './items/PatchLevelGroup.vue';
+	import { useToolbarEdit } from '../../composables/useToolbarEdit';
 
-	withDefaults(defineProps<{ patchName: string; mode?: 'classic' | 'compact' }>(), { mode: 'classic' });
+	defineProps<{ patchName: string }>();
 	const emit = defineEmits<{
 		variationClick: [value: string | number | (string | number)[]];
 		patchNameClick: [];
 	}>();
 
-	const slotsStore = useSlotsStore();
-	const uiStore = useUiStore();
+	const COMPONENTS = {
+		patchName: PatchNameField,
+		category: CategorySelect,
+		voiceMode: VoiceModeSelect,
+		variations: VariationButtons,
+		colorPicker: ColorPicker,
+		cableVisibility: CableVisibilitySelector,
+		patchLevel: PatchLevelGroup,
+		loadMeterSmall: CPU,
+		miniMutatorRow: MiniMutator,
+	};
 
-	const currentPatch = computed(() => slotsStore.getPatchForSlot(uiStore.slotInFocus));
-
-	const selectedCategory = computed({
-		get: () => currentPatch.value?.description?.category ?? 0,
-		set: (val: number) => {
-			if (currentPatch.value?.description) {
-				slotsStore.setPatchDescriptionField('category', Number(val));
-				slotsStore.setPatchDescription();
-			}
-		},
-	});
-
-	// One dropdown for monopoly + voices: 0 = Mono, 1 = Legato, 2 + voices = poly with that many voices.
-	const MONO_ID = 0;
-	const LEGATO_ID = 1;
-	const POLY_BASE_ID = 2;
-
-	const voiceSelection = computed({
-		get: () => {
-			const desc = currentPatch.value?.description;
-			if (!desc || desc.monopoly === 1) return MONO_ID;
-			if (desc.monopoly === 2) return LEGATO_ID;
-			return POLY_BASE_ID + desc.voices;
-		},
-		set: (val: number | string) => {
-			if (!currentPatch.value?.description) return;
-			const id = Number(val);
-			slotsStore.setPatchDescriptionField('monopoly', id === MONO_ID ? 1 : id === LEGATO_ID ? 2 : 0);
-			if (id >= POLY_BASE_ID) slotsStore.setPatchDescriptionField('voices', id - POLY_BASE_ID);
-			slotsStore.setPatchDescription();
-		},
-	});
-	const assignedVoices = computed(() => slotsStore.assignedVoicesForSlot(uiStore.slotInFocus));
-	const voiceOptions = computed(() => {
-		const desc = currentPatch.value?.description;
-		const isPoly = !!desc && desc.monopoly === 0;
-		// 1 voice equals Mono, so "1" is only listed when a loaded patch is poly with a single voice
-		const poly = VOICES.slice(isPoly && desc.voices === 0 ? 0 : 1).map((v) => ({
-			id: POLY_BASE_ID + v.id,
-			name: isPoly && v.id === desc.voices ? `${v.name} (${assignedVoices.value})` : v.name,
-		}));
-		return [{ id: MONO_ID, name: 'Mono' }, { id: LEGATO_ID, name: 'Legato' }, ...poly];
-	});
-
-	const { open: openContextMenu } = useContextMenu();
-	const dragFrom = ref<number | null>(null);
-
-	function onVariationSelect(v: string | number | (string | number)[]) {
-		const idx = v as number;
-		if (idx === 8) {
-			slotsStore.copyVariation(8, uiStore.variation);
-			return;
-		}
-		emit('variationClick', idx);
-	}
-
-	function onVariationDragStart(v: string | number) {
-		dragFrom.value = v as number;
-	}
-
-	async function onVariationDrop(v: string | number) {
-		const target = v as number;
-		if (dragFrom.value === null || dragFrom.value === target) return;
-		const from = dragFrom.value;
-		dragFrom.value = null;
-		await slotsStore.copyVariation(from, target);
-	}
-
-	function onVariationContextMenu(v: string | number, event: MouseEvent) {
-		const varIdx = v as number;
-		const items: { type?: 'separator'; label?: string; action?: () => void }[] = VARIATION_OPTIONS.filter(
-			(opt) => opt.value !== varIdx && opt.value !== 8,
-		).map((opt) => ({ label: `Copy to ${opt.label.trim()}`, action: () => slotsStore.copyVariation(varIdx, opt.value) }));
-		if (varIdx !== 8) {
-			items.push({ type: 'separator' });
-			items.push({ label: 'Copy to INIT', action: () => slotsStore.copyVariation(varIdx, 8) });
-			items.push({ type: 'separator' });
-			items.push({ label: 'Set to Init', action: () => slotsStore.copyVariation(8, varIdx) });
-		}
-		openContextMenu(event, items);
-	}
+	const { editing, onContextMenu } = useToolbarEdit('patch');
 </script>
