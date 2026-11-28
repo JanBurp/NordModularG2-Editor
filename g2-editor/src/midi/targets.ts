@@ -84,7 +84,21 @@ const PATCH_SETTING_LABELS: Partial<Record<keyof PatchParamVariation, string>> =
 
 // A press-only button.
 // The order of the groups in the Settings assignments table.
-const GROUP_ORDER = ['Patch', 'Clock', 'Global', 'Focus', 'Morph', 'Parameter Pages', 'Slots', 'Variations', 'Patch Settings', 'Adjuster', 'Mutator', 'Editor'];
+const GROUP_ORDER = [
+	'Patch',
+	'Clock',
+	'Global',
+	'Focus',
+	'Morph',
+	'Parameter Pages',
+	'Slots',
+	'Variations',
+	'Patch Settings',
+	'Adjuster',
+	'Mini Mutator',
+	'Mutator',
+	'Editor',
+];
 
 const button = (id: string, group: string, label: string, action: () => unknown, on?: () => boolean): ButtonTarget => ({
 	id,
@@ -282,15 +296,28 @@ export function buildTargets(ctx: TargetContext): MidiTarget[] {
 		});
 
 	// Patch Mutator (focused slot), the same actions as its pane. Knobs 0..127 like the pane's knobs.
-	const mutatorKnob = (id: string, label: string, get: () => number, set: (v: number) => void): ContinuousTarget => ({
-		id: `mutator:${id}`,
-		group: 'Mutator',
+	const mutatorKnob = (id: string, label: string, get: () => number, set: (v: number) => void, group = 'Mutator'): ContinuousTarget => ({
+		id: `${group === 'Mutator' ? 'mutator' : 'miniMutator'}:${id}`,
+		group,
 		label,
 		kind: 'continuous',
 		get: () => ({ value: Math.round(get() * 127), max: 127 }),
 		set: (v) => set(v / 127),
 		identity: () => `${ui.slotInFocus}`,
 	});
+
+	// Mini Mutator (focused slot/variation): rewrites the current variation in place, like its toolbar item.
+	targets.push(
+		button('miniMutate', 'Mini Mutator', 'Mutate', () => mutator.mutateCurrent('mutate')),
+		button('miniRandomize', 'Mini Mutator', 'Randomize', () => mutator.mutateCurrent('randomize')),
+		mutatorKnob(
+			'prob',
+			'Probability',
+			() => mutator.current.prob,
+			(v) => mutator.setProb(v),
+			'Mini Mutator',
+		),
+	);
 	const MUTATOR_BOXES = ['Mother', 'Child 1', 'Child 2', 'Child 3', 'Child 4', 'Child 5', 'Child 6', 'Father'];
 	const boxRef = (n: number) => (n === 0 ? { kind: 'mother', index: 0 } : n === 7 ? { kind: 'father', index: 0 } : { kind: 'child', index: n - 1 });
 	targets.push(

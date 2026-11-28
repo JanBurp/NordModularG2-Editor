@@ -18,7 +18,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Mini Mutator in Patch Toolbar (with keycommands)
 - Copy param(s) to all/other Variations (in ContextMenu's and Edit menu)
 - Find & Replace improvements: More search types, also filter on param values as shown (Hz, dB, Saw…) and edit them, numbering with {n}, combine searches with & (same module), | (either), ! (not), type: and name:, and more
-- Editable Toolbars
+- Editable Toolbars and some new components (PatchAdjuster, Meter versions)
 - Windows: Improved & automatically installing usb driver
 - Linux build added
 
@@ -29,7 +29,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - ModulePicker has a full module preview
 - Better visible hover/selected param
 - Hidden modules now in Filter category (saves space in toolbar)
-- A lot of (sometimes very) small UX improvements: tighter, better responsive, less clutter
+- A lot of (sometimes very) small UX improvements: Tighter, Better responsive, Less clutter, Faster workflow
 
 ### Fixed
 - About window stayed open behind the "USB Driver Problem" dialog and after the driver install
