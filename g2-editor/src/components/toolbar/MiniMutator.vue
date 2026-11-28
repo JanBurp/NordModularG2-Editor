@@ -13,7 +13,7 @@
 			type="button"
 			class="flex items-center justify-between gap-1 text-xs/3 text-content-secondary hover:text-content-primary cursor-pointer"
 			data-testid="mini-mutator-open"
-			@click="toggleMutatorPane"
+			@click="settings.toggleMutatorSection('patchMutatorOpen')"
 			@mouseenter="showHint('paneMutator')"
 			@mouseleave="clearHint"
 		>
@@ -61,13 +61,6 @@
 	const settings = useSettingsStore();
 
 	const BTN = 'bg-surface-1! enabled:hover:bg-surface-3!';
-
-	// Toggles the big Patch Mutator: closes the side panel when it's on screen, else opens its tab with the section expanded.
-	function toggleMutatorPane() {
-		if (settings.patchMutatorVisible) return settings.toggleSidebar('mutator');
-		settings.patchMutatorOpen = true;
-		if (settings.rightPaneTab !== 'mutator' || !settings.showRightPane) settings.toggleSidebar('mutator');
-	}
 
 	const hasPatch = computed(() => !!slots.slots[uiStore.slotInFocus].variations);
 </script>

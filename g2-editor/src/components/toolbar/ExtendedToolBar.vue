@@ -6,7 +6,7 @@
 	       < 1414px  the load meter becomes two vertical bars, VA | FX (CPU.vue)
 	       then      the ModulePicker shrinks, icons scaled so every module stays visible, down to its flex basis
 	       < 980px   the load meter hides
-	       then      the groups wrap (sooner with more items shown: the user's choice)
+	       then      the groups wrap (sooner with more items shown, e.g. the Patch Adjuster: the user's choice)
 	     Spacing is gap, not margins, so wrapped rows start flush left.
 	     Short window (useShortWindow): slim rows — Undo/New/Init as a 2×2 grid, mini load meter; ModulePicker and
 	     MorphGroups slim themselves. -->
@@ -26,6 +26,7 @@
 	import MiniMutator from './MiniMutator.vue';
 	import UndoNewInit from './items/UndoNewInit.vue';
 	import LoadMeter from './items/LoadMeter.vue';
+	import PatchAdjusterItem from './items/PatchAdjusterItem.vue';
 	import { useToolbarEdit } from '../../composables/useToolbarEdit';
 
 	const props = defineProps<{ layout: 'classic' | 'compact' }>();
@@ -37,6 +38,7 @@
 		loadMeter: LoadMeter,
 		miniMutator: MiniMutator,
 		miniMutatorRow: MiniMutator,
+		patchAdjuster: PatchAdjusterItem,
 		morphGroups: MorphGroups,
 	};
 

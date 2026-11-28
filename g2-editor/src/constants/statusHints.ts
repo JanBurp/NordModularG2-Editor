@@ -53,6 +53,7 @@ export const STATUS_HINTS = {
 	paneMidicc: `${MOD}I: MIDI CC assignments`,
 	paneOverview: `⇧${MOD}F: all Parameter Pages at once`,
 	paneMutator: `${MOD}2: Patch Mutator — breed new sounds from this patch`,
+	paneAdjuster: `${MOD}2: Patch Adjuster — scale envelopes, tone and effects of the whole patch`,
 	paneText: `${MOD}J: patch notes`,
 	paneSettings: `${MOD}, : editor, device, and patch settings`,
 

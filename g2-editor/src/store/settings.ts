@@ -122,6 +122,14 @@ export const useSettingsStore = defineStore('settings', {
 		setShowStatusBar(value: boolean) {
 			this.showStatusBar = value;
 		},
+		// Toggles a section of the Patch Mutator pane from a toolbar (Mini Mutator, Patch Adjuster): closes the side
+		// panel when that section is on screen, else opens the pane with the section expanded.
+		toggleMutatorSection(section: 'patchMutatorOpen' | 'patchAdjusterOpen') {
+			const paneShown = this.showRightPane && this.rightPaneTab === 'mutator';
+			if (paneShown && this[section]) return this.toggleSidebar('mutator');
+			this[section] = true;
+			if (!paneShown) this.toggleSidebar('mutator');
+		},
 		toggleSidebar(tab: PaneTab) {
 			if (this.rightPaneTab === tab) {
 				this.showRightPane = !this.showRightPane;

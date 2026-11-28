@@ -94,4 +94,26 @@ test.describe('Editable toolbars', () => {
 		await closeDialog(page);
 		await expect(status.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
 	});
+
+	test("Patch Adjuster in the toolbar: its knobs and the pane's move together", async ({ page }) => {
+		const bar = extendedBar(page);
+		await menu(page, bar, 'Edit Toolbar…');
+		await item(page, 'patchAdjuster').getByRole('checkbox').click();
+		await closeDialog(page);
+
+		// the common Knob shows its value only as the pointer line's rotation
+		const pointer = (scope: Locator) => scope.getByTestId('patch-adjuster').locator('.knob-svg line[transform]').first();
+		const toolbarPointer = pointer(bar);
+		const centred = await toolbarPointer.getAttribute('transform');
+		const box = (await bar.getByTestId('patch-adjuster').locator('.knob-svg').first().boundingBox())!;
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width / 2, box.y - 30, { steps: 5 });
+		await page.mouse.up();
+		await expect(toolbarPointer).not.toHaveAttribute('transform', centred!);
+		const moved = await toolbarPointer.getAttribute('transform');
+
+		await bar.getByTestId('toolbar-adjuster-open').click(); // opens the Patch Mutator pane at its Adjuster section
+		await expect(pointer(page.getByTestId('side-panel'))).toHaveAttribute('transform', moved!);
+	});
 });
