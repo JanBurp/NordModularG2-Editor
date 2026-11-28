@@ -8,7 +8,7 @@ import { g2Addresses, g2Count, sleep, waitFor } from './cli';
 import type { EventLog } from './eventLog';
 import { checkConsistency } from './consistency';
 import { classify, DOWN_STATUSES, type Incident, type RecoveryLevel, UI_TIMEOUT_NOTE } from './report';
-import { powerCycle } from './shelly';
+import { powerCycle, SHELLY } from './shelly';
 
 const PROBE_EVERY_MS = 5 * 60_000;
 const PROBE_TIMEOUT_MS = 30_000;
@@ -153,7 +153,7 @@ export class Runner {
 				if (healthy && clicked && onUsb) level = 'editor-reconnect';
 			}
 		}
-		while (!healthy && cycles < MAX_POWER_CYCLES) {
+		while (SHELLY && !healthy && cycles < MAX_POWER_CYCLES) {
 			level = 'power-cycle';
 			cycles++;
 			this.log.log('main', { line: `[duration-test] G2 on USB before power cycle: ${(await g2Addresses()).join(', ') || 'none'}` });
@@ -172,7 +172,7 @@ export class Runner {
 		const incident: Omit<Incident, never> = { id, start, end: Date.now(), trigger, lastAction, level, powerCycles: cycles, cause, evidence, enumerated, addresses };
 		this.log.log('incident', incident as unknown as Record<string, unknown>);
 		this.lossAt = null;
-		if (!healthy) throw new Error(`G2 did not recover after ${cycles} power cycles (incident #${id})`);
+		if (!healthy) throw new Error(SHELLY ? `G2 did not recover after ${cycles} power cycles (incident #${id})` : `G2 did not recover (no --shelly, power cycling off; incident #${id})`);
 	}
 
 	async runOne(action: ActionDef, fast = false): Promise<void> {

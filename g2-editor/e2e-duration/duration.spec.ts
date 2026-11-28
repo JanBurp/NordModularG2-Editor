@@ -11,7 +11,7 @@ import { launchReal } from './lib/launch';
 import { buildReport, type RunMeta } from './lib/report';
 import { rng } from './lib/actions/pick';
 import { Runner } from './lib/runner';
-import { powerCycle, shellyPreflight } from './lib/shelly';
+import { powerCycle, SHELLY, shellyPreflight } from './lib/shelly';
 
 /*
  * Options (environment variables; `npm run test:duration -- --help` lists the matching flags):
@@ -21,6 +21,7 @@ import { powerCycle, shellyPreflight } from './lib/shelly';
  *   BURST_MAX          most actions in one burst (default 15, at least 5)
  *   COVERAGE_MIN       minutes in which every action and module type must have run once (default 30)
  *   SEED               replay a run's random sequence (printed in the report)
+ *   DURATION_SHELLY=1  power-cycle the G2 via the Shelly plug (preflight + recovery); off by default
  *   DURATION_HEADED=1  show the editor window so you can watch; don't click or type in it while it runs
  */
 const HOURS = Number(process.env.DURATION_HOURS ?? 4);
@@ -43,7 +44,7 @@ test('G2 duration test', async () => {
 	if (!fs.existsSync(CLI_PATH)) throw new Error(`${CLI_PATH} missing: cd cli && make && cd ../g2-editor && npm run postinstall`);
 	const others = runningDaemons();
 	if (others.length) throw new Error(`Another g2-cli daemon is running (close the editor first):\n${others.join('\n')}`);
-	await shellyPreflight(); // throws before a long run if the plug is unreachable
+	if (SHELLY) await shellyPreflight(); // throws before a long run if the plug is unreachable
 
 	const startedAt = Date.now();
 	const runDir = path.join(__dirname, '..', 'duration-report', new Date(startedAt).toISOString().replace(/[:.]/g, '-'));
@@ -54,13 +55,14 @@ test('G2 duration test', async () => {
 	let runner: Runner | undefined;
 	let cleanup: (() => Promise<void>) | undefined;
 	try {
-		// Start from whatever state the G2 is in. A G2 that is absent or does not answer gets one power cycle first.
+		// Start from whatever state the G2 is in. With --shelly, a G2 that is absent or does not answer gets one power cycle first.
 		let initial: G2Snapshot | undefined;
 		for (let attempt = 0; attempt < 2 && !initial; attempt++) {
 			try {
 				if ((await g2Count()) === 0) throw new Error('no G2 on USB');
 				initial = await snapshotG2();
 			} catch (e) {
+				if (!SHELLY) throw new Error(`G2 not usable at start: ${e} (no --shelly: power-cycle the G2 by hand)`);
 				if (attempt === 1) throw new Error(`G2 not usable at start: ${e}`);
 				const t0 = Date.now();
 				const ok = await powerCycle();

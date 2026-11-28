@@ -16,6 +16,7 @@ const { values } = parseArgs({
 	options: {
 		...Object.fromEntries(Object.keys(OPTIONS).map((k) => [k, { type: 'string' }])),
 		headed: { type: 'boolean' },
+		shelly: { type: 'boolean' },
 		help: { type: 'boolean' },
 	},
 });
@@ -24,6 +25,7 @@ if (values.help) {
 	console.log('Usage: npm run test:duration -- [options]\n');
 	for (const [k, [, desc]] of Object.entries(OPTIONS)) console.log(`  --${k.padEnd(13)} ${desc}`);
 	console.log(`  --${'headed'.padEnd(13)} show the editor window; don't click or type in it while it runs`);
+	console.log(`  --${'shelly'.padEnd(13)} power-cycle the G2 via the Shelly plug (preflight + recovery); off by default`);
 	process.exit(0);
 }
 
@@ -35,6 +37,7 @@ for (const [k, [name]] of Object.entries(OPTIONS)) {
 	env[name] = String(k === 'minutes' ? n / 60 : n);
 }
 if (values.headed) env.DURATION_HEADED = '1';
+if (values.shelly) env.DURATION_SHELLY = '1';
 
 for (const cmd of [['electron-vite', 'build'], ['playwright', 'test', '-c', 'e2e-duration/playwright.duration.config.ts']]) {
 	const { status } = spawnSync('npx', cmd, { stdio: 'inherit', env });
