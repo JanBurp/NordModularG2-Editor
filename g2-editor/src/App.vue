@@ -54,7 +54,7 @@
 			@variation-click="handleVariationClick"
 			@patch-name-click="() => openPatchNameDialog(patchName)"
 		/>
-		<ParameterPages v-if="currentPatch && !uiStore.showBankOrganizer && settingsStore.showParamPages" />
+		<ParameterPages v-if="currentPatch && !uiStore.showBankOrganizer && settingsStore.paramPagesBarShown" />
 		<SearchReplaceBar v-if="currentPatch && !uiStore.showBankOrganizer && settingsStore.showSearchReplace" />
 		<ParamDragGhost />
 		<ToolbarValueHint />

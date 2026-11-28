@@ -99,7 +99,8 @@ export const useMeterGraphStore = defineStore('meterGraph', () => {
 	}
 
 	function removeAll() {
-		[...traces.value].forEach(remove);
+		traces.value = [];
+		buffers.clear();
 	}
 
 	function toggleHidden(m: MeterId) {

@@ -79,9 +79,16 @@ export const useSettingsStore = defineStore('settings', {
 	getters: {
 		// The big Patch Mutator section is on screen
 		patchMutatorVisible: (s) => s.showRightPane && s.rightPaneTab === 'mutator' && s.patchMutatorOpen,
-		// A Mini Mutator is on screen (its U/N keys only work then): in the shown ExtendedToolBar layout or the PatchToolBar
-		miniMutatorShown: (s) =>
-			(s.toolbarMode !== 'hidden' && s.toolbarLayouts[s.toolbarMode].includes('miniMutator')) || s.toolbarLayouts.patch.includes('miniMutatorRow'),
+		// The ExtendedToolBar's items on screen (none when hidden)
+		extendedToolbarItems: (s): string[] => (s.toolbarMode === 'hidden' ? [] : s.toolbarLayouts[s.toolbarMode]),
+		// A Mini Mutator is on screen (its U/N keys only work then): in the ExtendedToolBar or the PatchToolBar
+		miniMutatorShown(): boolean {
+			return this.extendedToolbarItems.includes('miniMutator') || this.toolbarLayouts.patch.includes('miniMutatorRow');
+		},
+		// The separate Parameter Pages bar: the user's choice, unless the ExtendedToolBar already shows them
+		paramPagesBarShown(): boolean {
+			return this.showParamPages && !this.extendedToolbarItems.includes('paramPages');
+		},
 	},
 	actions: {
 		addRecentFile(path: string, kind: RecentFile['kind']) {
@@ -243,12 +250,16 @@ export const useSettingsStore = defineStore('settings', {
 			const state = store.$state as { blocksFolder?: string };
 			if (state.blocksFolder && !store.libraryFolder) store.setLibraryFolder(state.blocksFolder);
 			delete state.blocksFolder;
-			// Replaced by the Mini Mutator being an item of the editable toolbars.
-			delete (store.$state as { showMiniMutator?: boolean }).showMiniMutator;
+			// Replaced by the Mini Mutator being an item of the editable toolbars (only in saves from before them).
+			const old = store.$state as { showMiniMutator?: boolean };
+			const hideMiniMutator = old.showMiniMutator === false;
+			delete old.showMiniMutator;
 			// Drop items that no longer exist; a bar missing from an old save gets its default.
 			const saved = store.toolbarLayouts as Partial<Record<ToolbarLayoutKey, string[]>>;
-			for (const key of Object.keys(DEFAULT_TOOLBAR_LAYOUTS) as ToolbarLayoutKey[])
-				store.toolbarLayouts[key] = saved[key] ? validLayout(key, saved[key]) : [...DEFAULT_TOOLBAR_LAYOUTS[key]];
+			for (const key of Object.keys(DEFAULT_TOOLBAR_LAYOUTS) as ToolbarLayoutKey[]) {
+				const ids = saved[key] ? validLayout(key, saved[key]) : [...DEFAULT_TOOLBAR_LAYOUTS[key]];
+				store.toolbarLayouts[key] = hideMiniMutator ? ids.filter((id) => id !== 'miniMutator') : ids;
+			}
 		},
 	},
 });

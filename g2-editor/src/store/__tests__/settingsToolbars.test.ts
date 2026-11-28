@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
+import { createPersistedState } from 'pinia-plugin-persistedstate';
 import { useSettingsStore } from '@/store/settings';
 import { DEFAULT_TOOLBAR_LAYOUTS, moveItem, newSpacerId, validLayout } from '@/constants/toolbarLayouts';
 
@@ -49,5 +51,40 @@ describe('settings toolbar layouts', () => {
 		expect(store.miniMutatorShown).toBe(false);
 		store.setToolbarLayout('patch', ['miniMutatorRow']);
 		expect(store.miniMutatorShown).toBe(true);
+	});
+
+	it('paramPagesBarShown: the user choice, but only one Parameter Pages on screen', () => {
+		const store = useSettingsStore();
+		store.showParamPages = true;
+		expect(store.paramPagesBarShown).toBe(true); // classic default has no paramPages item
+		store.toolbarMode = 'compact';
+		expect(store.paramPagesBarShown).toBe(false); // compact default has it
+		store.toolbarMode = 'hidden';
+		expect(store.paramPagesBarShown).toBe(true);
+		store.showParamPages = false;
+		expect(store.paramPagesBarShown).toBe(false);
+	});
+});
+
+describe('settings restore (afterRestore)', () => {
+	// A save from before the editable toolbars: showMiniMutator, no toolbarLayouts.
+	function restore(saved: object) {
+		const pinia = createPinia();
+		pinia.use(createPersistedState({ storage: { getItem: () => JSON.stringify(saved), setItem: () => {} } }));
+		createApp({}).use(pinia); // plugins only run once pinia is installed in an app
+		setActivePinia(pinia);
+		return useSettingsStore();
+	}
+
+	it('a hidden Mini Mutator stays hidden', () => {
+		const store = restore({ showMiniMutator: false });
+		expect(store.toolbarLayouts.classic).not.toContain('miniMutator');
+		expect(store.miniMutatorShown).toBe(false);
+		expect('showMiniMutator' in store.$state).toBe(false);
+	});
+
+	it('a shown Mini Mutator keeps the default layout', () => {
+		const store = restore({ showMiniMutator: true });
+		expect(store.toolbarLayouts.classic).toEqual(DEFAULT_TOOLBAR_LAYOUTS.classic);
 	});
 });

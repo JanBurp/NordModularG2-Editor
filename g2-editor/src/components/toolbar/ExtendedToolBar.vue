@@ -33,7 +33,7 @@
 	const COMPONENTS = {
 		undoNewInit: UndoNewInit,
 		modulePicker: ModulePicker,
-		paramPages: ParameterPagesGroup, // compact: no label, narrow cells (the separate Parameter Pages bar has the full one)
+		paramPages: ParameterPagesGroup, // compact: no label, narrow cells; shown, it replaces the separate Parameter Pages bar
 		loadMeter: LoadMeter,
 		loadMeterBars: LoadMeter,
 		miniMutator: MiniMutator,
