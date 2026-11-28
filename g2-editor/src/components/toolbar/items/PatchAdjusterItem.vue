@@ -15,7 +15,7 @@
 			@mouseenter="showHint('paneAdjuster')"
 			@mouseleave="clearHint"
 		>
-			<span>Adjuster</span>
+			<span>Patch Adjuster</span>
 			<Icon name="expand" class="w-3 h-3" />
 		</button>
 		<PatchAdjuster in-toolbar />

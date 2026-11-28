@@ -83,10 +83,8 @@ test.describe('Small screen (800×480)', () => {
 		await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
 		await expect(bar.getByTestId('mini-mutator')).toHaveCount(0);
 		const resize = (w: number) => evaluateWithRetry(app, ({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(size, 900), w);
-		await resize(1300); // < 1414: no Undo column, load meter as two bars
+		await resize(1300); // < 1550: no Undo column
 		await expect(bar.getByRole('button', { name: 'New', exact: true })).toBeHidden();
-		await expect(bar.getByTestId('load-meter-bars')).toBeVisible();
-		await expect(bar.getByTestId('area-counts-va')).toBeHidden();
 		await expect(page.locator('[data-toolbar]').nth(2).getByTestId('load-meter')).toHaveCount(0);
 		await bar.getByRole('button', { name: 'Osc', exact: true }).click(); // the category with the most modules
 		await resize(950); // picker shrunk to about its minimum, load meter hidden (< 980), still one row

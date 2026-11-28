@@ -41,9 +41,9 @@ describe('settings toolbar layouts', () => {
 	it('miniMutatorShown follows the on-screen extended layout and the patch bar', () => {
 		const store = useSettingsStore();
 		expect(store.miniMutatorShown).toBe(true); // default classic layout has it
-		store.setToolbarLayout('classic', ['morphGroups']);
-		expect(store.miniMutatorShown).toBe(false);
 		store.toolbarMode = 'compact';
+		expect(store.miniMutatorShown).toBe(false); // default compact layout doesn't
+		store.setToolbarLayout('compact', ['miniMutator']);
 		expect(store.miniMutatorShown).toBe(true);
 		store.toolbarMode = 'hidden';
 		expect(store.miniMutatorShown).toBe(false);

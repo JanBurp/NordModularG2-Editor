@@ -80,10 +80,8 @@ export const useSettingsStore = defineStore('settings', {
 		// The big Patch Mutator section is on screen
 		patchMutatorVisible: (s) => s.showRightPane && s.rightPaneTab === 'mutator' && s.patchMutatorOpen,
 		// A Mini Mutator is on screen (its U/N keys only work then): in the shown ExtendedToolBar layout or the PatchToolBar
-		miniMutatorShown: (s) => {
-			const ids = [...(s.toolbarMode === 'hidden' ? [] : s.toolbarLayouts[s.toolbarMode]), ...s.toolbarLayouts.patch];
-			return ids.includes('miniMutator') || ids.includes('miniMutatorRow');
-		},
+		miniMutatorShown: (s) =>
+			(s.toolbarMode !== 'hidden' && s.toolbarLayouts[s.toolbarMode].includes('miniMutator')) || s.toolbarLayouts.patch.includes('miniMutatorRow'),
 	},
 	actions: {
 		addRecentFile(path: string, kind: RecentFile['kind']) {

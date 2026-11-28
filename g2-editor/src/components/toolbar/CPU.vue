@@ -10,17 +10,16 @@
 			detailsOpen = false;
 		"
 	>
-		<!-- toolbar narrower than 1414px (@container in ToolBar.vue): two vertical bars, VA | FX, each its area's
-		     highest load (cycles or memory); the click table has the details -->
-		<div v-if="!mini" class="hidden @max-[1414px]/toolbar:flex h-full gap-1.5" data-testid="load-meter-bars">
-			<div v-for="bar in bars" :key="bar.label" class="flex flex-col items-center gap-0.5">
+		<!-- bars: two vertical bars, VA | FX, each its area's highest load (cycles or memory); the click table has the details -->
+		<div v-if="bars && !mini" class="flex h-full gap-1.5" data-testid="load-meter-bars">
+			<div v-for="bar in barValues" :key="bar.label" class="flex flex-col items-center gap-0.5">
 				<div class="flex-1 w-2 flex flex-col justify-end bg-surface-1 border border-line-default overflow-hidden">
 					<div :class="bar.value > 100 ? 'bg-red-500' : 'bg-green-500'" :style="{ height: Math.min(bar.value, 100) + '%' }" />
 				</div>
 				<span class="text-[8px] leading-none text-content-secondary">{{ bar.label }}</span>
 			</div>
 		</div>
-		<div class="flex gap-1 items-center" :class="{ '@max-[1414px]/toolbar:hidden': !mini }">
+		<div v-if="!bars || mini" class="flex gap-1 items-center">
 			<span class="w-4 text-xs text-content-secondary">VA</span>
 			<CPUpart :value="va.cycles" :large="!mini" />
 			<CPUpart :value="va.memory" :large="!mini" />
@@ -28,7 +27,7 @@
 				>{{ va.modules }}m<br />{{ va.cables }}c</span
 			>
 		</div>
-		<div class="flex gap-1 items-center" :class="{ '@max-[1414px]/toolbar:hidden': !mini }">
+		<div v-if="!bars || mini" class="flex gap-1 items-center">
 			<span class="w-4 text-xs text-content-secondary">FX</span>
 			<CPUpart :value="fx.cycles" :large="!mini" />
 			<CPUpart :value="fx.memory" :large="!mini" />
@@ -74,7 +73,7 @@
 	import { areaConfig } from '../../store/slotHelpers';
 	import { useStatusHint } from '@/composables/useStatusHint';
 
-	withDefaults(defineProps<{ mini?: boolean }>(), { mini: false });
+	withDefaults(defineProps<{ mini?: boolean; bars?: boolean }>(), { mini: false, bars: false });
 
 	const slotsStore = useSlotsStore();
 	const uiStore = useUiStore();
@@ -126,7 +125,7 @@
 		})),
 	]);
 
-	const bars = computed(() => [
+	const barValues = computed(() => [
 		{ label: 'VA', value: Math.max(va.value.cycles, va.value.memory) },
 		{ label: 'FX', value: Math.max(fx.value.cycles, fx.value.memory) },
 	]);

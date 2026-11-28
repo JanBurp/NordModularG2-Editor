@@ -9,8 +9,8 @@ const EXTENDED_ITEMS: Record<string, string> = {
 	modulePicker: 'Module Picker',
 	paramPages: 'Parameter Pages',
 	loadMeter: 'Load Meter',
+	loadMeterBars: 'Load Meter (narrow)',
 	miniMutator: 'Mini Mutator',
-	miniMutatorRow: 'Mini Mutator (one row)',
 	patchAdjuster: 'Patch Adjuster',
 	morphGroups: 'Morph Groups',
 };
@@ -35,7 +35,7 @@ export const TOOLBAR_ITEMS: Record<ToolbarLayoutKey, Record<string, string>> = {
 
 export const DEFAULT_TOOLBAR_LAYOUTS: Record<ToolbarLayoutKey, string[]> = {
 	classic: ['undoNewInit', 'modulePicker', 'loadMeter', 'miniMutator', 'morphGroups'],
-	compact: ['undoNewInit', 'paramPages', 'loadMeter', 'miniMutator', 'morphGroups'],
+	compact: ['undoNewInit', 'paramPages', 'loadMeter', 'morphGroups'],
 	patch: ['patchName', 'category', 'voiceMode', 'variations', 'colorPicker', 'cableVisibility', 'flex:0', 'patchLevel'],
 	status: ['browser', 'modules', 'midicc', 'overview', 'text'],
 };

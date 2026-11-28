@@ -29,42 +29,42 @@ test.describe('Editable toolbars', () => {
 		await item(page, 'loadMeter').getByRole('checkbox').click();
 		await closeDialog(page);
 		await expect(bar.getByTestId('load-meter')).toBeVisible();
-		// now last: right of the Mini Mutator
+		// now last: right of the Morph Groups
 		const meter = (await bar.getByTestId('load-meter').boundingBox())!;
-		const mini = (await bar.getByTestId('mini-mutator').boundingBox())!;
-		expect(meter.x).toBeGreaterThan(mini.x);
+		const morph = (await bar.locator('[data-morph-group]').last().boundingBox())!;
+		expect(meter.x).toBeGreaterThan(morph.x);
 	});
 
 	test('a flexible space pushes the items after it to the right edge', async ({ page }) => {
 		const bar = extendedBar(page);
 		await menu(page, bar, 'Edit Toolbar…');
-		// Mini Mutator last, then a flexible space before it
-		await item(page, 'miniMutator').getByRole('checkbox').click();
+		// load meter last, then a flexible space before it
+		await item(page, 'loadMeter').getByRole('checkbox').click();
 		await dialog(page).getByRole('button', { name: '+ Flexible Space' }).click();
-		await item(page, 'miniMutator').getByRole('checkbox').click();
+		await item(page, 'loadMeter').getByRole('checkbox').click();
 		await closeDialog(page);
 		const barBox = (await bar.boundingBox())!;
-		const mini = (await bar.getByTestId('mini-mutator').boundingBox())!;
-		expect(barBox.x + barBox.width - (mini.x + mini.width)).toBeLessThan(20); // only the bar's padding
+		const meter = (await bar.getByTestId('load-meter').boundingBox())!;
+		expect(barBox.x + barBox.width - (meter.x + meter.width)).toBeLessThan(20); // only the bar's padding
 	});
 
 	test('Reset to Default restores only that bar and toolbar mode', async ({ page, sendMenuAction }) => {
 		const bar = extendedBar(page);
 		await menu(page, bar, 'Edit Toolbar…');
-		await item(page, 'miniMutator').getByRole('checkbox').click();
+		await item(page, 'loadMeter').getByRole('checkbox').click();
 		await closeDialog(page);
 		await menu(page, patchBar(page), 'Edit Toolbar…');
 		await item(page, 'patchLevel').getByRole('checkbox').click();
 		await closeDialog(page);
-		await expect(bar.getByTestId('mini-mutator')).toHaveCount(0);
+		await expect(bar.getByTestId('load-meter')).toHaveCount(0);
 
 		await sendMenuAction('toggle-extended-toolbar'); // classic → compact: its own, untouched layout
-		await expect(bar.getByTestId('mini-mutator')).toBeVisible();
+		await expect(bar.getByTestId('load-meter')).toBeVisible();
 		await sendMenuAction('toggle-extended-toolbar'); // → hidden
 		await sendMenuAction('toggle-extended-toolbar'); // → classic
 
 		await menu(page, extendedBar(page), 'Reset Toolbar to Default');
-		await expect(extendedBar(page).getByTestId('mini-mutator')).toBeVisible();
+		await expect(extendedBar(page).getByTestId('load-meter')).toBeVisible();
 
 		await menu(page, patchBar(page), 'Edit Toolbar…');
 		await expect(item(page, 'patchLevel').getByRole('checkbox')).toHaveAttribute('aria-checked', 'false'); // patch bar not reset
@@ -82,6 +82,18 @@ test.describe('Editable toolbars', () => {
 		await expect(bar.getByTestId('load-meter')).toBeVisible();
 		await expect(bar.getByTestId('mini-mutator')).toBeVisible();
 		for (const id of ['load-meter', 'mini-mutator']) expect((await bar.getByTestId(id).boundingBox())!.height).toBeLessThanOrEqual(32);
+	});
+
+	test('ExtendedToolBar offers the full and the narrow load meter, at any width', async ({ page }) => {
+		const bar = extendedBar(page);
+		await expect(bar.getByTestId('area-counts-va')).toBeVisible();
+		await expect(bar.getByTestId('load-meter-bars')).toHaveCount(0);
+		await menu(page, bar, 'Edit Toolbar…');
+		await item(page, 'loadMeter').getByRole('checkbox').click();
+		await item(page, 'loadMeterBars').getByRole('checkbox').click();
+		await closeDialog(page);
+		await expect(bar.getByTestId('load-meter-bars')).toBeVisible();
+		await expect(bar.getByTestId('area-counts-va')).toHaveCount(0);
 	});
 
 	test('StatusBar side-panel buttons can be added', async ({ page }) => {
