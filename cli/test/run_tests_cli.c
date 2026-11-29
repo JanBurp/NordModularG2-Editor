@@ -17,6 +17,7 @@ extern void test_oneshot_queries_with_stream_left_on(void);
 extern void test_oneshot_set_patch_name(void);
 extern void test_oneshot_set_perf_name(void);
 extern void test_oneshot_patch_file_roundtrip(void);
+extern void test_oneshot_select_perf(void);
 
 extern void test_integration_get_patch_slot_a(void);
 extern void test_integration_list_all(void);
@@ -98,6 +99,7 @@ int main(void) {
         run_test_silently("test_oneshot_set_patch_name",       test_oneshot_set_patch_name);
         run_test_silently("test_oneshot_set_perf_name",        test_oneshot_set_perf_name);
         run_test_silently("test_oneshot_patch_file_roundtrip", test_oneshot_patch_file_roundtrip);
+        run_test_silently("test_oneshot_select_perf",          test_oneshot_select_perf);
 
         /* In-process from here on: no one-shot subprocess can claim the G2 any more */
         run_test_silently("test_integration_get_patch_slot_a", test_integration_get_patch_slot_a);

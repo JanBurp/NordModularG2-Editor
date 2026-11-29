@@ -1406,9 +1406,13 @@ int g2_select_patch(int slot, int bank, int location) {
     uint8_t cmd[4] = { 0x0a, (uint8_t)slot, (uint8_t)(bank - 1), (uint8_t)(location - 1) };
     if (send_system_data(0x41, cmd, 4) < 0) return G2_ERR_SEND;
     usleep(USB_SEND_DELAY_US);
-    uint8_t response[64] = {0};
-    recv_interrupt(response, sizeof(response), USB_TIMEOUT_LONG_MS);
-    g2_drain_pending();
+    /* Daemon: leave the reply (embedded 0c 40 38 slot version) to the listener queue, as in
+     * g2_select_perf below. One-shot: it has no bulk, so a plain read is enough. */
+    if (!g2_listener_active) {
+        uint8_t response[64] = {0};
+        recv_interrupt(response, sizeof(response), USB_TIMEOUT_LONG_MS);
+        g2_drain_pending();
+    }
     return G2_OK;
 }
 

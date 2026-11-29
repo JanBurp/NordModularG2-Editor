@@ -83,6 +83,46 @@ void test_oneshot_set_perf_name(void) {
     TEST_ASSERT_TRUE_MESSAGE(restored, "restoring the performance name failed");
 }
 
+/* 1 = performance bank 8 location 128 is empty, 0 = used, -1 = no answer. */
+static int scratch_perf_empty(void) {
+    cJSON *r = run_oneshot("get-location performance 8 128 /tmp/g2-cli-perf-check.prf2");
+    cJSON *e = cJSON_GetObjectItem(r, "empty");
+    int empty = cJSON_IsBool(e) ? cJSON_IsTrue(e) : -1;
+    cJSON_Delete(r);
+    return empty;
+}
+
+/* One-shot select-perf left the bulk of its reply (the 0x0C/0x1F version update) unread, which
+ * wedged the G2 until a power cycle. Stores the current performance at the scratch location 8-128,
+ * selects it back three times, each followed by a one-shot query that must still answer, then
+ * clears 8-128. The performance is reloaded from its own copy, so it ends as it started. */
+void test_oneshot_select_perf(void) {
+    int perf_mode = 0;
+    char *orig = perf_name(&perf_mode);
+    TEST_ASSERT_NOT_NULL_MESSAGE(orig, "get-perf-settings: no performance name");
+    if (!perf_mode) { free(orig); TEST_IGNORE_MESSAGE("G2 in patch mode: select-perf not tested"); }
+    if (scratch_perf_empty() != 1) { free(orig); TEST_IGNORE_MESSAGE("performance bank 8 location 128 is not empty: not overwriting it"); }
+
+    int stored = run_oneshot_status("store-patch 4 8 128") == 0 && scratch_perf_empty() == 0;
+    int selected = stored, answering = stored;
+    for (int i = 0; stored && i < 3; i++) {
+        selected = selected && run_oneshot_status("select-perf 8 128") == 0;
+        char *got = perf_name(NULL);
+        answering = answering && got != NULL;
+        free(got);
+    }
+    char *back = perf_name(NULL);
+    int same = back && strcmp(back, orig) == 0;
+    int cleared = run_oneshot_status("clear-patch performance 8 128") == 0 && scratch_perf_empty() == 1;
+    free(orig);
+    free(back);
+    TEST_ASSERT_TRUE_MESSAGE(stored, "store-patch of the performance to 8-128 failed");
+    TEST_ASSERT_TRUE_MESSAGE(selected, "select-perf 8 128 failed");
+    TEST_ASSERT_TRUE_MESSAGE(answering, "G2 stopped answering after a one-shot select-perf");
+    TEST_ASSERT_TRUE_MESSAGE(same, "select-perf did not load the stored performance (name differs)");
+    TEST_ASSERT_TRUE_MESSAGE(cleared, "clear-patch performance 8 128 failed - the location may still be used");
+}
+
 /* One get-patch-file -> upload-patch round trip of slot A; 0 = ok. */
 static int patch_file_roundtrip(const char *rename_args) {
     return run_oneshot_status("get-patch-file A /tmp/g2-cli-roundtrip.pch2") == 0

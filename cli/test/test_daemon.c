@@ -1216,7 +1216,7 @@ void test_daemon_store_patch_memory_protect(void) {
     TEST_ASSERT_TRUE_MESSAGE(bank_refused, "clear-bank with Memory Protect on: not refused with \"Memory protect on\"");
 }
 
-/* Bank locations run 1..128 and select-patch must accept 128. Stores slot A at the scratch
+/* Bank locations run 1..128 and select-patch must accept 128; its load reply must reach the watch stream. Stores slot A at the scratch
  * location 32-128, renames slot A, then selects 32-128 back into slot A: the stored name must return, so
  * the G2 really loaded location 128. Slot A ends as it started; 32-128 is left empty. */
 void test_daemon_select_patch_location_128(void) {
@@ -1227,6 +1227,12 @@ void test_daemon_select_patch_location_128(void) {
     int stored = daemon_cmd("store-patch", "\"0\",\"32\",\"128\"") == 0 && scratch_location_empty(128) == 0;
     int renamed = daemon_cmd("set-patch-name", "\"A\",\"Loc128Tst\"") == 0;
     int selected = daemon_cmd("select-patch", "\"A\",\"32\",\"128\"") == 0;
+    /* The G2's reply to the load (0x38 slot version, which the official editor handles in
+     * CSynth::HandleSessionPatchRelease) must reach the watch stream, not be eaten by the command. */
+    cJSON *ver = read_event_of_type(&g_daemon, "patch_version", 3, 2);
+    cJSON *ver_slot = cJSON_GetObjectItem(ver, "slot");
+    int ver_seen = cJSON_IsString(ver_slot) && strcmp(ver_slot->valuestring, "A") == 0;
+    cJSON_Delete(ver);
     char *back = slot_a_field("name");
     int id = g_cmd_id++;
     char cmd[128];
@@ -1247,6 +1253,7 @@ void test_daemon_select_patch_location_128(void) {
     free(back);
     TEST_ASSERT_TRUE_MESSAGE(stored, "store-patch to location 128 failed");
     TEST_ASSERT_TRUE_MESSAGE(renamed && selected, "set-patch-name / select-patch location 128 failed");
+    TEST_ASSERT_TRUE_MESSAGE(ver_seen, "select-patch: no patch_version event for slot A (reply swallowed?)");
     TEST_ASSERT_TRUE_MESSAGE(same, "select-patch location 128 did not load the stored patch (slot A name differs)");
     TEST_ASSERT_TRUE_MESSAGE(rejected, "select-patch location 129 was not rejected");
     TEST_ASSERT_TRUE_MESSAGE(cleared, "clear-patch location 128 failed - bank 32 location 128 may still be used");
