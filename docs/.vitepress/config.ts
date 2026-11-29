@@ -41,6 +41,7 @@ export default defineConfig({
 				['Toolbars', 'toolbars'],
 				['Patch area', 'patch-area'],
 				['Modules', 'modules'],
+				['Hidden modules', 'hidden-modules', NEW],
 				['Cables', 'cables'],
 				['Parameters', 'parameters'],
 				['Files & the G2', 'files'],

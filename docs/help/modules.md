@@ -16,6 +16,7 @@ Drag a module from the module picker (toolbar) or the **Modules** panel (⌘/Ctr
 <Shot name="patching-module-menu" alt="Module context menu" width="300px" />
 
 - **Replace Module** (or the small corner triangle) swaps a module in place, keeping the cables that still fit.
+- Two extra modules, Driver and Resonator, are hidden by default: see [Hidden modules](hidden-modules). <span class="badge-new">new</span>
 - **Save Selection to Library…** keeps the selection as a [building block](library). <span class="badge-new">new</span>
 
 ## Quick add <span class="badge-new ignore-header">new</span> {#quick-add}

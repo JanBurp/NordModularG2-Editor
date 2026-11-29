@@ -13,6 +13,7 @@ Short, visual help for the whole editor. It works like the original Clavia edito
   <a href="toolbars"><Shot name="extended-toolbar" plain contain /><strong>Toolbars</strong>Performance, slots, patch, variations</a>
   <a href="patch-area"><Shot name="patch-area" plain /><strong>Patch area</strong>Voice, FX, split, zoom</a>
   <a href="modules"><Shot name="modules-pane" plain /><strong>Modules</strong>Add, quick add, move, replace, help</a>
+  <a href="hidden-modules"><Shot name="hidden-modules" plain /><strong>Hidden modules <span class="badge-new">new</span></strong>Driver and Resonator</a>
   <a href="cables"><Shot name="cable-menu" plain /><strong>Cables</strong>Connect, re-route, colours</a>
   <a href="parameters"><Shot name="set-value" plain /><strong>Parameters</strong>Change, set value, defaults</a>
   <a href="files"><Shot name="new-init" plain contain /><strong>Files &amp; the G2</strong>The menus</a>

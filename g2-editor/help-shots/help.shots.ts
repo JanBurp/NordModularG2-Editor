@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { dropModuleOnCanvas, hoverContextMenuItem, openContextMenu } from '../e2e/helpers';
+import { createCable, dropModuleOnCanvas, hoverContextMenuItem, openContextMenu } from '../e2e/helpers';
 import { expect, test } from '../e2e/fixtures/electron';
 import { ANALOGUE, BASICS, CONTEXT, SHOTS_DIR, TEST_PATCHES, WELCOME, canvas, modules, open, shoot, sidePanel, userData } from './shoot';
 
 // Help for the editor's own features; basics.shots.ts has the ones the original editor has too.
-const MOD = { SeqNote: 121, SeqLev: 146 } as const;
+const MOD = { SeqNote: 121, SeqLev: 146, Keyboard: 1, '2-Out': 4, Driver: 35, EnvD: 55, Res: 56 } as const;
 
 // The G2 photo for the home page is not in the repository (private/ is ignored): without it the composite is skipped.
 const G2_PHOTO = path.join(__dirname, '..', '..', 'private', 'NordG2-transparent.png');
@@ -127,6 +127,38 @@ test('sequence-adjuster', async ({ page, sendMenuAction }) => {
 	}
 	await shoot(page, 'seq-adjuster', adjuster, { pad: CONTEXT });
 	await shoot(page, 'seq-adjuster-modules', [modules(page, 'SeqLev'), modules(page, 'SeqNote')], { pad: 4 });
+});
+
+test('hidden-modules', async ({ page, sendMenuAction }) => {
+	// Driver and Resonator (Options → Hidden Modules) as a waveguide loop: Res Drv → Driver In, Driver Out → Res In
+	await sendMenuAction('new-patch');
+	await sendMenuAction('toggle-settings');
+	await sidePanel(page).getByText('Hidden Modules', { exact: true }).locator('xpath=..').getByRole('checkbox').click();
+	await sendMenuAction('toggle-settings');
+	const picker = page.locator('[data-toolbar]').nth(1);
+	await picker.getByRole('button', { name: 'Filter', exact: true }).click();
+	await page.waitForTimeout(200);
+	await shoot(page, 'hidden-modules-picker', [picker.getByRole('button', { name: 'Filter', exact: true }), picker.locator('[draggable="true"]').last()], {
+		pad: CONTEXT,
+	});
+	for (const [id, row] of [
+		[MOD.Keyboard, 0],
+		[MOD.EnvD, 2],
+		[MOD.Driver, 4],
+		[MOD.Res, 7],
+		[MOD['2-Out'], 12],
+	] as const)
+		await dropModuleOnCanvas(page, id, 0, row);
+	const cable = async (from: string, o: number, to: string, i: number) =>
+		createCable(page, { moduleShort: from, jackType: 'output', connectorIdx: o }, { moduleShort: to, jackType: 'input', connectorIdx: i });
+	await cable('Keyboard', 1, 'EnvD', 0); // Gate → Trig
+	await cable('EnvD', 0, 'Driver', 1); // Env → Excitation
+	await cable('Res', 0, 'Driver', 0); // Drv → In
+	await cable('Driver', 0, 'Res', 0); // Out → In
+	await cable('Res', 1, '2-Out', 0);
+	await cable('Res', 1, '2-Out', 1);
+	await page.waitForTimeout(300);
+	await shoot(page, 'hidden-modules', [modules(page, 'Keyboard'), modules(page, '2-Out')], { pad: 8 });
 });
 
 test('library', async ({ app, page, sendMenuAction }) => {

@@ -6,7 +6,7 @@ import type { ParamDefinition } from '../../types';
 
 // Icon-based mode switches must have a self-consistent option count and frame offset, since
 // ModuleMode.vue/ModuleModeDropdown.vue rely on `defin` and `h` to slice the stacked icon sheet.
-const ICON_MODE_TYPES = ['GateMode', 'OscWaveform_2', 'FlipFlopMode', 'PulseMode', 'LogicDelayMode', 'LfoWaveform_1', 'ClkDivMode', 'DriverType'];
+const ICON_MODE_TYPES = ['GateMode', 'OscWaveform_2', 'FlipFlopMode', 'PulseMode', 'LogicDelayMode', 'LfoWaveform_1', 'ClkDivMode'];
 
 // These instead render a real computed graph (ModuleGraph), not a static icon sheet.
 // HpLpSlopeMode dispatches by moduleId (filterLowpass/filterHighpass); OscWaveform_3 dispatches
@@ -31,9 +31,13 @@ describe('icon-based mode switches', () => {
 		expect(optionCount).toBe(paramDef.high - paramDef.low + 1);
 	});
 
-	it('ClkDivMode and DriverType were migrated to icon-based switches', () => {
+	it('ClkDivMode was migrated to an icon-based switch', () => {
 		expect(getParam('ClkDivMode')?.img).toBe('ModeClkDiv');
-		expect(getParam('DriverType')?.img).toBe('ModeDriver');
+	});
+
+	it("DriverType is a plain text switch, like ResonAlg (the official names, Mallet with two l's)", () => {
+		expect(getParam('DriverType')?.img).toBeUndefined();
+		expect(getParam('DriverType')?.names).toEqual(['Reed', 'Bow', 'Lip', 'Mallet']);
 	});
 
 	it.each(GRAPH_MODE_TYPES)('$type uses a computed graph, not a static icon sheet', ({ type, graph }) => {

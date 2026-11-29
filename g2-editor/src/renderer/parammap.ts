@@ -1,5 +1,5 @@
-import type { ParamDefinition } from '../types/index.ts';
 import { DELAY_SYNC } from './paramText';
+import type { ParamDefinition } from '../types/index.ts';
 
 const CLK_FORMAT = DELAY_SYNC.map((t, i) => `${i * 4} ~ ${t}`).join(', ');
 
@@ -28,7 +28,7 @@ const parammap: Record<string, ParamDefinition> = {
 	DelayTime_3: { low: 0, high: 127, def: 0, defin: ['0 ~ 0.01 m, 64 ~ 2.68 m, 127 ~ 5.30 m', '0 ~ 0.01 m, 64 ~ 12.7 m, 127 ~ 25.1 m', '0 ~ 0.01 m, 64 ~ 50.7 m, 127 ~ 101 m', '0 ~ 0.01 m, 64 ~ 252 m, 127 ~ 500 m', '0 ~ 0.01 m, 64 ~ 504 m, 127 ~ 1.000 s', '0 ~ 0.01 m, 64 ~ 1.008 s, 127 ~ 2.000 s', '0 ~ 0.01 m, 64 ~ 1.361 s, 127 ~ 2.700 s', CLK_FORMAT], comments: 'Time=5ms, 25ms, 100ms, 500ms, 1.0s, 2.0s, 2.7s), Clk. Determined by [DelayRange_3] and [TimeClk] =if present)' },
 	DigitizerBits: { low: 0, high: 12, def: 11, defin: ['0 ~ 1, 1 ~ 2, 2 ~ 3, 3 ~ 4, 4 ~ 5, 5 ~ 6, 6 ~ 7, 7 ~ 8, 8 ~ 9, 9 ~ 10, 10 ~ 11, 11 ~ 12, 12 ~ Off'], comments: '' },
 	DigitizerRate: { low: 0, high: 127, def: 64, defin: ['0 ~ 32.70 Hz, 64 ~ 1.32 kHz, 127 ~ 50.2 kHz'], comments: '' },
-	DriverType: { width: 40, height: 17, img: 'ModeDriver', h: -21, imgShift: [4, -2], names: ['Reed', 'Bow', 'Lip', 'Malet'], low: 0, high: 3, def: 0, defin: ['0 ~ Reed, 1 ~ Bow, 2 ~ Lip, 3 ~ Malet'], comments: '' },
+	DriverType: { width: 40, height: 12, names: ['Reed', 'Bow', 'Lip', 'Mallet'], low: 0, high: 3, def: 0, defin: ['0 ~ Reed, 1 ~ Bow, 2 ~ Lip, 3 ~ Mallet'], comments: '' },
 	DrumSynthFreq: { low: 0, high: 127, def: 42, defin: ['0 ~ 20 Hz, 64 ~ 127 Hz, 127 ~ 784 Hz'], comments: '' },
 	DrumSynthNoiseFlt: { low: 0, high: 127, def: 57, defin: ['0 ~ 10.30 Hz, 64 ~ 415.3 Hz, 127 ~ 15.8 kHz'], comments: '' },
 	DrumSynthRatio: { low: 0, high: 127, def: 15, defin: ['0 ~ 1:1, 64 ~ x2.52, 127 ~ x6.26'], comments: '' },
