@@ -1412,6 +1412,13 @@ int g2_select_patch(int slot, int bank, int location) {
     return G2_OK;
 }
 
+/* The G2's reply to a 0x3E mode change and to a performance load: bulk [1]=0x0C [3]=0x1F
+ * (version update, see g2_events.c). */
+static int is_version_update_reply(const uint8_t *intr, const uint8_t *bulk, uint16_t n, int arg) {
+    (void)arg;
+    return (intr[0] & 0x0f) == RESPONSE_TYPE_EXTENDED && bulk && n > 3 && bulk[1] == 0x0C && bulk[3] == 0x1F;
+}
+
 int g2_select_perf(int bank, int location) {
     if (bank < 1 || bank > 32)          return G2_ERR_INVALID_PARAM;
     if (location < 1 || location > 128) return G2_ERR_INVALID_PARAM;
@@ -1426,11 +1433,12 @@ int g2_select_perf(int bank, int location) {
      * each as a watch event. Calling recv_interrupt() here too would race it
      * for the same messages, silently swallowing whichever one it grabs
      * first (e.g. perf_settings) without emitting it or freeing its bulk
-     * payload — see select-perf dispatch in daemon.c. */
+     * payload — see select-perf dispatch in daemon.c.
+     * One-shot: the only reply is the 0x0C/0x1F version update, an extended message. Its bulk
+     * must be read: a bare recv_interrupt() left it orphaned and wedged the G2 until power-off. */
     if (!g2_listener_active) {
-        uint8_t response[64] = {0};
-        recv_interrupt(response, sizeof(response), USB_TIMEOUT_LONG_MS);
-        g2_drain_pending();
+        g2_msg_t r;
+        if (await_reply(is_version_update_reply, 0, 0, &r) == G2_OK) g2_msg_free(&r);
     }
     return G2_OK;
 }
@@ -1612,12 +1620,6 @@ int g2_set_synth_settings(cJSON *params) {
     return G2_OK;
 }
 
-/* The G2's reply to a 0x3E mode change: bulk [1]=0x0C [3]=0x1F (version update, see g2_events.c). */
-static int is_mode_reply(const uint8_t *intr, const uint8_t *bulk, uint16_t n, int arg) {
-    (void)arg;
-    return (intr[0] & 0x0f) == RESPONSE_TYPE_EXTENDED && bulk && n > 3 && bulk[1] == 0x0C && bulk[3] == 0x1F;
-}
-
 int g2_set_perf_mode(int mode, int shift) {
     if (mode < 0 || mode > 1) { g2_err("set-perf-mode: mode must be 0(patch) or 1(performance)\n"); return G2_ERR_INVALID_PARAM; }
     if (shift < 0 || shift > 1) { g2_err("set-perf-mode: shift must be 0 or 1\n"); return G2_ERR_INVALID_PARAM; }
@@ -1633,7 +1635,7 @@ int g2_set_perf_mode(int mode, int shift) {
      * reply within USB_TIMEOUT_LONG_MS doesn't fail the command. */
     if (!g2_listener_active) {
         g2_msg_t r;
-        if (await_reply(is_mode_reply, 0, 0, &r) == G2_OK) g2_msg_free(&r);
+        if (await_reply(is_version_update_reply, 0, 0, &r) == G2_OK) g2_msg_free(&r);
         g2_lock_stream();
     }
     return G2_OK;
