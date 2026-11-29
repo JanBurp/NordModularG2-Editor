@@ -1,12 +1,14 @@
 ---
 title: Find & Replace
-parent: Getting Started
-nav_order: 3
 ---
 
 # Find & Replace
 
 Find modules, parameters and labels in the focused patch, and rename them or set their values in one go. Open the bar with **Tools → Find & Replace** (Alt+Cmd+F / Alt+Ctrl+F). The bar has two rows: **Find** with its options, the match counter and a hint, then **Replace**.
+
+<Shot name="find-replace" alt="Find & Replace bar" />
+
+<Shot name="find-replace-canvas" alt="Found modules highlighted on the canvas" />
 
 ## Finding
 

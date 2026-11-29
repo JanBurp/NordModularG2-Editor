@@ -1,7 +1,5 @@
 ---
 title: Linux & Raspberry Pi
-parent: Getting Started
-nav_order: 2
 ---
 
 # Linux & Raspberry Pi

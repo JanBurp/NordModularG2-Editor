@@ -27,8 +27,10 @@ g2-editor/resources/wdi-simple.exe
 /g2-editor/playwright-report
 *.exe
 
-# Docs (Jekyll build output)
-docs/_site/
+# Docs (VitePress)
+docs/node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
 
 # TypeScript incremental build info
 g2-editor/tsconfig.node.tsbuildinfo

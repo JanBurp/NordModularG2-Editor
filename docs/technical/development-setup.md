@@ -1,7 +1,5 @@
 ---
 title: Development Setup
-parent: Technical Reference
-nav_order: 1
 ---
 
 # Development Setup
@@ -50,7 +48,7 @@ npm run test:duration -- --hours 1      # hours-long hardware duration test; --h
 
 ### My Setup
 
-![Development setup](../screenshots/development-setup.jpg)
+![Development setup](/screenshots/development-setup.jpg)
 
 Developed on M1 Apple Silicon, macOS 15.7.3, with an expanded Nord Modular G2.
 
@@ -68,3 +66,18 @@ This opens a split-pane tmux session:
 - **Right pane**: command shell with autocomplete
 
 See [CLI Commands](cli-commands) for available commands.
+
+## Website
+
+The site is built with [VitePress](https://vitepress.dev) from the Markdown in `docs/`.
+
+```bash
+./docs/preview.sh                       # live preview at http://localhost:5173/NordModularG2-Editor/
+cd g2-editor && npm run docs:shots      # regenerate the help screenshots (light + dark)
+cd docs && npm run build && npm run preview   # check the production build
+```
+
+- Saving a page reloads the preview at once. In the preview, **Edit this page** opens the Markdown file in VS Code.
+- Pages, sidebar and nav: `docs/.vitepress/config.ts`. Colours: `docs/.vitepress/theme/custom.css`, kept in sync with `g2-editor/src/style.css`.
+- Screenshots: `<Shot name="morphs" />` shows `docs/public/help/shots/morphs-light.png` or `-dark.png`, following the theme. They are made by `g2-editor/help-shots/help.shots.ts`.
+- A push to `main` that changes `docs/` publishes the site (`.github/workflows/pages.yml`).

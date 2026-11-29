@@ -1,7 +1,5 @@
 ---
 title: USB Protocol
-parent: Technical Reference
-nav_order: 3
 ---
 
 # Nord G2 USB Protocol

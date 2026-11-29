@@ -1,7 +1,5 @@
 ---
 title: Bug Reports
-parent: Contributing
-nav_order: 1
 ---
 
 # Bug Reports

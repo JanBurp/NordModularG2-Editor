@@ -1,7 +1,5 @@
 ---
 title: Windows USB Driver
-parent: Getting Started
-nav_order: 1
 ---
 
 # Windows USB Driver

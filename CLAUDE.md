@@ -35,7 +35,7 @@ Editor for the Nord Modular G2 synthesizer. USB layer in C, Electron (Vue 3 + Ty
 - `g2-editor/` — Electron desktop app (Vue 3 + TypeScript)
 - `test-patches/` — Sample `.pch2` patch files for testing
 - `doc/` — Module help files (used by in-app help system)
-- `docs/` — GitHub Pages documentation (Just-the-Docs Jekyll site)
+- `docs/` — GitHub Pages website (VitePress): `./docs/preview.sh` for a live preview; help screenshots via `cd g2-editor && npm run docs:shots`
 
 ## Commands
 

@@ -139,6 +139,7 @@ const isMac = process.platform === 'darwin';
 const platformNames: Record<string, string> = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' };
 const platformLabel = `${platformNames[process.platform] ?? process.platform} ${process.getSystemVersion()}`;
 const DONATE_URL = 'https://www.paypal.com/donate/?hosted_button_id=UZE943PYKY5S6';
+const HELP_URL = 'https://janburp.github.io/NordModularG2-Editor/help/';
 
 const cliName = process.platform === 'win32' ? 'g2-cli.exe' : 'g2-cli';
 const cliPath = app.isPackaged ? path.join(process.resourcesPath, cliName) : path.join(process.env.APP_ROOT!, 'resources', cliName);
@@ -1887,6 +1888,7 @@ function buildMenu(recentFiles: RecentFileEntry[], menuState: MenuState): Electr
 			submenu: [
 				{ label: 'Module Help', accelerator: 'F1', click: () => sendToFocused('menu:action', 'show-module-help') },
 				{ label: 'Key Commands', click: () => sendToFocused('menu:action', 'show-key-commands') },
+				{ label: 'Online Help…', click: () => void shell.openExternal(HELP_URL) },
 				{ type: 'separator' as const },
 				{ label: 'Toggle DevTools', click: () => focusedView()?.toggleDevTools(), accelerator: 'CommandOrControl+Option+I' },
 				{ label: 'Open Log Folder', click: () => void shell.openPath(LOG_DIR) },

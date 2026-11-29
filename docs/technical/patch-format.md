@@ -1,7 +1,5 @@
 ---
 title: Patch File Format
-parent: Technical Reference
-nav_order: 4
 ---
 
 # Nord G2 Patch File Format (PCH2 / PRF2)

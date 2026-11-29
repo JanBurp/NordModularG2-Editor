@@ -1,6 +1,5 @@
 ---
 title: Other Editors
-nav_order: 5
 ---
 
 # Other Nord Modular G2 Editors

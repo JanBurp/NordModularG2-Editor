@@ -1,7 +1,5 @@
 ---
 title: MIDI Ports & Controllers
-parent: Getting Started
-nav_order: 2
 ---
 
 # MIDI Ports & Controllers
@@ -12,6 +10,8 @@ The editor can talk MIDI itself, over your computer's MIDI ports. Set this up un
 - **Send CC to G2** (the CC mirror): the parameters that have a MIDI CC assigned in the patches (the **MIDI** pane) are sent and received by the editor on the profile's ports, translated to and from the USB connection. A computer, DAW or Raspberry Pi sees the G2 as a MIDI device, with no MIDI cables needed.
 
 Ports are remembered by name, so a controller that is unplugged and plugged back in is picked up again automatically.
+
+<Shot name="midi" alt="A controller profile" width="480px" />
 
 ## Send CC to G2
 
