@@ -12,6 +12,7 @@ const EXTENDED_ITEMS: Record<string, string> = {
 	loadMeterBars: 'Load Meter (narrow)',
 	miniMutator: 'Mini Mutator',
 	patchAdjuster: 'Patch Adjuster',
+	seqAdjuster: 'Sequencer Adjuster',
 	morphGroups: 'Morph Groups',
 };
 

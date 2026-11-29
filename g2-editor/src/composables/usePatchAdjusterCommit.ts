@@ -1,11 +1,13 @@
 import { computed, watch } from 'vue';
 import { usePatchAdjusterStore } from '@/store/patchAdjuster';
+import { useSeqAdjusterStore } from '@/store/seqAdjuster';
 import { useSlotsStore } from '@/store/slots';
 import { useUiStore } from '@/store/ui';
 
-// Once per device view (App.vue), so the Adjuster also commits while its pane is closed (MIDI targets).
+// Once per device view (App.vue), so the Adjusters also commit while their pane is closed (MIDI targets).
 export function usePatchAdjusterCommit(): void {
 	const adjuster = usePatchAdjusterStore();
+	const seqAdjuster = useSeqAdjusterStore();
 	const slotsStore = useSlotsStore();
 	const ui = useUiStore();
 
@@ -15,7 +17,26 @@ export function usePatchAdjusterCommit(): void {
 	const moduleSet = computed(() =>
 		slotsStore.slots[ui.slotInFocus]?.patch?.areas.map((a) => a.modules.map((m) => `${m.index}:${m.type}`).join(',')).join('|'),
 	);
+	const commitPoints = [() => ui.slotInFocus, () => ui.variation, () => slotsStore.slots[ui.slotInFocus]?.name, moduleSet];
 
-	watch([() => ui.slotInFocus, () => ui.variation, () => slotsStore.slots[ui.slotInFocus]?.name, moduleSet], () => adjuster.commit());
+	watch(commitPoints, () => {
+		adjuster.commit();
+		seqAdjuster.commit();
+	});
 	adjuster.commit();
+	seqAdjuster.commit();
+
+	// Sequencer Adjuster only: its targets follow the selection, and its chains the Link cables.
+	const cables = computed(() =>
+		slotsStore.slots[ui.slotInFocus]?.patch?.areas
+			.map((a) => a.cableList.map((c) => `${c.smod}:${c.scon}:${c.dmod}:${c.dcon}:${c.dir}`).join(','))
+			.join('|'),
+	);
+	watch([() => ui.selectedModules.join(','), () => ui.selectedModulesArea, cables], () => seqAdjuster.commit());
+	// A step edited elsewhere (canvas, hardware, undo of another edit): new snapshot. After a macrotask, because
+	// undo/redo of an adjuster move first restores the params and only then (after an await) its knob.
+	watch(
+		() => seqAdjuster.drift,
+		(drift) => drift && setTimeout(() => seqAdjuster.drift && seqAdjuster.commit()),
+	);
 }

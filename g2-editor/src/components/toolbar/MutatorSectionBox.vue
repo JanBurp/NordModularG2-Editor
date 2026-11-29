@@ -1,5 +1,5 @@
 <template>
-	<!-- A Patch Mutator pane section in a toolbar (Mini Mutator, Patch Adjuster): a box, background like the load meter
+	<!-- A Patch Mutator pane section in a toolbar (Mini Mutator, Patch/Sequencer Adjuster): a box, background like the load meter
 	     (CPU.vue), whose title opens/closes that section. Short window: no fixed height; row: everything on one line
 	     (fits a one-row bar like the PatchToolBar). -->
 	<!-- fixed height like ToolBarGroup (h-21): h-full would stretch it over every row once the toolbar wraps -->
@@ -34,7 +34,7 @@
 	withDefaults(
 		defineProps<{
 			label: string;
-			section: 'patchMutatorOpen' | 'patchAdjusterOpen';
+			section: 'patchMutatorOpen' | 'patchAdjusterOpen' | 'seqAdjusterOpen';
 			hint: StatusHintKey;
 			testid: string; // the box's; its title button gets `${testid}-open`
 			row?: boolean;

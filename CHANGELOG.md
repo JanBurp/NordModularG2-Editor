@@ -17,8 +17,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Polling for played notes on G2 shows all played and/or stored notes.
 - Mini Mutator in Patch Toolbar (with keycommands)
 - Copy param(s) to all/other Variations (in ContextMenu's and Edit menu)
-- Find & Replace improvements: More search types, also filter on param values as shown (Hz, dB, Saw…) and edit them, numbering with {n}, combine searches with & (same module), | (either), ! (not), type: and name:, and more
+- Find & Replace improvements: More search types, filter on param values as shown (Hz, dB, Saw…) and edit them, numbering {n}, combine searches & (same module), | (either), ! (not), use type: and name:
 - Editable Toolbars and some new components (PatchAdjuster, Meter versions)
+- Sequencer Adjuster: Euclidean events (Length, Pulses, Density), Rotate, and values/notes (Wave, Spread, Quantize) for the selected Seq modules; linked sequencers count as one sequence
 - Windows: Improved & automatically installing usb driver
 - Linux build added
 
@@ -32,6 +33,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - A lot of (sometimes very) small UX improvements: Tighter, Better responsive, Less clutter, Faster workflow
 
 ### Fixed
+- Sequencer Loop/Once button showed the wrong picture (loop when set to Once and vice versa)
 - About window stayed open behind the "USB Driver Problem" dialog and after the driver install
 - After a reconnect the editor only sends its patches to a G2 with the same name as the one it lost
 - Parameter values were off for several modules (Reverb Time, Delay times, Osc Coarse, Resonator Freq, Level Scaler BP, Compressor Threshold, EnvFollow, NoiseGate)

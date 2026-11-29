@@ -26,7 +26,7 @@ See the [Changelog](https://github.com/JanBurp/NordModularG2-Editor/blob/main/CH
 | Core USB, Parsing, Basic Editing, etc. | ✅ Done |
 | Undo/Redo, MIDI CC assignment, Browser, Variation copy, Led's in patch, etc. | ✅ Done |
 | Morph Editing, Parameter Pages Assignment | ✅ Done |
-| Patch Adjuster, Mutator, Parameter Overview, new: Bank organizer, [Find & Replace](getting-started/find-replace), Library of building blocks  | ✅ Done |
+| Patch Adjuster, Sequencer Adjuster, Mutator, Parameter Overview, new: Bank organizer, [Find & Replace](getting-started/find-replace), Library of building blocks  | ✅ Done |
 | Easier Windows install, Linux build, Midi-CC over USB, Midi controlling the editor, VU Graphs, and more | 🗓 Busy |
 | Sound Engine | 🗓 Being investigated |
 

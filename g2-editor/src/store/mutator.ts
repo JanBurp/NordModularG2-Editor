@@ -11,6 +11,7 @@ import { useSlotsStore, deepCloneVariationState } from './slots';
 import { useUiStore } from './ui';
 import { useHistoryStore } from './history';
 import { usePatchAdjusterStore } from './patchAdjuster';
+import { useSeqAdjusterStore } from './seqAdjuster';
 
 type BoxKind = 'mother' | 'father' | 'child' | 'storage' | 'variation';
 export interface BoxRef {
@@ -218,6 +219,7 @@ export const useMutatorStore = defineStore('mutator', {
 			await slots.activateVariation(MUTATOR_VARIATION);
 			// A new sound has the focus: re-centre the Patch Adjuster on it (official SetFocus → ResetUntouchedData).
 			usePatchAdjusterStore().commit();
+			useSeqAdjusterStore().commit();
 		},
 
 		// Focusing a box or a variation is an undo step, like in the official editor (box:

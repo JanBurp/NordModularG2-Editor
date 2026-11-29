@@ -53,6 +53,7 @@ export const useSettingsStore = defineStore('settings', {
 		showStatusBar: true as boolean,
 		patchAdjusterOpen: true as boolean, // collapsible sections of the Patch Mutator pane
 		patchMutatorOpen: true as boolean,
+		seqAdjusterOpen: true as boolean,
 		patchMutatorKeysOpen: true as boolean,
 		// visible items per bar, in order (constants/toolbarLayouts.ts)
 		toolbarLayouts: Object.fromEntries(Object.entries(DEFAULT_TOOLBAR_LAYOUTS).map(([k, ids]) => [k, [...ids]])) as Record<ToolbarLayoutKey, string[]>,
@@ -127,9 +128,9 @@ export const useSettingsStore = defineStore('settings', {
 		setShowStatusBar(value: boolean) {
 			this.showStatusBar = value;
 		},
-		// Toggles a section of the Patch Mutator pane from a toolbar (Mini Mutator, Patch Adjuster): closes the side
+		// Toggles a section of the Patch Mutator pane from a toolbar (Mini Mutator, Patch/Sequencer Adjuster): closes the side
 		// panel when that section is on screen, else opens the pane with the section expanded.
-		toggleMutatorSection(section: 'patchMutatorOpen' | 'patchAdjusterOpen') {
+		toggleMutatorSection(section: 'patchMutatorOpen' | 'patchAdjusterOpen' | 'seqAdjusterOpen') {
 			const paneShown = this.showRightPane && this.rightPaneTab === 'mutator';
 			if (paneShown && this[section]) return this.toggleSidebar('mutator');
 			this[section] = true;

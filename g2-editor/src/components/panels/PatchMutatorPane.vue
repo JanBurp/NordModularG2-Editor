@@ -6,6 +6,11 @@
 			<PatchAdjuster class="justify-center" />
 		</Collapsible>
 
+		<Collapsible v-model="settings.seqAdjusterOpen" title="Sequencer Adjuster">
+			<!-- the selected Seq modules, else all of them; linked sequencers (Link → Rst) count as one sequence -->
+			<SeqAdjuster class="justify-center" />
+		</Collapsible>
+
 		<Collapsible v-model="settings.patchMutatorOpen" title="Patch Mutator">
 			<!-- Mutator keys only act while focus is in this section (not on the adjuster's knobs) -->
 			<!-- Dimmed while the keys belong to the patch (the canvas dims instead while this has focus) -->
@@ -210,6 +215,7 @@
 	import BracketLabel from './BracketLabel.vue';
 	import MutaBox from './MutaBox.vue';
 	import PatchAdjuster from '../toolbar/PatchAdjuster.vue';
+	import SeqAdjuster from '../toolbar/SeqAdjuster.vue';
 	import KeyCommandTable, { type KeyCommandGroup } from '../common/KeyCommandTable.vue';
 	import { useMutatorStore, STORAGE_COLS, STORAGE_ROWS, NUM_VISIBLE_VARIATIONS, type BoxRef } from '../../store/mutator';
 	import { useUiStore } from '../../store/ui';

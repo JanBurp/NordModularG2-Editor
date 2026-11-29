@@ -54,6 +54,7 @@ export const STATUS_HINTS = {
 	paneOverview: `⇧${MOD}F: all Parameter Pages at once`,
 	paneMutator: `${MOD}2: Patch Mutator — breed new sounds from this patch`,
 	paneAdjuster: `${MOD}2: Patch Adjuster — scale envelopes, tone and effects of the whole patch`,
+	paneSeqAdjuster: `${MOD}2: Sequencer Adjuster — Euclidean events, waves, shift, spread and scales for the Seq modules`,
 	paneText: `${MOD}J: patch notes`,
 	paneSettings: `${MOD}, : editor, device, and patch settings`,
 

@@ -26,6 +26,7 @@
 	import LoadMeter from './items/LoadMeter.vue';
 	import MiniMutator from './MiniMutator.vue';
 	import PatchAdjusterItem from './items/PatchAdjusterItem.vue';
+	import SeqAdjusterItem from './items/SeqAdjusterItem.vue';
 	import { useToolbarEdit } from '../../composables/useToolbarEdit';
 
 	const props = defineProps<{ layout: 'classic' | 'compact' }>();
@@ -38,6 +39,7 @@
 		loadMeterBars: LoadMeter,
 		miniMutator: MiniMutator,
 		patchAdjuster: PatchAdjusterItem,
+		seqAdjuster: SeqAdjusterItem,
 		morphGroups: MorphGroups,
 	};
 
