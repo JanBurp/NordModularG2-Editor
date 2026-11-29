@@ -1000,7 +1000,8 @@ ipcMain.handle('patches:init-save-path', (_, slot: number) => {
 const storageDirByWc = new Map<number, string>();
 const storageWatchers = new Map<string, fs.FSWatcher>();
 // The organizer's undo history keeps its patch copies in <storage>/.g2-organizer-history; it lives until the
-// app quits, so whatever an earlier run left there is removed the first time a folder is used.
+// app quits, so whatever an earlier run left there is removed the first time a folder is used. The folder
+// itself is (re)created on every call: the CLI writes its get-location copies straight into it.
 const historyCleaned = new Set<string>();
 
 // Closes the watchers of folders no window uses any more.
@@ -1020,6 +1021,7 @@ function storageDir(wcId: number, custom?: string): string {
 		historyCleaned.add(dir);
 		fs.rmSync(path.join(dir, '.g2-organizer-history'), { recursive: true, force: true });
 	}
+	fs.mkdirSync(path.join(dir, '.g2-organizer-history'), { recursive: true });
 	storageDirByWc.set(wcId, dir);
 	if (!storageWatchers.has(dir)) {
 		let timer: NodeJS.Timeout | null = null;

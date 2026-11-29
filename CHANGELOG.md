@@ -40,6 +40,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Fix DX router graph preview
 - cli fix: `select-perf` without the daemon made the G2 hang until power-off
 - cli fix: the daemon's `select-patch` swallowed the G2's reply instead of passing it on as a `patch_version` event
+- fix: BankOrganizer delete did not work when 'undo' folder was not created
 
 ## [0.8.3] - 2026-11-19
 

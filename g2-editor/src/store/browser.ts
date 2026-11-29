@@ -298,7 +298,7 @@ export const useBrowserStore = defineStore('browser', {
 
 		// ── Undo recording (see organizerHistory.ts) ─────────────────────────────
 		_historyFile(kind: BankKind): string {
-			return `${this.storageDir}/.g2-organizer-history/${HISTORY_SESSION}/${fileId()}.${extOf(kind)}`;
+			return `${this.storageDir}/.g2-organizer-history/${HISTORY_SESSION}-${fileId()}.${extOf(kind)}`;
 		},
 
 		/* A copy of a patch file in the history folder. */

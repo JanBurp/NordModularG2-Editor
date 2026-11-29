@@ -103,6 +103,9 @@ describe('browser store — Bank Organizer', () => {
 					calls.push(args);
 					const [cmd, kind, bank, loc, file, name] = args;
 					if (cmd === 'get-location') {
+						// Like the CLI: only writes into a folder that exists (main creates these two).
+						if (!['/hold', '/hold/.g2-organizer-history'].includes(file.slice(0, file.lastIndexOf('/'))))
+							throw new Error(`get-location: failed to write ${file}`);
 						const stored = flash.get(key(kind, bank, loc));
 						if (stored === undefined) return JSON.stringify({ name: '', empty: true, corrupt: false });
 						files.set(file, stored);
@@ -456,6 +459,19 @@ describe('browser store — Bank Organizer', () => {
 			await browser.stepOrganizerHistory('undo');
 			expect(flash.get('patch-1-1')).toBe('Lead');
 			expect(flash.get('patch-1-2')).toBe('Pad');
+		});
+
+		// Regression (v0.8.0–v0.8.3): the CLI wrote these copies into a per-session subfolder nobody created,
+		// so a delete as the first organizer action after startup failed and changed nothing.
+		it('reads a deleted patch straight into .g2-organizer-history (the folder main creates), not a subfolder', async () => {
+			const browser = seed([[5, 1, 'Lead']]);
+
+			expect(await browser.clearLocations([P(5, 1)])).toBe(true);
+
+			const reads = calls.filter((c) => c[0] === 'get-location').map((c) => c[4]);
+			expect(reads).toHaveLength(1);
+			expect(reads[0]).toMatch(/^\/hold\/\.g2-organizer-history\/[^/]+\.pch2$/);
+			expect(flash.size).toBe(0);
 		});
 
 		it('undoes a multi-move as one step', async () => {
