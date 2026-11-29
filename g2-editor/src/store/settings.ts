@@ -19,6 +19,7 @@ const MAX_RECENT_FILES = 20;
 export const WIDE_PANE_TABS: PaneTab[] = ['overview', 'morph', 'mutator', 'settings'];
 export const DEFAULT_WIDE_PANE_WIDTH = 600;
 export const MIN_WIDE_PANE_WIDTH = 300; // the Mutator's narrow layout
+export const DEFAULT_METER_GRAPH_HEIGHT = 180; // px
 
 export const useSettingsStore = defineStore('settings', {
 	state: () => ({
@@ -48,7 +49,7 @@ export const useSettingsStore = defineStore('settings', {
 		searchInclude: { module: true, type: false, value: false, param: true, morph: true } as Record<SearchItem['kind'], boolean>,
 		searchCaseSensitive: false as boolean,
 		searchRegex: false as boolean,
-		meterGraphHeight: 180 as number, // px
+		meterGraphHeight: DEFAULT_METER_GRAPH_HEIGHT as number,
 		showParamPages: false as boolean,
 		showStatusBar: true as boolean,
 		patchAdjusterOpen: true as boolean, // collapsible sections of the Patch Mutator pane
