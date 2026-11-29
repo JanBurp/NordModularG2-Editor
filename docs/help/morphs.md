@@ -1,8 +1,10 @@
 # Morphs
 
-The bar under the Morph Groups shows how many parameters are morphed in this variation (the G2 allows 25). Click it to open the **Morph panel**.
+The Morph Groups are in the toolbar. The bar under them <span class="badge-new">new</span> shows how many parameters are morphed in this variation (the G2 allows 25). Click it to open the **Morph panel**.
 
 <Shot name="morphs-groups" alt="Morph Groups with the morph count bar" />
+
+## Morph panel <span class="badge-new ignore-header">new</span> {#morph-panel}
 
 <Shot name="morphs" alt="Morph panel" />
 
@@ -15,6 +17,6 @@ The Morph panel lists every morph: filter by group, change the range in place, c
 | ⌘/Ctrl ↑ / ↓ | Nudge the range of the selected parameter |
 | Alt 1–8 | Select the active Morph Group |
 | Hold a morph knob | Show the ranges of that group |
-| Right-click a morph knob | Rename, clear, **Copy to Variations**, **Copy all to Variations** |
+| Right-click a morph knob | Rename, clear, **Copy to Variations** <span class="badge-new">new</span>, **Copy all to Variations** |
 
 Parameters the G2 can't morph can't be assigned.

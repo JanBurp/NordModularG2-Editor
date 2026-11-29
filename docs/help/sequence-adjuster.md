@@ -1,6 +1,10 @@
-# Sequence Adjuster
+---
+title: Sequence Adjuster
+---
 
-In the Patch Adjuster & Mutator panel (⌘/Ctrl 2). It reshapes the selected Seq modules, or all of them when none is selected. Linked sequencers count as one sequence.
+# Sequence Adjuster <span class="badge-new ignore-header">new</span>
+
+In the Patch Adjuster & Mutator panel (⌘/Ctrl 2), between the [Patch Adjuster](patch-adjuster) and the [Patch Mutator](patch-mutator); its knobs can also be put in the [Extended Toolbar](toolbars#extended-toolbar). It reshapes the selected Seq modules, or all of them when none is selected. Linked sequencers count as one sequence.
 
 <Shot name="seq-adjuster" alt="Sequence Adjuster" />
 

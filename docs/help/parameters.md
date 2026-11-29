@@ -13,4 +13,4 @@
 
 Hold **F5** to show all values, **F6** morph groups, **F7** Parameter Page assignments, **F8** MIDI CCs.
 
-<Shot name="param-values" alt="Values shown with F5" width="320px" />
+<Shot name="param-values" alt="Values shown with F5" width="410px" />

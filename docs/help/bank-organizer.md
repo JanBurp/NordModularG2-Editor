@@ -1,4 +1,8 @@
-# Bank Organizer
+---
+title: Bank Organizer
+---
+
+# Bank Organizer <span class="badge-new ignore-header">new</span>
 
 Rearrange the patches and performances in the G2's banks: ⌘/Ctrl 3, or the organizer button in the Browser.
 

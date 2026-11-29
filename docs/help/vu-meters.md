@@ -1,8 +1,12 @@
-# VU Meters & Graph
+---
+title: VU Meters & Graph
+---
+
+# VU Meters & Graph <span class="badge-new ignore-header">new</span>
 
 ## VU meters on Parameter Pages
 
-Right-click a VU meter on a module → **Assign to Page** → page → knob. On the Parameter Pages toolbar (⌘/Ctrl F) and in the [Parameter Pages Overview](parameter-overview), it shows as a live round meter instead of a knob.
+Right-click a VU meter on a module → **Assign to Page** → page → knob. On the Parameter Pages toolbar (⌘/Ctrl F) and in the [Parameter Overview](parameter-pages#parameter-overview), it shows as a live round meter instead of a knob.
 
 <Shot name="vu-pages" alt="VU meters on a Parameter Page" />
 

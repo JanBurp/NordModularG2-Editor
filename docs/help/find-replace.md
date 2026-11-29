@@ -2,48 +2,37 @@
 title: Find & Replace
 ---
 
-# Find & Replace
+# Find & Replace <span class="badge-new ignore-header">new</span>
 
-Find modules, parameters and labels in the focused patch, and rename them or set their values in one go. Open the bar with **Tools → Find & Replace** (Alt+Cmd+F / Alt+Ctrl+F). The bar has two rows: **Find** with its options, the match counter and a hint, then **Replace**.
+Find modules, parameters and labels in the focused patch, then rename them or set their values in one go. **Tools → Find & Replace** (Alt+Cmd+F / Alt+Ctrl+F).
 
 <Shot name="find-replace" alt="Find & Replace bar" />
 
+Modules without a match are dimmed; found names are highlighted and found parameters get a white frame. The found modules are selected, so Delete, Copy, Move and Colour work on them (move the mouse onto the patch first, so the keys don't go to Find).
+
 <Shot name="find-replace-canvas" alt="Found modules highlighted on the canvas" />
 
-## Finding
-
-Type in **Find**. While searching, modules without a match are dimmed. Found names and labels are highlighted, and found parameters get a white frame (a circle for knobs), like the selected parameter.
-
-The scope buttons choose what is searched:
-
-| Button | Searches |
+| Do | Result |
 |---|---|
-| **Modules (name)** | module names |
-| **Modules (type)** | module types (OscB, FltLP…), also of renamed modules |
-| **Params** | parameter names, and values (see below) |
-| **Labels** | the button labels of switches |
-| **Morph** | Morph Group labels |
+| Scope buttons | Search module **names**, module **types** (OscB, FltLP…), **Params** (names and values), switch **Labels**, **Morph** Group labels |
+| **Aa** · **.\*** | Match case · regular expression |
+| Enter / Shift+Enter (in Find) | Next / previous match (also ▲ ▼) |
+| Enter (in Replace) | Replace the current match, go to the next |
+| **Replace All** | Replace all matches (one undo step) |
+| Tab · Esc | Jump between Find and Replace · empty both |
 
-**Aa** matches case, **.\*** treats Find as a regular expression.
+The counter shows the matches per area and kind, e.g. `Voice 2/1   FX 0/0   Morph 1`; hover it to see which is which.
 
-The counter shows the matches per area and kind, in the order of the scope buttons, for example `Voice 2/1   FX 0/0   Morph 1`. Hover it to see which number is which.
-
-### Keys
-
-| Key | In | Does |
+| Find | Replace | Does |
 |---|---|---|
-| Enter / Shift+Enter | Find | next / previous match |
-| Enter | Replace | replace the current match, go to the next |
-| Tab / Shift+Tab | Find / Replace | jump between Find and Replace |
-| Esc | the bar | empty Find and Replace |
+| `Lead` | `Bass` | Changes Lead into Bass in the module names |
+| `Freq >1kHz` | `-=200Hz` | Lowers every Freq above 1 kHz by 200 Hz |
+| `Attack >#64` | `#64` | Sets every Attack above raw value 64 to 64 |
+| `Lead & Kbt =Off` | `On` | Turns Kbt on in the modules named Lead |
 
-▲ and ▼ next to Replace also step through the matches. Stepping scrolls to the match and, for a parameter, makes it the selected parameter.
+## Reference
 
-### Found modules are the selection
-
-The modules with a match are selected, so Delete, Copy, Move, Colour and the other selection actions work on them. As long as you type in Find, the keys go to Find. Move the mouse onto the patch to take the focus out of the bar, then press Delete (or another key). The hint on the right of the bar says where the keys go.
-
-## Finding parameters by value
+### Finding parameters by value
 
 With **Params** on, add a condition after a parameter name. A condition limits the search to parameters, and works on the values of the current variation.
 
@@ -63,7 +52,7 @@ The operators are `=`, `!=`, `<`, `>`, `<=` and `>=`. Several conditions must al
 
 Examples: `Cutoff >1kHz`, `Attack >#64`, `Wave =Saw`, `Freq morph:`.
 
-## Combining searches
+### Combining searches
 
 Put spaces around `&` and `|`. Without spaces they are normal characters, so `S&H` is found as a name.
 
@@ -86,11 +75,11 @@ Some things to know:
 - Morph Group labels do not belong to a module, so a search with `&` never finds them.
 - Put value conditions in a part of their own after `type:` or `name:`: `type:Osc & >#64`, not `type:Osc >#64`.
 
-## Replacing
+### Replacing
 
 **Replace** changes the current match and goes to the next one. **Replace All** changes all matches. Each is one undo step.
 
-### Names and labels
+#### Names and labels
 
 The found text is replaced by the text in Replace:
 
@@ -99,7 +88,7 @@ The found text is replaced by the text in Replace:
 
 The G2 stores module names up to 16 characters and labels up to 7, plain ASCII only, and a module name can't be empty. Names that don't fit are skipped and listed in a message.
 
-### Parameter values
+#### Parameter values
 
 | Replace | Sets |
 |---|---|

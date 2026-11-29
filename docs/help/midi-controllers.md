@@ -2,18 +2,30 @@
 title: MIDI Ports & Controllers
 ---
 
-# MIDI Ports & Controllers
+# MIDI Ports & Controllers <span class="badge-new ignore-header">new</span>
 
-The editor can talk MIDI itself, over your computer's MIDI ports. Set this up under **Settings → MIDI Ports & Controllers** (menu **Setup → MIDI Ports & Controllers**, Alt+Cmd+M / Alt+Ctrl+M), as one or more profiles. A profile has a MIDI In and Out port and can do two things:
+The editor talks MIDI itself, over your computer's MIDI ports: **Setup → MIDI Ports & Controllers** (Alt+Cmd+M / Alt+Ctrl+M), also in **Settings**. Each profile has a MIDI In and Out port and can do two things:
 
-- **Controller assignments**: a MIDI controller drives the *editor*: the focused parameter, the morph knobs, the Parameter Pages knobs and buttons, variations, slots, the clock, Patch/Performance mode, the Patch Mutator, zoom and cables, and more.
-- **Send CC to G2** (the CC mirror): the parameters that have a MIDI CC assigned in the patches (the **MIDI** pane) are sent and received by the editor on the profile's ports, translated to and from the USB connection. A computer, DAW or Raspberry Pi sees the G2 as a MIDI device, with no MIDI cables needed.
-
-Ports are remembered by name, so a controller that is unplugged and plugged back in is picked up again automatically.
+- **Controller assignments**: a MIDI controller drives the *editor* (focused parameter, morph knobs, Parameter Pages, variations, slots, clock, Mutator, …).
+- **Send CC to G2**: the CCs assigned in the patch ([MIDI CC panel](midi-cc)) go to and from the G2 over USB, so a computer or DAW sees the G2 as a MIDI device, without MIDI cables.
 
 <Shot name="midi" alt="A controller profile" width="480px" />
 
-## Send CC to G2
+| Do | Result |
+|---|---|
+| **+** in **Add controller** | New profile: pick its MIDI In / Out |
+| Header checkbox | Profile on/off (several can be on at once) |
+| **Assignments** row | Open the assignments table |
+| **Learn**, then move a control | Assign it (channel, CC/Note and encoder mode are detected) |
+| **Send CC to G2** · **Send snapshot** | CC mirror on/off · send every assigned CC now |
+| **Play notes** | Notes without an assignment play the G2 over USB (mono) |
+| Save · folder · trash icon | Save as `.g2midi` · load profiles · remove |
+
+## Reference
+
+Ports are remembered by name, so a controller that is unplugged and plugged back in is picked up again automatically.
+
+### Send CC to G2
 
 Tick **Send CC to G2** in a profile to send and receive the patches' CCs on that profile's MIDI In and Out. For a DAW, a profile with no assignments and only **Send CC to G2** ticked is enough. **Send snapshot** sends the current value of every assigned CC.
 
@@ -21,7 +33,7 @@ The channels are the slot and Global channels from the G2's Synth Settings. The 
 
 > **Note:** the G2 also sends these CCs out of its own MIDI OUT socket. If both reach the same device or DAW, you get every CC twice, so turn one of them off.
 
-## Controllers
+### Controllers
 
 Each controller has its own profile: a name, its **MIDI In / Out** ports (one row, In left, Out right) and its assignments. You can have several profiles, and every profile whose header checkbox is ticked works at the same time.
 
@@ -39,7 +51,7 @@ The save icon in a profile's header saves it to a `.g2midi` file named after the
 
 With several G2s open, controllers drive the device window that was focused last; that stays so while another application, such as a DAW, is in front.
 
-## Setups
+### Setups
 
 **A controller connected to the computer:** pick its ports in a profile. Nothing else is needed.
 

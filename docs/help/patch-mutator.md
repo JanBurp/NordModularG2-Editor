@@ -1,16 +1,8 @@
-# Patch Adjuster & Mutator
+# Patch Mutator
 
-One side panel (⌘/Ctrl 2, **Tools → Patch Adjuster & Mutator**) with three sections that open and close separately: **Patch Adjuster**, [Sequence Adjuster](sequence-adjuster) and **Patch Mutator**, plus a list of its key commands. The [Mini Mutator](mini-mutator) puts Mutate and Randomize in the toolbar.
+Breeds new sounds from the focused patch. It is the last section of the Patch Adjuster & Mutator panel (⌘/Ctrl 2), after the [Patch Adjuster](patch-adjuster) and the [Sequence Adjuster](sequence-adjuster); the panel also lists its key commands. The [Mini Mutator](#mini-mutator) puts Mutate and Randomize in the toolbar.
 
-## Patch Adjuster
-
-Shifts envelopes, modulation rate, tone and effects of the whole focused patch at once.
-
-<Shot name="patch-adjuster" alt="Patch Adjuster" />
-
-## Patch Mutator
-
-<Shot name="patch-mutator" alt="Patch Mutator" width="560px" />
+<Shot name="patch-mutator" alt="Patch Mutator" width="600px" />
 
 | Do | Result |
 |---|---|
@@ -33,3 +25,18 @@ Shifts envelopes, modulation rate, tone and effects of the whole focused patch a
 | S | Copy to the first empty storage box |
 | U · E · N | Mutate Mother · mutate focused · Randomize |
 | I · X | Interpolate · Cross |
+
+## Mini Mutator <span class="badge-new ignore-header">new</span> {#mini-mutator}
+
+The Mutator in the toolbar. It rewrites the **current variation**: the selected modules, or the whole patch when nothing is selected.
+
+<Shot name="mini-mutator" alt="Mini Mutator" width="210px" />
+
+| Do | Result |
+|---|---|
+| **Mutate** / U | Small random changes |
+| **Randomize** / N | New random values |
+| Knob | Mutation probability (few big jumps ↔ many small ones) |
+| ⛶ | Open the full Patch Mutator (⌘/Ctrl 2) |
+
+Undo (⌘/Ctrl Z) steps back.

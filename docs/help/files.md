@@ -1,6 +1,6 @@
 # Files & the G2
 
-<Shot name="new-init" alt="New, Init 1 and Init 2 buttons" width="70px" />
+<Shot name="new-init" alt="New, Init 1 and Init 2 buttons" width="110px" />
 
 | Menu | |
 |---|---|

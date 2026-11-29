@@ -2,7 +2,7 @@
 
 ⌘/Ctrl B. **Disk** shows patch files on this computer, **Patches** and **Performances** the banks in the G2.
 
-<Shot name="browser" alt="Browser with the G2's patch banks" width="260px" />
+<Shot name="browser" alt="Browser with the G2's patch banks" width="300px" />
 
 | Do | Result |
 |---|---|
@@ -10,6 +10,6 @@
 | / | Search |
 | ↑ ↓ ← → | Move through banks and folders |
 | Right-click a location | Store the focused slot here, delete |
-| Right-click a bank | Store, bank upload/download, clear, sort, open the [Bank Organizer](bank-organizer) |
+| Right-click a bank | Store, bank upload/download, clear, sort, open the [Bank Organizer](bank-organizer) <span class="badge-new">new</span> |
 
 The bar at the bottom shows how full the G2's memory is.

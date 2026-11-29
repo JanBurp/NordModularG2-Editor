@@ -1,8 +1,12 @@
-# Library
+---
+title: Library
+---
+
+# Library <span class="badge-new ignore-header">new</span>
 
 Your own building blocks: groups of modules with their cables. ⇧⌘/Ctrl L.
 
-<Shot name="library" alt="Library panel" width="280px" />
+<Shot name="library" alt="Library panel" width="320px" />
 
 - **Save**: select modules, right-click → **Save Selection to Library…** (name, tags, notes).
 - **Use**: drag an item onto the patch, or hover the patch and press Enter.

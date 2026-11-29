@@ -1,4 +1,8 @@
-# Workspace
+---
+title: Workspace
+---
+
+# Workspace <span class="badge-new ignore-header">new</span>
 
 Fixed side panels instead of floating windows. Open them from the **Tools** menu or the buttons at the bottom right of the status bar. A wide side panel can be resized by dragging its edge.
 
@@ -17,7 +21,7 @@ Fixed side panels instead of floating windows. Open them from the **Tools** menu
 
 ## Editable toolbars
 
-Right-click a toolbar → **Edit Toolbar…**: tick the items you want, drag them in order, add a (flexible) space. **Reset to Default** restores the bar. ⌘/Ctrl T shows the Extended Toolbar.
+Right-click a toolbar → **Edit Toolbar…**: tick the items you want, drag them in order, add a (flexible) space. **Reset to Default** restores the bar. ⌘/Ctrl T cycles the [Extended Toolbar](toolbars#extended-toolbar): hidden, version 1, version 2; each version has its own items.
 
 <Shot name="toolbar-edit" alt="Edit Toolbar dialog" width="400px" />
 

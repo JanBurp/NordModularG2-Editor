@@ -28,7 +28,7 @@ See the [Changelog](https://github.com/JanBurp/NordModularG2-Editor/blob/main/CH
 | Core USB, Parsing, Basic Editing, etc. | ✅ Done |
 | Undo/Redo, MIDI CC assignment, Browser, Variation copy, Led's in patch, etc. | ✅ Done |
 | Morph Editing, Parameter Pages Assignment | ✅ Done |
-| Patch Adjuster, Sequencer Adjuster, Mutator, Parameter Overview, new: Bank organizer, [Find & Replace](getting-started/find-replace), Library of building blocks  | ✅ Done |
+| Patch Adjuster, Sequencer Adjuster, Mutator, Parameter Overview, new: Bank organizer, [Find & Replace](help/find-replace), Library of building blocks  | ✅ Done |
 | Easier Windows install, Linux build, Midi-CC over USB, Midi controlling the editor, VU Graphs, and more | 🗓 Busy |
 | Sound Engine | 🗓 Being investigated |
 
@@ -47,7 +47,7 @@ See the [Changelog](https://github.com/JanBurp/NordModularG2-Editor/blob/main/CH
 
 ## Acknowledgements
 
-Protocol knowledge from the Nord G2 community at [electro-music.com](https://electro-music.com): the [Delphi Editor by bverhue](https://www.bverhue.nl/g2dev/), [patchviewer by ian-s](https://electro-music.com/patchviewer/), and [g2ools by qfingers](https://electro-music.com/forum/viewtopic.php?t=15405). Also thanks to Chris Purusha for technical discussions and a copy of the reverse enigineered editor. Åke Danielson for graphics of the mini modules, BlueHell for lending an Engine and all who tested and or donated to this project.
+Protocol knowledge from the Nord G2 community at [electro-music.com](https://electro-music.com): the [Delphi Editor by bverhue](https://www.bverhue.nl/g2dev/), [patchviewer by ian-s](https://electro-music.com/patchviewer/), and [g2ools by qfingers](https://electro-music.com/forum/viewtopic.php?t=15405). Also thanks to Chris Purusha for technical discussions and a copy of the reverse engineered editor. Åke Danielson for graphics of the mini modules, BlueHell for lending an Engine and all who tested and or donated to this project.
 
 ## Donate
 

@@ -2,10 +2,15 @@ import type { ElectronApplication, Locator, Page } from '@playwright/test';
 import path from 'path';
 import { expect } from '../e2e/fixtures/electron';
 
+// Margin around a small item or a side panel: enough of the editor to see where it is.
+// Not for full-width strips (toolbars): they are their own context.
+export const CONTEXT = 40;
+
 export const SHOTS_DIR = path.join(__dirname, '..', '..', 'docs', 'public', 'help', 'shots');
 
 /** Screenshots `target` (the whole page, or the area around one or more locators) as
- *  docs/public/help/shots/<name>-light.png and -dark.png. */
+ *  docs/public/help/shots/<name>-light.png and -dark.png. `pad` adds a margin of the editor around a small
+ *  item, so the reader sees where it is (cut off at the window's edges). */
 export async function shoot(page: Page, name: string, target?: Locator | Locator[], opts: { pad?: number; hover?: boolean } = {}): Promise<void> {
 	// Park the mouse so no hover state ends up in the shot, unless the hover is the point.
 	if (!opts.hover) await page.mouse.move(0, 0);
@@ -21,8 +26,9 @@ export async function shoot(page: Page, name: string, target?: Locator | Locator
 		const pad = opts.pad ?? 0;
 		const x = Math.max(0, Math.min(...boxes.map((b) => b.x)) - pad);
 		const y = Math.max(0, Math.min(...boxes.map((b) => b.y)) - pad);
-		const right = Math.max(...boxes.map((b) => b.x + b.width)) + pad;
-		const bottom = Math.max(...boxes.map((b) => b.y + b.height)) + pad;
+		const [w, h] = await page.evaluate(() => [window.innerWidth, window.innerHeight]);
+		const right = Math.min(w, Math.max(...boxes.map((b) => b.x + b.width)) + pad);
+		const bottom = Math.min(h, Math.max(...boxes.map((b) => b.y + b.height)) + pad);
 		await page.screenshot({ path: file, clip: { x, y, width: right - x, height: bottom - y } });
 	}
 }

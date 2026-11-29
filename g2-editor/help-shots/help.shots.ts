@@ -1,8 +1,8 @@
 import fs from 'fs';
 import path from 'path';
-import { clickContextMenuItem, dropModuleOnCanvas, hoverContextMenuItem, openContextMenu } from '../e2e/helpers';
+import { dropModuleOnCanvas, hoverContextMenuItem, openContextMenu } from '../e2e/helpers';
 import { expect, test } from '../e2e/fixtures/electron';
-import { ANALOGUE, BASICS, SHOTS_DIR, TEST_PATCHES, WELCOME, canvas, modules, open, shoot, sidePanel, userData } from './shoot';
+import { ANALOGUE, BASICS, CONTEXT, SHOTS_DIR, TEST_PATCHES, WELCOME, canvas, modules, open, shoot, sidePanel, userData } from './shoot';
 
 // Help for the editor's own features; basics.shots.ts has the ones the original editor has too.
 const MOD = { SeqNote: 121, SeqLev: 146 } as const;
@@ -61,11 +61,13 @@ test('patching', async ({ page, sendMenuAction, mockOpenPatch }) => {
 
 test('morphs', async ({ page, sendMenuAction, mockOpenPatch }) => {
 	await open(page, sendMenuAction, mockOpenPatch, ANALOGUE);
-	await shoot(page, 'morphs-groups', [page.getByText('Group 1', { exact: true }).first(), page.getByTestId('morph-limit')], { pad: 8 });
+	await shoot(page, 'morphs-groups', [page.getByText('Group 1', { exact: true }).first(), page.getByTestId('morph-limit')], {
+		pad: CONTEXT,
+	});
 	await sendMenuAction('toggle-morph-panel');
 	const pane = page.getByTestId('morph-pane');
 	await expect(pane).toBeVisible();
-	await shoot(page, 'morphs', [pane.getByTestId('morph-pane-title'), pane.getByTestId('morph-row').last()], { pad: 10 });
+	await shoot(page, 'morphs', [pane.getByTestId('morph-pane-title'), pane.getByTestId('morph-row').last()], { pad: CONTEXT });
 });
 
 test('variations', async ({ page, sendMenuAction, mockOpenPatch }) => {
@@ -81,12 +83,12 @@ test('parameter-overview', async ({ page, sendMenuAction, mockOpenPatch }) => {
 	await open(page, sendMenuAction, mockOpenPatch, WELCOME);
 	await sendMenuAction('toggle-parameter-overview');
 	await page.waitForTimeout(300);
-	await shoot(page, 'parameter-overview', sidePanel(page));
+	await shoot(page, 'parameter-overview', sidePanel(page), { pad: CONTEXT });
 });
 
 test('mini-mutator', async ({ page, sendMenuAction, mockOpenPatch }) => {
 	await open(page, sendMenuAction, mockOpenPatch, ANALOGUE);
-	await shoot(page, 'mini-mutator', page.getByTestId('mini-mutator'), { pad: 6 });
+	await shoot(page, 'mini-mutator', page.getByTestId('mini-mutator'), { pad: CONTEXT });
 });
 
 test('patch-mutator', async ({ page, sendMenuAction, mockOpenPatch }) => {
@@ -100,9 +102,9 @@ test('patch-mutator', async ({ page, sendMenuAction, mockOpenPatch }) => {
 	await expect(pane.getByTestId('mutator-children').getByTestId('muta-chromosome')).toHaveCount(6);
 	const adjuster = sidePanel(page).getByTestId('patch-adjuster');
 	await adjuster.scrollIntoViewIfNeeded(); // opening the pane scrolls to the Mutator
-	await shoot(page, 'patch-adjuster', adjuster, { pad: 6 });
+	await shoot(page, 'patch-adjuster', adjuster, { pad: CONTEXT });
 	await pane.scrollIntoViewIfNeeded();
-	await shoot(page, 'patch-mutator', pane, { pad: 6 });
+	await shoot(page, 'patch-mutator', pane, { pad: CONTEXT });
 });
 
 test('sequence-adjuster', async ({ page, sendMenuAction }) => {
@@ -123,7 +125,7 @@ test('sequence-adjuster', async ({ page, sendMenuAction }) => {
 		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + dy, { steps: 5 });
 		await page.mouse.up();
 	}
-	await shoot(page, 'seq-adjuster', adjuster, { pad: 6 });
+	await shoot(page, 'seq-adjuster', adjuster, { pad: CONTEXT });
 	await shoot(page, 'seq-adjuster-modules', [modules(page, 'SeqLev'), modules(page, 'SeqNote')], { pad: 4 });
 });
 
@@ -136,19 +138,12 @@ test('library', async ({ app, page, sendMenuAction }) => {
 	await sendMenuAction('new-patch');
 	await sendMenuAction('toggle-library');
 	await expect(page.getByTestId('library-pane')).toBeVisible();
-	await shoot(page, 'library', sidePanel(page));
+	await shoot(page, 'library', sidePanel(page), { pad: CONTEXT });
 });
 
 test('vu-meters', async ({ page, sendMenuAction, mockOpenPatch }) => {
 	await open(page, sendMenuAction, mockOpenPatch, WELCOME);
 	const meters = modules(page, '2-Out').first().getByTestId('vu-meter');
-	for (const i of [0, 1]) {
-		await openContextMenu(page, meters.nth(i));
-		await clickContextMenuItem(page, 'Show in Meter Graph');
-	}
-	await expect(page.getByTestId('meter-graph')).toBeVisible();
-	await shoot(page, 'meter-graph', page.getByTestId('meter-graph'));
-
 	// Both meters of the 2-Out onto Page E3 (unused in this patch), knobs 1 and 2
 	for (const i of [0, 1]) {
 		await openContextMenu(page, meters.nth(i));
@@ -160,7 +155,7 @@ test('vu-meters', async ({ page, sendMenuAction, mockOpenPatch }) => {
 	await page.getByTestId('param-page-4').first().click();
 	await page.getByTestId('param-bank-3').first().click();
 	await page.waitForTimeout(300);
-	await shoot(page, 'vu-pages', await page.locator('[data-cell-slot]:visible').all(), { pad: 6 });
+	await shoot(page, 'vu-pages', await page.locator('[data-cell-slot]:visible').all(), { pad: CONTEXT });
 });
 
 test('midi-cc', async ({ page, sendMenuAction, mockOpenPatch }) => {
@@ -168,7 +163,7 @@ test('midi-cc', async ({ page, sendMenuAction, mockOpenPatch }) => {
 	await sendMenuAction('toggle-midi-cc-panel');
 	const rows = sidePanel(page).getByTestId('cc-row');
 	await expect(rows.first()).toBeVisible();
-	await shoot(page, 'midi-cc', [sidePanel(page).getByText('MIDI Learn', { exact: false }), rows.nth(24)]);
+	await shoot(page, 'midi-cc', [sidePanel(page).getByText('MIDI Learn', { exact: false }), rows.nth(24)], { pad: CONTEXT });
 	const knob = modules(page, 'OscB').first().locator('[data-param-index="0"]');
 	await openContextMenu(page, knob);
 	await hoverContextMenuItem(page, 'Assign CC…');
@@ -176,11 +171,14 @@ test('midi-cc', async ({ page, sendMenuAction, mockOpenPatch }) => {
 	await shoot(page, 'midi-cc-assign', [knob, ...(await page.getByTestId('context-menu').all())], { pad: 8, hover: true });
 });
 
-test('options', async ({ page, sendMenuAction, mockOpenPatch }) => {
+test('options', async ({ app, page, sendMenuAction, mockOpenPatch }) => {
 	await open(page, sendMenuAction, mockOpenPatch, WELCOME);
+	// A taller window, so all Editor Options fit
+	await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setContentSize(1600, 1500));
 	await sendMenuAction('toggle-settings');
-	await page.waitForTimeout(300);
-	await shoot(page, 'options', sidePanel(page));
+	await page.waitForTimeout(500);
+	const options = page.getByText('Editor Options', { exact: true }).locator('xpath=../..'); // the Collapsible
+	await shoot(page, 'options', options);
 });
 
 test('midi', async ({ page, sendMenuAction, mockOpenPatch }) => {

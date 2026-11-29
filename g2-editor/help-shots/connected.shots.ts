@@ -3,10 +3,11 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { editorPage, sendMenuActionTo, setDesktopSize } from '../e2e/fixtures/electron';
-import { shoot, sidePanel } from './shoot';
+import { CONTEXT, shoot, sidePanel } from './shoot';
 
 // Shots that need a connected G2: `npm run docs:shots:g2`. They only read from the G2 (lists, settings, load):
-// nothing is uploaded or stored. Without G2_SHOTS these are skipped and the existing images are kept.
+// nothing is uploaded or stored. For a real Meter Graph, put a sounding patch with VU meters in slot A first.
+// Without G2_SHOTS these are skipped and the existing images are kept.
 test.skip(!process.env.G2_SHOTS, 'needs a connected G2 (npm run docs:shots:g2)');
 
 test('connected', async () => {
@@ -24,19 +25,30 @@ test('connected', async () => {
 		await page.waitForTimeout(3000); // slots, lists and load arrive after the connect
 		const menu = (a: string) => sendMenuActionTo(app, a);
 
-		await shoot(page, 'connection', status, { pad: 6 });
+		await shoot(page, 'connection', status, { pad: CONTEXT });
 
 		const meter = page.locator('[data-testid="load-meter"]:visible').first();
-		await shoot(page, 'load-meter', meter, { pad: 6 });
+		await shoot(page, 'load-meter', meter, { pad: CONTEXT });
 		await meter.click();
 		await expect(page.getByTestId('load-details')).toBeVisible();
-		await shoot(page, 'load-details', [meter, page.getByTestId('load-details')], { pad: 6, hover: true });
+		await shoot(page, 'load-details', [meter, page.getByTestId('load-details')], { pad: CONTEXT, hover: true });
 		await meter.click();
+
+		// Meter Graph: slot A should hold a sounding patch with VU meters (e.g. a sequencer), so the lines move
+		const graph = page.getByTestId('meter-graph');
+		if (!(await graph.isVisible())) await menu('toggle-meter-graph');
+		await expect(graph).toBeVisible();
+		const addAll = graph.getByRole('button', { name: 'Add all VU' });
+		if (await addAll.isEnabled()) await addAll.click();
+		await graph.getByRole('button', { name: '10s', exact: true }).click();
+		await page.waitForTimeout(15_000);
+		await shoot(page, 'meter-graph', graph, { pad: CONTEXT });
+		await menu('toggle-meter-graph');
 
 		await menu('toggle-browser');
 		await sidePanel(page).getByText('Patches', { exact: true }).first().click();
 		await page.waitForTimeout(2000);
-		await shoot(page, 'browser', sidePanel(page));
+		await shoot(page, 'browser', sidePanel(page), { pad: CONTEXT });
 
 		for (const [action, name] of [
 			['open-synth-settings', 'synth-settings'],

@@ -158,3 +158,17 @@ html:not(.dark) .shot-dark {
 	object-position: center;
 	background: var(--vp-c-bg);
 }
+
+/* "new": what this editor adds to the original Clavia editor (pages, sections, sidebar) */
+.badge-new {
+	display: inline-block;
+	margin-left: 6px;
+	padding: 0 6px;
+	border-radius: 8px;
+	background: var(--vp-c-brand-soft);
+	color: var(--vp-c-brand-1);
+	font-size: 0.7em;
+	font-weight: 600;
+	line-height: 1.6;
+	vertical-align: middle;
+}
