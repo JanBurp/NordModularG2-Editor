@@ -1,5 +1,15 @@
 import { defineStore } from 'pinia';
-import { SEQ_ROW1, SEQ_TYPES, computeSeqChanges, findSeqChains, neutralKnobs, seqSettings, type SeqKnob, type SeqModule } from '../renderer/seqAdjuster';
+import {
+	LENGTH_PARAM,
+	SEQ_ROW1,
+	SEQ_TYPES,
+	computeSeqChanges,
+	findSeqChains,
+	neutralKnobs,
+	seqSettings,
+	type SeqKnob,
+	type SeqModule,
+} from '../renderer/seqAdjuster';
 import { useSlotsStore } from './slots';
 import { useUiStore } from './ui';
 import { areaConfig, type ParamChange } from './slotHelpers';
@@ -50,7 +60,7 @@ export const useSeqAdjusterStore = defineStore('seqAdjuster', {
 			return s.chains.some((c) =>
 				c.some((m) => {
 					const params = live.get(`${m.area}:${m.id}`);
-					return !params || m.params.some((v, i) => (s.lastWritten[`${m.area}:${m.id}:${i}`] ?? v) !== params[i]);
+					return !params || m.params.some((v, i) => (i < 32 || i === LENGTH_PARAM) && (s.lastWritten[`${m.area}:${m.id}:${i}`] ?? v) !== params[i]);
 				}),
 			);
 		},

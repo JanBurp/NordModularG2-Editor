@@ -17,7 +17,7 @@ const CHAINABLE = new Set([SEQ_NOTE, SEQ_EVENT, SEQ_VAL, SEQ_LEV]);
 
 const STEPS = 16;
 const ROW2 = 16; // params 16–31: second row (events on every Seq module)
-const LENGTH_PARAM = 33; // SeqLen 0..15 = 1..16 steps
+export const LENGTH_PARAM = 33; // SeqLen 0..15 = 1..16 steps
 const LINK_OUT = 0;
 const RST_IN = 1;
 const VALUE_MAX = 127; // LevBipUni and FreqCoarse
