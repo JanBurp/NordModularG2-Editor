@@ -1,12 +1,7 @@
 import { defineConfig } from 'vitepress';
-import { fileURLToPath } from 'node:url';
 
 const REPO = 'https://github.com/JanBurp/NordModularG2-Editor';
 const DONATE = 'https://www.paypal.com/donate/?hosted_button_id=UZE943PYKY5S6';
-
-// Local dev server: "Edit this page" opens the Markdown file in VS Code; the live site links to GitHub.
-const isDev = process.argv.includes('dev');
-const docsDir = fileURLToPath(new URL('..', import.meta.url));
 
 export default defineConfig({
 	title: 'Nord Modular G2 Editor',
@@ -31,16 +26,7 @@ export default defineConfig({
 
 		sidebar: [
 			{ text: 'Home', link: '/' },
-			{
-				text: 'Getting Started',
-				link: '/getting-started/',
-				items: [
-					{ text: 'Windows USB Driver', link: '/getting-started/windows-driver' },
-					{ text: 'Linux & Raspberry Pi', link: '/getting-started/linux' },
-					{ text: 'MIDI Ports & Controllers', link: '/getting-started/midi' },
-					{ text: 'Find & Replace', link: '/getting-started/find-replace' },
-				],
-			},
+			{ text: 'Getting Started', link: '/getting-started/' },
 			{
 				text: 'Help',
 				link: '/help/',
@@ -52,14 +38,15 @@ export default defineConfig({
 					{ text: 'Variations', link: '/help/variations' },
 					{ text: 'Parameter Pages Overview', link: '/help/parameter-overview' },
 					{ text: 'Mini Mutator', link: '/help/mini-mutator' },
-					{ text: 'Sequencers', link: '/help/sequencers' },
+					{ text: 'Patch Adjuster & Mutator', link: '/help/patch-mutator' },
+					{ text: 'Sequence Adjuster', link: '/help/sequence-adjuster' },
 					{ text: 'Find & Replace', link: '/getting-started/find-replace' },
 					{ text: 'Bank Organizer', link: '/help/bank-organizer' },
 					{ text: 'Library', link: '/help/library' },
-					{ text: 'Meters', link: '/help/meters' },
+					{ text: 'CPU & Memory', link: '/help/cpu' },
+					{ text: 'VU Meters & Graph', link: '/help/vu-meters' },
+					{ text: 'MIDI CC', link: '/help/midi-cc' },
 					{ text: 'MIDI controllers', link: '/getting-started/midi' },
-					{ text: 'Module extras', link: '/help/module-extras' },
-					{ text: 'Notes & multiple G2s', link: '/help/notes-devices' },
 					{ text: 'Editor options', link: '/help/options' },
 				],
 			},
@@ -84,11 +71,6 @@ export default defineConfig({
 		],
 
 		socialLinks: [{ icon: 'github', link: REPO }],
-
-		editLink: {
-			pattern: isDev ? `vscode://file${docsDir}:path` : `${REPO}/edit/main/docs/:path`,
-			text: isDev ? 'Edit this page (VS Code)' : 'Edit this page on GitHub',
-		},
 
 		footer: { message: 'Nord Modular G2 Editor — open source, cross-platform.' },
 	},

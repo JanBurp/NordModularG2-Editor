@@ -13,13 +13,14 @@ Short, visual help for what this editor adds to the original Clavia editor. Ever
   <a href="variations"><Shot name="variations" plain /><strong>Variations</strong>Copy parameters to other variations</a>
   <a href="parameter-overview"><Shot name="parameter-overview" plain /><strong>Parameter Pages Overview</strong>All pages at once</a>
   <a href="mini-mutator"><Shot name="mini-mutator" plain /><strong>Mini Mutator</strong>Mutate or randomize from the toolbar</a>
-  <a href="sequencers"><Shot name="seq-adjuster" plain /><strong>Sequencers</strong>Sequencer Adjuster, piano roll</a>
+  <a href="patch-mutator"><Shot name="patch-mutator" plain /><strong>Patch Adjuster &amp; Mutator</strong>Adjust and breed sounds</a>
+  <a href="sequence-adjuster"><Shot name="seq-adjuster-modules" plain /><strong>Sequence Adjuster</strong>Euclidean events, waves, scales</a>
   <a href="../getting-started/find-replace"><Shot name="find-replace" plain /><strong>Find &amp; Replace</strong>Find, rename and set values</a>
   <a href="bank-organizer"><Shot name="bank-organizer" plain /><strong>Bank Organizer</strong>Rearrange the G2's banks</a>
   <a href="library"><Shot name="library" plain /><strong>Library</strong>Your building blocks</a>
-  <a href="meters"><Shot name="meter-graph" plain /><strong>Meters</strong>Meter Graph, DSP load</a>
+  <a href="cpu"><Shot name="load-details" plain /><strong>CPU &amp; Memory</strong>DSP load per memory type</a>
+  <a href="vu-meters"><Shot name="vu-pages" plain /><strong>VU Meters &amp; Graph</strong>Meters on pages, level over time</a>
+  <a href="midi-cc"><Shot name="midi-cc-assign" plain /><strong>MIDI CC</strong>Assign CCs, MIDI CC panel</a>
   <a href="../getting-started/midi"><Shot name="midi" plain /><strong>MIDI controllers</strong>Control the editor, CC over USB</a>
-  <a href="module-extras"><Shot name="drumsynth" plain /><strong>Module extras</strong>Drum Synth presets and more</a>
-  <a href="notes-devices"><Shot name="keyboard" plain /><strong>Notes &amp; multiple G2s</strong>Keyboard, played notes, devices</a>
   <a href="options"><Shot name="options" plain /><strong>Editor options</strong>Theme, knobs, wheel, cables</a>
 </div>
