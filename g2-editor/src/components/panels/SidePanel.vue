@@ -16,8 +16,7 @@
 	>
 		<div
 			v-if="isWide"
-			class="absolute inset-y-0 -left-1 w-2 z-10 cursor-col-resize hover:bg-accent/40"
-			:class="{ 'bg-accent/40': isDragging }"
+			class="absolute inset-y-0 -left-1 w-2 z-10 cursor-col-resize"
 			title="Drag to resize, double-click to reset"
 			data-testid="side-panel-splitbar"
 			@mousedown.prevent="startResize"
@@ -72,9 +71,7 @@
 	// Drag from the rendered width (it may be capped by max-w), panel grows to the left
 	const panelRef = ref<HTMLElement | null>(null);
 	let startWidth = 0;
-	const { isDragging, onMouseDown } = useDragInteraction((dx) =>
-		settingsStore.setWidePaneWidth(Math.min(startWidth - dx, window.innerWidth - CANVAS_MIN_WIDTH)),
-	);
+	const { onMouseDown } = useDragInteraction((dx) => settingsStore.setWidePaneWidth(Math.min(startWidth - dx, window.innerWidth - CANVAS_MIN_WIDTH)));
 	function startResize(e: MouseEvent) {
 		startWidth = panelRef.value?.offsetWidth ?? settingsStore.widePaneWidth;
 		onMouseDown(e);

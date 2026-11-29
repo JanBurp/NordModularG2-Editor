@@ -1,6 +1,7 @@
 import { clickContextMenuItem, dropModuleOnCanvas, openContextMenu } from './helpers';
 import fs from 'fs';
 import { evaluateWithRetry, expect, test } from './fixtures/electron';
+import { DEFAULT_METER_GRAPH_HEIGHT } from '../src/store/settings';
 
 const MOD = { Out2: 4 } as const; // 2-Out: two level meters
 
@@ -40,6 +41,39 @@ test.describe('Meter Graph', () => {
 		await expect(graph).toHaveCount(0);
 		await sendMenuAction('toggle-meter-graph');
 		await expect(traces).toHaveCount(1);
+	});
+
+	test('dragging the top edge resizes the graph, double-click resets it', async ({ page, sendMenuAction }) => {
+		await sendMenuAction('toggle-meter-graph');
+		const graph = page.getByTestId('meter-graph');
+		const height = async () => Math.round((await graph.boundingBox())!.height);
+		await expect.poll(height).toBe(DEFAULT_METER_GRAPH_HEIGHT);
+
+		// Up = taller
+		const box = (await page.getByTestId('meter-graph-splitbar').boundingBox())!;
+		const x = box.x + box.width / 2;
+		const y = box.y + box.height / 2;
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		await page.mouse.move(x, y - 100, { steps: 5 });
+		await page.mouse.up();
+		await expect.poll(height).toBe(DEFAULT_METER_GRAPH_HEIGHT + 100);
+
+		await page.getByTestId('meter-graph-splitbar').dblclick();
+		await expect.poll(height).toBe(DEFAULT_METER_GRAPH_HEIGHT);
+	});
+
+	test('Tools menu: Meter Graph sits below Bank Organizer, on Cmd/Ctrl+4', async ({ app }) => {
+		// Only macOS has an application menu to inspect (elsewhere it is per window)
+		test.skip(process.platform !== 'darwin', 'native application menu is macOS-only');
+		const tools = await evaluateWithRetry(app, ({ Menu }) =>
+			Menu.getApplicationMenu()
+				?.items.find((i) => i.label === 'Tools')
+				?.submenu?.items.map((i) => ({ label: i.label, accelerator: i.accelerator })),
+		);
+		const i = tools!.findIndex((t) => t.label === 'Meter Graph');
+		expect(tools![i - 1].label).toBe('Bank Organizer');
+		expect(tools![i].accelerator).toBe('CommandOrControl+4');
 	});
 
 	test('the graphed meters are saved in the patch notes and restored on load', async ({ app, page, sendMenuAction, mockSaveDialog }) => {

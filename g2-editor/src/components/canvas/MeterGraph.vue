@@ -1,11 +1,17 @@
 <template>
 	<div
 		ref="rootRef"
-		class="flex flex-col shrink-0 bg-surface-1 text-xs text-content-primary"
+		class="relative flex flex-col shrink-0 bg-surface-1 text-xs text-content-primary"
 		:style="{ height: settingsStore.meterGraphHeight + 'px' }"
 		data-testid="meter-graph"
 	>
-		<div class="divider-handle" @mousedown="startResize" />
+		<div
+			class="absolute inset-x-0 -top-1 h-2 z-10 cursor-row-resize"
+			title="Drag to resize, double-click to reset"
+			data-testid="meter-graph-splitbar"
+			@mousedown.prevent="startResize"
+			@dblclick="settingsStore.meterGraphHeight = DEFAULT_METER_GRAPH_HEIGHT"
+		/>
 		<div class="flex flex-wrap items-center gap-1 px-2 py-1 border-b border-line-subtle shrink-0">
 			<span class="text-content-muted mr-1">Meter Graph</span>
 			<span v-if="store.traces.length === 0" class="text-content-muted italic">Right-click a level meter → Show in Meter Graph</span>
@@ -51,7 +57,7 @@
 	import Button from '../toolbar/Button.vue';
 	import BtnGroup from '../toolbar/BtnGroup.vue';
 	import { useMeterGraphStore, WINDOW_OPTIONS, BUFFER_CAPACITY, type SampleBuffer, type WindowSec } from '../../store/meterGraph';
-	import { useSettingsStore } from '../../store/settings';
+	import { useSettingsStore, DEFAULT_METER_GRAPH_HEIGHT } from '../../store/settings';
 	import { useSlotsStore } from '../../store/slots';
 	import { useUiStore } from '../../store/ui';
 	import { meterRows } from '../../renderer/vuAutoAssign';
@@ -259,7 +265,6 @@
 
 	// Drag the top edge: up = taller. Kept between 80px and 60% of the canvas column.
 	function startResize(event: MouseEvent) {
-		event.preventDefault();
 		const startY = event.clientY;
 		const startH = settingsStore.meterGraphHeight;
 		const max = (rootRef.value?.parentElement?.clientHeight ?? 600) * 0.6;
