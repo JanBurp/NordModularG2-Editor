@@ -196,8 +196,14 @@ int send_and_expect_ok(daemon_ctx_t *d, const char *json, int expected_id) {
  * while its own "aborted" field is true, since g2_send_bank always returns a result
  * object even when it stopped partway through. */
 cJSON *send_and_capture_response(daemon_ctx_t *d, const char *json, int expected_id) {
+    return send_and_capture_response_save_event(d, json, expected_id, NULL, NULL);
+}
+
+cJSON *send_and_capture_response_save_event(daemon_ctx_t *d, const char *json, int expected_id,
+                                            const char *capture_type, cJSON **captured) {
     char line_buf[65536];
     int json_len = (int)strlen(json);
+    if (captured) *captured = NULL;
     if (write(d->in_fd, json, json_len) != json_len) return NULL;
     if (write(d->in_fd, "\n", 1) != 1) return NULL;
 
@@ -208,6 +214,10 @@ cJSON *send_and_capture_response(daemon_ctx_t *d, const char *json, int expected
         if (read_line_timeout(d->out_fd, line_buf, sizeof(line_buf), 5) < 0) return NULL;
         cJSON *resp = cJSON_Parse(line_buf);
         if (!resp) continue;
+        if (captured && *captured == NULL && capture_type) {
+            cJSON *t = cJSON_GetObjectItem(resp, "type");
+            if (cJSON_IsString(t) && strcmp(t->valuestring, capture_type) == 0) { *captured = resp; continue; }
+        }
         cJSON *id_j = cJSON_GetObjectItem(resp, "id");
         if (id_j && (int)id_j->valuedouble == expected_id) return resp;
         cJSON_Delete(resp);

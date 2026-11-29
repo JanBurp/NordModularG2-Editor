@@ -164,6 +164,31 @@ static int wf_capture_slot_a_patch(daemon_ctx_t *d, uint8_t **out_buf, size_t *o
     return 0;
 }
 
+/* Section offset at or after p, past any 0x69 current-note section: the G2's live voice table
+ * (what is sounding right now), not patch content. end = start of the trailing CRC. */
+static size_t wf_skip_current_note(const uint8_t *b, size_t end, size_t p) {
+    while (p + 3 <= end && b[p] == 0x69) p += 3 + ((b[p + 1] << 8) | b[p + 2]);
+    return p;
+}
+
+/* Two wf_capture_slot_a_patch buffers hold the same patch: header and every section equal,
+ * ignoring the 0x69 live note state and therefore the CRC computed over it. */
+static int wf_same_patch(const uint8_t *a, size_t alen, const uint8_t *b, size_t blen) {
+    if (alen < 2 || blen < 2) return 0;
+    size_t ea = alen - 2, eb = blen - 2;
+    size_t pa = strnlen((const char *)a, ea) + 3, pb = strnlen((const char *)b, eb) + 3;
+    if (pa != pb || pa > ea || memcmp(a, b, pa) != 0) return 0;
+    for (;;) {
+        pa = wf_skip_current_note(a, ea, pa);
+        pb = wf_skip_current_note(b, eb, pb);
+        if (pa + 3 > ea || pb + 3 > eb) return pa == ea && pb == eb;
+        size_t n = 3 + ((a[pa + 1] << 8) | a[pa + 2]);
+        if (pa + n > ea || pb + n > eb || memcmp(a + pa, b + pb, n) != 0) return 0;
+        pa += n;
+        pb += n;
+    }
+}
+
 /* Full workflow: empty patch -> add modules -> add cables -> duplicate ("paste")
  * a module -> delete a cable -> recolor module+cable -> tweak a param -> save/
  * reload roundtrip compare -> restore slot A -> verify perf mode & other slots
@@ -270,7 +295,7 @@ void test_patch_workflow_full_cycle(void) {
         WF_STEP(wf_capture_slot_a_patch(d, &snap3, &snap3Len), "roundtrip: capture #3 failed");
 
         /* Comparison-only check - NOT a command failure, so doesn't set commFailed. */
-        if (!bodyFail && (snap1Len != snap3Len || memcmp(snap1, snap3, snap1Len) != 0))
+        if (!bodyFail && !wf_same_patch(snap1, snap1Len, snap3, snap3Len))
             bodyFail = "roundtrip: byte compare mismatch (capture #1 vs #3)";
 
         canonAfter = snap3; /* keep for the free() below */

@@ -1216,9 +1216,10 @@ void test_daemon_store_patch_memory_protect(void) {
     TEST_ASSERT_TRUE_MESSAGE(bank_refused, "clear-bank with Memory Protect on: not refused with \"Memory protect on\"");
 }
 
-/* Bank locations run 1..128 and select-patch must accept 128; its load reply must reach the watch stream. Stores slot A at the scratch
- * location 32-128, renames slot A, then selects 32-128 back into slot A: the stored name must return, so
- * the G2 really loaded location 128. Slot A ends as it started; 32-128 is left empty. */
+/* Bank locations run 1..128 and select-patch must accept 128; its load reply must reach the
+ * watch stream. Stores slot A at the scratch location 32-128, renames slot A, then selects
+ * 32-128 back into slot A: the stored name must return, so the G2 really loaded location 128.
+ * Slot A ends as it started; 32-128 is left empty. */
 void test_daemon_select_patch_location_128(void) {
     if (g_daemon_ok != 0) TEST_IGNORE_MESSAGE("G2 device not connected");
     if (scratch_location_empty(128) != 1) TEST_IGNORE_MESSAGE("bank 32 location 128 is not empty: not overwriting it");
@@ -1227,15 +1228,22 @@ void test_daemon_select_patch_location_128(void) {
     int stored = daemon_cmd("store-patch", "\"0\",\"32\",\"128\"") == 0 && scratch_location_empty(128) == 0;
     int renamed = daemon_cmd("set-patch-name", "\"A\",\"Loc128Tst\"") == 0;
     int selected = daemon_cmd("select-patch", "\"A\",\"32\",\"128\"") == 0;
-    /* The G2's reply to the load (0x38 slot version, which the official editor handles in
-     * CSynth::HandleSessionPatchRelease) must reach the watch stream, not be eaten by the command. */
-    cJSON *ver = read_event_of_type(&g_daemon, "patch_version", 3, 2);
+    /* get-patch straight after select-patch, as the editor does (select-patch no longer waits for
+     * the load reply). That reply (0x38 slot version, which the official editor handles in
+     * CSynth::HandleSessionPatchRelease) must still reach the watch stream, not be eaten. */
+    int id = g_cmd_id++;
+    char cmd[128];
+    snprintf(cmd, sizeof(cmd), "{\"id\":%d,\"cmd\":\"get-patch\",\"args\":[\"A\"]}", id);
+    cJSON *ver = NULL;
+    cJSON *got = send_and_capture_response_save_event(&g_daemon, cmd, id, "patch_version", &ver);
+    if (!ver) ver = read_event_of_type(&g_daemon, "patch_version", 3, 2);
     cJSON *ver_slot = cJSON_GetObjectItem(ver, "slot");
     int ver_seen = cJSON_IsString(ver_slot) && strcmp(ver_slot->valuestring, "A") == 0;
     cJSON_Delete(ver);
-    char *back = slot_a_field("name");
-    int id = g_cmd_id++;
-    char cmd[128];
+    cJSON *back_j = cJSON_GetObjectItem(cJSON_GetObjectItem(got, "data"), "name");
+    char *back = cJSON_IsString(back_j) ? strdup(back_j->valuestring) : NULL;
+    cJSON_Delete(got);
+    id = g_cmd_id++;
     snprintf(cmd, sizeof(cmd), "{\"id\":%d,\"cmd\":\"select-patch\",\"args\":[\"A\",\"32\",\"129\"]}", id);
     cJSON *resp = send_and_capture_response(&g_daemon, cmd, id);
     cJSON *code = cJSON_GetObjectItem(resp, "code");

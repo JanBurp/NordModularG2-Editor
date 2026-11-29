@@ -49,6 +49,11 @@ int send_and_expect_ok(daemon_ctx_t *d, const char *json, int expected_id);
  * just ok/-1. Caller cJSON_Delete()s the result. */
 cJSON *send_and_capture_response(daemon_ctx_t *d, const char *json, int expected_id);
 
+/* Like send_and_capture_response but also captures the first event matching capture_type.
+ * Caller cJSON_Delete()s *captured. */
+cJSON *send_and_capture_response_save_event(daemon_ctx_t *d, const char *json, int expected_id,
+                                            const char *capture_type, cJSON **captured);
+
 /* Like send_and_expect_ok but also captures the first event matching capture_type.
  * Caller cJSON_Delete()s *captured. */
 int send_and_expect_ok_save_event(daemon_ctx_t *d, const char *json,
