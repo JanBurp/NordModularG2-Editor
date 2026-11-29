@@ -1,33 +1,32 @@
-import type { Page } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 import { clickContextMenuItem, dropModuleOnCanvas, hoverContextMenuItem, openContextMenu } from '../e2e/helpers';
 import { expect, test } from '../e2e/fixtures/electron';
-import { shoot } from './shoot';
+import { ANALOGUE, BASICS, SHOTS_DIR, TEST_PATCHES, WELCOME, canvas, modules, open, shoot, sidePanel, userData } from './shoot';
 
-// One test per help topic; each writes <name>-light.png and <name>-dark.png to docs/public/help/shots.
-// Only these patches are used in the shots:
-const WELCOME = '-- Welcome G2 --.pch2';
-const ANALOGUE = 'Analogue NL2.pch2';
-const BASICS = 'Basics  NL2.pch2';
-
-const TEST_PATCHES = path.join(__dirname, '..', '..', 'test-patches');
+// Help for the editor's own features; basics.shots.ts has the ones the original editor has too.
 const MOD = { SeqNote: 121, SeqLev: 146 } as const;
 
-const canvas = (page: Page) => page.getByTestId('canvas-va');
-const sidePanel = (page: Page) => page.getByTestId('side-panel');
-const modules = (page: Page, short: string) => canvas(page).locator(`[data-module-short="${short}"]`);
-const userData = (app: import('@playwright/test').ElectronApplication) => app.evaluate(() => process.env.TEST_USER_DATA as string);
+// The G2 photo for the home page is not in the repository (private/ is ignored): without it the composite is skipped.
+const G2_PHOTO = path.join(__dirname, '..', '..', 'private', 'NordG2-transparent.png');
 
-async function open(page: Page, sendMenuAction: (a: string) => Promise<void>, mockOpenPatch: (f: string) => Promise<void>, file: string) {
-	await mockOpenPatch(file);
-	await sendMenuAction('open');
-	await expect(canvas(page).locator('[data-module-short]').first()).toBeVisible();
-}
-
-test('home-editor', async ({ page, sendMenuAction, mockOpenPatch }) => {
+test('home-editor', async ({ page, browser, sendMenuAction, mockOpenPatch }) => {
 	await open(page, sendMenuAction, mockOpenPatch, WELCOME);
 	await shoot(page, 'home-editor');
+	if (!fs.existsSync(G2_PHOTO)) return;
+	// Home: the editor with a G2 in front of it, in both themes
+	const g2 = `data:image/png;base64,${fs.readFileSync(G2_PHOTO).toString('base64')}`;
+	const composite = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2 });
+	for (const theme of ['light', 'dark'] as const) {
+		const editor = `data:image/png;base64,${fs.readFileSync(path.join(SHOTS_DIR, `home-editor-${theme}.png`)).toString('base64')}`;
+		await composite.setContent(
+			`<body style="margin:0;overflow:hidden"><img src="${editor}" style="position:absolute;width:1600px;height:900px">` +
+				`<img src="${g2}" style="position:absolute;left:130px;top:-150px;width:1680px"></body>`,
+		);
+		await composite.waitForLoadState('load');
+		await composite.screenshot({ path: path.join(SHOTS_DIR, `home-${theme}.png`) });
+	}
+	await composite.close();
 });
 
 test('workspace', async ({ page, sendMenuAction, mockOpenPatch }) => {
@@ -128,34 +127,6 @@ test('sequence-adjuster', async ({ page, sendMenuAction }) => {
 	await shoot(page, 'seq-adjuster-modules', [modules(page, 'SeqLev'), modules(page, 'SeqNote')], { pad: 4 });
 });
 
-test('bank-organizer', async ({ app, page, sendMenuAction }) => {
-	const dir = path.join(await userData(app), 'bank-storage');
-	fs.mkdirSync(dir, { recursive: true });
-	for (const [i, f] of [WELCOME, ANALOGUE, BASICS].entries())
-		fs.copyFileSync(path.join(TEST_PATCHES, f), path.join(dir, `${encodeURIComponent(f.replace('.pch2', ''))}__0${i}.pch2`));
-	// Bank 1: a real bank list; bank 2: the help patches. Set in the browser store, as a connected G2's list would.
-	const bank1 = fs
-		.readFileSync(path.join(TEST_PATCHES, 'banks-test', 'PatchBank1.pchList'), 'latin1')
-		.split('\n')
-		.map((l) => /^(\d+):(\d+): (.*)$/.exec(l))
-		.filter((m) => m !== null)
-		.map((m) => ({ bank: +m[1], location: +m[2], name: m[3] }));
-	const bank2 = ['-- Welcome G2 --', 'Analogue NL2', 'Basics  NL2'].map((name, i) => ({ bank: 2, location: i + 1, name }));
-	const cats = ['synth', 'pad', 'synth', 'fx', 'sequencer', 'bass', 'drum', 'lead'];
-	await page.evaluate(
-		({ entries, cats }) => {
-			const pinia = (document.querySelector('#app') as any).__vue_app__.config.globalProperties.$pinia;
-			const browser = pinia._s.get('browser');
-			browser.synthPatches = entries.map((e: any, i: number) => ({ ...e, category: cats[i % cats.length] }));
-			browser.flashUsage = 430;
-		},
-		{ entries: [...bank1, ...bank2], cats },
-	);
-	await sendMenuAction('toggle-bank-organizer');
-	await expect(page.getByTestId('storage-item')).toHaveCount(3);
-	await shoot(page, 'bank-organizer');
-});
-
 test('library', async ({ app, page, sendMenuAction }) => {
 	const lib = path.join(await userData(app), 'library');
 	for (const [group, files] of Object.entries({ Synths: [ANALOGUE, BASICS], '': [WELCOME] })) {
@@ -166,15 +137,6 @@ test('library', async ({ app, page, sendMenuAction }) => {
 	await sendMenuAction('toggle-library');
 	await expect(page.getByTestId('library-pane')).toBeVisible();
 	await shoot(page, 'library', sidePanel(page));
-});
-
-test('cpu', async ({ page, sendMenuAction, mockOpenPatch }) => {
-	await open(page, sendMenuAction, mockOpenPatch, WELCOME);
-	const meter = page.locator('[data-testid="load-meter"]:visible').first();
-	await shoot(page, 'load-meter', meter, { pad: 6 });
-	await meter.click();
-	await expect(page.getByTestId('load-details')).toBeVisible();
-	await shoot(page, 'load-details', [meter, page.getByTestId('load-details')], { pad: 6, hover: true });
 });
 
 test('vu-meters', async ({ page, sendMenuAction, mockOpenPatch }) => {

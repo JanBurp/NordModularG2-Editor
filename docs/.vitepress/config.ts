@@ -27,9 +27,28 @@ export default defineConfig({
 		sidebar: [
 			{ text: 'Home', link: '/' },
 			{ text: 'Getting Started', link: '/getting-started/' },
+			{ text: 'Help', link: '/help/' },
 			{
-				text: 'Help',
-				link: '/help/',
+				text: 'Basics',
+				collapsed: false,
+				items: [
+					{ text: 'Overview', link: '/help/overview' },
+					{ text: 'Toolbars', link: '/help/toolbars' },
+					{ text: 'Patch area', link: '/help/patch-area' },
+					{ text: 'Modules', link: '/help/modules' },
+					{ text: 'Parameters', link: '/help/parameters' },
+					{ text: 'Cables', link: '/help/cables' },
+					{ text: 'Parameter Pages', link: '/help/parameter-pages' },
+					{ text: 'Patch notes', link: '/help/patch-notes' },
+					{ text: 'Keyboard', link: '/help/keyboard' },
+					{ text: 'Browser', link: '/help/browser' },
+					{ text: 'Synth, Performance & Patch Settings', link: '/help/settings' },
+					{ text: 'Files & the G2', link: '/help/files' },
+					{ text: 'Key commands', link: '/help/key-commands' },
+				],
+			},
+			{
+				text: 'Editor extras',
 				collapsed: false,
 				items: [
 					{ text: 'Workspace', link: '/help/workspace' },

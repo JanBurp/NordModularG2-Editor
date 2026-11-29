@@ -1,0 +1,16 @@
+# Parameters
+
+| Do | Result |
+|---|---|
+| Drag / mouse wheel | Change the value (Shift-drag: fine) |
+| ↑ ↓ (Alt: ±16) | Change the selected parameter |
+| ← → | Next / previous parameter |
+| Double-click / Enter | Default value |
+| Shift-click / = | Type a value in its own units (Hz, ms, note…) |
+| Right-click | Morph, MIDI CC, Parameter Page, copy to variations |
+
+<Shot name="set-value" alt="Set Value dialog" width="420px" />
+
+Hold **F5** to show all values, **F6** morph groups, **F7** Parameter Page assignments, **F8** MIDI CCs.
+
+<Shot name="param-values" alt="Values shown with F5" width="320px" />

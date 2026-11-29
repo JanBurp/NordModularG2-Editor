@@ -1,7 +1,8 @@
-import type { Locator, Page } from '@playwright/test';
+import type { ElectronApplication, Locator, Page } from '@playwright/test';
 import path from 'path';
+import { expect } from '../e2e/fixtures/electron';
 
-const SHOTS_DIR = path.join(__dirname, '..', '..', 'docs', 'public', 'help', 'shots');
+export const SHOTS_DIR = path.join(__dirname, '..', '..', 'docs', 'public', 'help', 'shots');
 
 /** Screenshots `target` (the whole page, or the area around one or more locators) as
  *  docs/public/help/shots/<name>-light.png and -dark.png. */
@@ -24,4 +25,21 @@ export async function shoot(page: Page, name: string, target?: Locator | Locator
 		const bottom = Math.max(...boxes.map((b) => b.y + b.height)) + pad;
 		await page.screenshot({ path: file, clip: { x, y, width: right - x, height: bottom - y } });
 	}
+}
+
+// The shots use only these patches.
+export const WELCOME = '-- Welcome G2 --.pch2';
+export const ANALOGUE = 'Analogue NL2.pch2';
+export const BASICS = 'Basics  NL2.pch2';
+export const TEST_PATCHES = path.join(__dirname, '..', '..', 'test-patches');
+
+export const canvas = (page: Page) => page.getByTestId('canvas-va');
+export const sidePanel = (page: Page) => page.getByTestId('side-panel');
+export const modules = (page: Page, short: string) => canvas(page).locator(`[data-module-short="${short}"]`);
+export const userData = (app: ElectronApplication) => app.evaluate(() => process.env.TEST_USER_DATA as string);
+
+export async function open(page: Page, sendMenuAction: (a: string) => Promise<void>, mockOpenPatch: (f: string) => Promise<void>, file: string) {
+	await mockOpenPatch(file);
+	await sendMenuAction('open');
+	await expect(canvas(page).locator('[data-module-short]').first()).toBeVisible();
 }

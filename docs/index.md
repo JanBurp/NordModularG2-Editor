@@ -9,7 +9,7 @@ A cross-platform editor for the Nord Modular G2 synthesizer.
 **Goal:** stay close to the original Clavia editor workflow. Key commands, menu, toolbars and module rendering are almost identical, so G2 users feel at home. Apart from that there are some improvements: fixed side panels instead of floating windows, and more ways of patching to fit different workflows and speed up patching.
 
 
-<Shot name="home-editor" alt="Nord Modular G2 Editor" />
+<Shot name="home" alt="Nord Modular G2 Editor with a Nord Modular G2" />
 
 <div class="buttons">
   <a class="btn btn-primary" href="getting-started/">Download & Install</a>

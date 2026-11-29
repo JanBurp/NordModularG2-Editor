@@ -143,3 +143,18 @@ html:not(.dark) .shot-dark {
 	object-fit: cover;
 	object-position: top left;
 }
+
+/* Screenshots side by side (e.g. the three settings sections) */
+.shot-row {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+	gap: 8px;
+}
+.shot-row .shot {
+	margin: 0;
+}
+.help-grid .shot-contain img {
+	object-fit: contain;
+	object-position: center;
+	background: var(--vp-c-bg);
+}

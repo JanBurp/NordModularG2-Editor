@@ -74,10 +74,11 @@ The site is built with [VitePress](https://vitepress.dev) from the Markdown in `
 ```bash
 ./docs/preview.sh                       # live preview at http://localhost:5173/NordModularG2-Editor/
 cd g2-editor && npm run docs:shots      # regenerate the help screenshots (light + dark)
+cd g2-editor && npm run docs:shots:g2   # the shots that need a connected G2 (only reads from it)
 cd docs && npm run build && npm run preview   # check the production build
 ```
 
 - Saving a page reloads the preview at once.
 - Pages, sidebar and nav: `docs/.vitepress/config.ts`. Colours: `docs/.vitepress/theme/custom.css`, kept in sync with `g2-editor/src/style.css`.
-- Screenshots: `<Shot name="morphs" />` shows `docs/public/help/shots/morphs-light.png` or `-dark.png`, following the theme. They are made by `g2-editor/help-shots/help.shots.ts`.
+- Screenshots: `<Shot name="morphs" />` shows `docs/public/help/shots/morphs-light.png` or `-dark.png`, following the theme. They are made by `g2-editor/help-shots/` (`basics.shots.ts`, `help.shots.ts`, and `connected.shots.ts` for the G2-only ones). The home image puts `private/NordG2-transparent.png` (not in the repository) over the editor; without it that composite is skipped.
 - A push to `main` that changes `docs/` publishes the site (`.github/workflows/pages.yml`).
