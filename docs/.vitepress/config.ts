@@ -2,6 +2,10 @@ import { defineConfig } from 'vitepress';
 
 const REPO = 'https://github.com/JanBurp/NordModularG2-Editor';
 const DONATE = 'https://www.paypal.com/donate/?hosted_button_id=UZE943PYKY5S6';
+const SITE = 'https://janburp.github.io/NordModularG2-Editor/';
+const TITLE = 'Nord Modular G2 Editor';
+const DESCRIPTION =
+	'Free, open-source editor for the Clavia Nord Modular G2 synthesizer (G2 Engine, G2 Keyboard, G2X) on macOS, Windows and Linux. Edit patches, performances and banks over USB.';
 
 // Help sidebar groups: [text, page in /help/, NEW for what this editor adds to the original Clavia editor].
 const NEW = ' <span class="badge-new">new</span>';
@@ -12,12 +16,57 @@ const group = (text: string, pages: [string, string, string?][]) => ({
 });
 
 export default defineConfig({
-	title: 'Nord Modular G2 Editor',
-	description: 'Cross-platform editor for the Nord Modular G2 synthesizer',
+	lang: 'en-US',
+	title: TITLE,
+	description: DESCRIPTION,
 	base: '/NordModularG2-Editor/',
 	cleanUrls: true,
 	lastUpdated: false,
-	head: [['link', { rel: 'icon', href: '/NordModularG2-Editor/favicon.png' }]],
+	sitemap: { hostname: SITE },
+	head: [
+		['link', { rel: 'icon', href: '/NordModularG2-Editor/favicon.png' }],
+		[
+			'meta',
+			{
+				name: 'keywords',
+				content:
+					'Nord Modular G2, Nord G2 editor, Clavia, G2 Engine, G2X, patch editor, modular synthesizer, macOS, Windows, Linux, open source',
+			},
+		],
+		['meta', { property: 'og:type', content: 'website' }],
+		['meta', { property: 'og:site_name', content: TITLE }],
+		['meta', { property: 'og:image', content: `${SITE}help/shots/home-light.png` }],
+		['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+		[
+			'script',
+			{ type: 'application/ld+json' },
+			JSON.stringify({
+				'@context': 'https://schema.org',
+				'@type': 'SoftwareApplication',
+				name: TITLE,
+				description: DESCRIPTION,
+				url: SITE,
+				downloadUrl: `${SITE}getting-started/`,
+				operatingSystem: 'macOS, Windows, Linux',
+				applicationCategory: 'MultimediaApplication',
+				isAccessibleForFree: true,
+				offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+				screenshot: `${SITE}help/shots/home-light.png`,
+				codeRepository: REPO,
+			}),
+		],
+	],
+	// Per page: canonical URL and Open Graph title/description/url.
+	transformPageData(page) {
+		const url = SITE + page.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '');
+		const title = page.frontmatter.title ?? page.title ?? TITLE;
+		((page.frontmatter.head ??= []) as unknown[]).push(
+			['link', { rel: 'canonical', href: url }],
+			['meta', { property: 'og:url', content: url }],
+			['meta', { property: 'og:title', content: title }],
+			['meta', { property: 'og:description', content: page.frontmatter.description ?? DESCRIPTION }],
+		);
+	},
 	// IPv4: Vite's default "localhost" binds to ::1 only on macOS, which Firefox may not reach.
 	vite: { server: { host: '127.0.0.1', port: 5173 } },
 

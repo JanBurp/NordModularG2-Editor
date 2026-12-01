@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://janburp.github.io/NordModularG2-Editor/sitemap.xml

@@ -1,12 +1,14 @@
 ---
-title: Home
+title: Nord Modular G2 Editor for macOS, Windows & Linux
+titleTemplate: false
+description: Free, open-source editor for the Clavia Nord Modular G2 synthesizer (G2 Engine, G2 Keyboard, G2X) on macOS, Windows and Linux. Edit patches, performances and banks over USB, with the familiar look of the original Clavia editor.
 ---
 
 # Nord Modular G2 Editor
 
-A modern editor for the Nord Modular G2 synthesizer. For modern MacOS, Windows and Linux.
+A modern, free and open-source patch editor for the Clavia Nord Modular G2 synthesizer (G2 Engine, G2 Keyboard and G2X). For modern macOS, Windows and Linux.
 
-**Goal:** A modern and familiair editor for all Nord Modular G2 synthesizers. Familiar because of the same look and feel as the original Clavia editor, so G2 users feel at home. Modern due to some extra's that the original editor does not have, such as a Bank Organizer, Midi controlling the editor, Find & Replace, VU meters/graph, user adapteble toolbars, and lots of more big and small tweaks to improve the patching experience.
+**Goal:** A modern and familiar editor for all Nord Modular G2 synthesizers. Familiar because of the same look and feel as the original Clavia editor, so G2 users feel at home. Modern due to some extras that the original editor does not have, such as a Bank Organizer, MIDI controlling the editor, Find & Replace, VU meters/graph, user adaptable toolbars, and lots of more big and small tweaks to improve the patching experience.
 
 
 <Shot name="home" alt="Nord Modular G2 Editor with a Nord Modular G2" />
@@ -34,11 +36,11 @@ See the [Changelog](https://github.com/JanBurp/NordModularG2-Editor/blob/main/CH
 
 ### Video of version v0.8.0 (november 2026)
 
-[![Watch the video](https://img.youtube.com/vi/JfptPZ5R9fo/0.jpg)](https://youtu.be/JfptPZ5R9fo)
+[![Nord Modular G2 Editor v0.8.0 video](https://img.youtube.com/vi/JfptPZ5R9fo/0.jpg)](https://youtu.be/JfptPZ5R9fo)
 
 ### Video of version v0.7.0 (october 2026)
 
-[![Watch the video](https://img.youtube.com/vi/B54kW9GCC20/0.jpg)](https://youtu.be/B54kW9GCC20)
+[![Nord Modular G2 Editor v0.7.0 video](https://img.youtube.com/vi/B54kW9GCC20/0.jpg)](https://youtu.be/B54kW9GCC20)
 
 ### Editor and terminal
 
