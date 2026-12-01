@@ -4,9 +4,9 @@ title: Home
 
 # Nord Modular G2 Editor
 
-A cross-platform editor for the Nord Modular G2 synthesizer.
+A modern editor for the Nord Modular G2 synthesizer. For modern MacOS, Windows and Linux.
 
-**Goal:** stay close to the original Clavia editor workflow. Key commands, menu, toolbars and module rendering are almost identical, so G2 users feel at home. Apart from that there are some improvements: fixed side panels instead of floating windows, and more ways of patching to fit different workflows and speed up patching.
+**Goal:** A modern and familiair editor for all Nord Modular G2 synthesizers. Familiar because of the same look and feel as the original Clavia editor, so G2 users feel at home. Modern due to some extra's that the original editor does not have, such as a Bank Organizer, Midi controlling the editor, Find & Replace, VU meters/graph, user adapteble toolbars, and lots of more big and small tweaks to improve the patching experience.
 
 
 <Shot name="home" alt="Nord Modular G2 Editor with a Nord Modular G2" />
@@ -29,7 +29,7 @@ See the [Changelog](https://github.com/JanBurp/NordModularG2-Editor/blob/main/CH
 | Undo/Redo, MIDI CC assignment, Browser, Variation copy, Led's in patch, etc. | ✅ Done |
 | Morph Editing, Parameter Pages Assignment | ✅ Done |
 | Patch Adjuster, Sequencer Adjuster, Mutator, Parameter Overview, new: Bank organizer, [Find & Replace](help/find-replace), Library of building blocks  | ✅ Done |
-| Easier Windows install, Linux build, Midi-CC over USB, Midi controlling the editor, VU Graphs, and more | 🗓 Busy |
+| Easier Windows install, Linux build, Midi-CC over USB, Midi controlling the editor, VU Graphs, and more | ✅ Done |
 | Sound Engine | 🗓 Being investigated |
 
 ### Video of version v0.8.0 (november 2026)
@@ -43,7 +43,7 @@ See the [Changelog](https://github.com/JanBurp/NordModularG2-Editor/blob/main/CH
 ### Editor and terminal
 
 - **Editor:** the desktop app for creating and editing patches and performances. Everything for normal use.
-- **CLI / daemon (`g2-cli`):** the same USB layer that the editor uses, without a GUI. Use it for scripting and automation (bank backup/restore, batch uploads, getting and setting patches), for headless control, and for protocol research and debugging. The editor itself talks to the G2 through this daemon. See [CLI Commands](technical/cli-commands).
+- **CLI / daemon (`g2-cli`):** USB layer that the editor uses, without a GUI. For headless control, scripting etc. The editor itself talks to the G2 through this daemon. See [CLI Commands](technical/cli-commands).
 
 ## Acknowledgements
 
@@ -51,6 +51,6 @@ Protocol knowledge from the Nord G2 community at [electro-music.com](https://ele
 
 ## Donate
 
-This editor is free and built in spare time. Donations help cover coding-agent subscriptions and test hardware (spare G2).
+This editor is free and built in spare time.
 
 [![Donate](https://www.paypalobjects.com/en_US/i/btn/btn_donate_LG.gif)](https://www.paypal.com/donate/?hosted_button_id=UZE943PYKY5S6)
