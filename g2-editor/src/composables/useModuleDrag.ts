@@ -91,7 +91,7 @@ export function useModuleDrag(
 		dragStartClientY = info.clientY;
 		dragMoved = false;
 		window.addEventListener('mousemove', onModuleDragMove);
-		window.addEventListener('mouseup', onModuleDragEnd);
+		window.addEventListener('mouseup', onModuleDragEnd, true); // capture: a jack's own mouseup stops propagation (ModuleJack.vue)
 		window.addEventListener('keydown', updateCopyCursor);
 		window.addEventListener('keyup', updateCopyCursor);
 	}
@@ -183,7 +183,7 @@ export function useModuleDrag(
 
 	function onModuleDragEnd(e: MouseEvent) {
 		window.removeEventListener('mousemove', onModuleDragMove);
-		window.removeEventListener('mouseup', onModuleDragEnd);
+		window.removeEventListener('mouseup', onModuleDragEnd, true);
 		window.removeEventListener('keydown', updateCopyCursor);
 		window.removeEventListener('keyup', updateCopyCursor);
 		document.body.style.cursor = '';
@@ -230,7 +230,7 @@ export function useModuleDrag(
 		resetAreaDrag();
 		document.body.style.cursor = '';
 		window.removeEventListener('mousemove', onModuleDragMove);
-		window.removeEventListener('mouseup', onModuleDragEnd);
+		window.removeEventListener('mouseup', onModuleDragEnd, true);
 		window.removeEventListener('keydown', updateCopyCursor);
 		window.removeEventListener('keyup', updateCopyCursor);
 	}

@@ -147,6 +147,23 @@ test.describe('patch editing – offline', () => {
 		expect(counts.voiceModules).toBe(1);
 	});
 
+	// A jack's mouseup stops propagation; the drop must still land (duration test 2026-12-03).
+	test('a module drag released over a jack still moves the module', async ({ page, sendMenuAction }) => {
+		await sendMenuAction('new-patch');
+		await dropModuleOnCanvas(page, MOD.OscA, 0, 0);
+		const modEl = page.locator('[data-testid="canvas-va"] [data-module-short="OscA"]').first();
+		const before = await modEl.getAttribute('transform');
+		const handle = (await modEl.locator('[data-drag-handle]').boundingBox())!;
+		const jack = (await modEl.locator('[data-jack="output-0"]').boundingBox())!;
+
+		await page.mouse.move(handle.x + 64, handle.y + 8);
+		await page.mouse.down();
+		await page.mouse.move(jack.x + jack.width / 2, jack.y + jack.height / 2, { steps: 10 });
+		await page.mouse.up();
+
+		await expect(modEl).not.toHaveAttribute('transform', before!);
+	});
+
 	test('split view: dragging a module across the split bar moves it to the other area', async ({ page, sendMenuAction }) => {
 		await sendMenuAction('new-patch');
 		await page.getByTitle('Back to the previous split position').click();

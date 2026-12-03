@@ -2307,15 +2307,16 @@ export const useSlotsStore = defineStore('slots', {
 		// textHeader: lead with the official editor's "Version=..." text header instead of the patch
 		// name (files only — upload-patch-data reads the wire name from the buffer's leading bytes).
 		async _buildPchBytes(entry: SlotEntry, forceReserialize = false, textHeader = false): Promise<number[]> {
-			if (!entry.rawHex || forceReserialize) {
+			// Single await up front: an edit during an await would null entry.rawHex (_markSlotDirty).
+			const { serializePatch, PCH2_TEXT_HEADER, pch2FileBytes } = await import('../parser/nmg2PatchSerializer');
+			let rawHex = entry.rawHex;
+			if (!rawHex || forceReserialize) {
 				if (!entry.templateRawHex) throw new Error('No template rawHex to serialize from');
-				const { serializePatch } = await import('../parser/nmg2PatchSerializer');
 				entry.patch!.controllers = [...entry.controllers];
 				entry.patch!.paramPages = [...entry.paramPages];
-				entry.rawHex = serializePatch(entry.name, entry.patch!, entry.templateRawHex, entry.variations ?? []);
+				rawHex = entry.rawHex = serializePatch(entry.name, entry.patch!, entry.templateRawHex, entry.variations ?? []);
 			}
-			const { PCH2_TEXT_HEADER, pch2FileBytes } = await import('../parser/nmg2PatchSerializer');
-			return pch2FileBytes(textHeader ? PCH2_TEXT_HEADER : entry.name, entry.rawHex);
+			return pch2FileBytes(textHeader ? PCH2_TEXT_HEADER : entry.name, rawHex);
 		},
 
 		async saveSlot(slot: SlotLabel, filepath?: string): Promise<void> {

@@ -1538,6 +1538,17 @@ describe('pushPatchToDevice', () => {
 		expect(runSpy).toHaveBeenCalledWith(['upload-patch-data', 'A', expect.any(Array)]);
 	});
 
+	it('survives an edit that lands right after serializing (edit nulls rawHex — duration test 2026-12-03)', async () => {
+		const store = seedDirtyPatch();
+		useDeviceStore().status = DeviceStatus.Connected;
+		vi.spyOn(await import('@/parser/nmg2PatchSerializer'), 'serializePatch').mockImplementation(() => {
+			void Promise.resolve().then(() => store._markSlotDirty('A')); // lands during the next await
+			return 'ab'.repeat(20) + 'cdef';
+		});
+
+		expect(await store.pushPatchToDevice('A')).toBe(true);
+	});
+
 	it('no-ops when the slot is not dirty — never re-upload an untouched slot', async () => {
 		const store = seedDirtyPatch();
 		store.slots['A'].textDirty = false;
