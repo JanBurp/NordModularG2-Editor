@@ -4,7 +4,7 @@ description: "Breed new Nord Modular G2 sounds with the Patch Mutator: mutate, r
 
 # Patch Mutator
 
-Breeds new sounds from the focused patch. It is the last section of the Patch Adjuster & Mutator panel (⌘/Ctrl 2), after the [Patch Adjuster](patch-adjuster) and the [Sequencer Adjuster](sequence-adjuster); the panel also lists its key commands. The [Mini Mutator](#mini-mutator) puts Mutate and Randomize in the toolbar.
+⌘/Ctrl 2. Breeds new sounds from the focused patch. The [Mini Mutator](#mini-mutator) puts Mutate and Randomize in the toolbar.
 
 <Shot name="patch-mutator" alt="Patch Mutator" width="600px" />
 

@@ -5,7 +5,7 @@ description: "The Nord Modular G2 Editor workspace: side panels, keyboard shortc
 
 # Workspace <span class="badge-new ignore-header">new</span>
 
-Fixed side panels instead of floating windows. Open them from the **Tools** menu or the buttons at the bottom right of the status bar (Patch notes: **Patch → Text Panel**; Settings: **Setup → Editor Options**). A wide side panel can be resized by dragging its edge. The Keyboard opens below the patch area, and the Bank Organizer takes the place of the patch area.
+Fixed side panels instead of floating windows. Open them from the **Tools** menu or the buttons at the bottom right of the status bar. A wide side panel can be resized by dragging its edge. The Keyboard opens below the patch area, and the Bank Organizer takes the place of the patch area.
 
 <Shot name="workspace" alt="Editor with the Modules side panel" />
 

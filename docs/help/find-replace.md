@@ -51,8 +51,6 @@ The operators are `=`, `!=`, `<`, `>`, `<=` and `>=`. Several conditions must al
 
 `=` and `!=` compare to the precision you type: `=554` finds 554.40Hz, `=0.55kHz` too. `<` and `>` compare exactly: `>1kHz` finds 1.047kHz. Without a unit, a number counts in Hz or ms: `>500` finds 554.40Hz and 1.32kHz, `>200` finds 1.2s.
 
-Examples: `Cutoff >1kHz`, `Attack >#64`, `Wave =Saw`, `Freq morph:`.
-
 ### Combining searches
 
 Put spaces around `&` and `|`. Without spaces they are normal characters, so `S&H` is found as a name.
@@ -78,7 +76,7 @@ Some things to know:
 
 ### Replacing
 
-**Replace** changes the current match and goes to the next one. **Replace All** changes all matches. Each is one undo step.
+**Replace** and **Replace All** are each one undo step.
 
 #### Names and labels
 

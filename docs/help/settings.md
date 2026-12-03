@@ -4,7 +4,7 @@ description: "Synth, Performance and Patch Settings of the Nord Modular G2 in th
 
 # Synth, Performance & Patch Settings
 
-All in the **Settings** panel (⌘/Ctrl ,), each in its own section. Menus: **Synth → Synth Settings** (⌘/Ctrl G), **Performance → Performance Settings** (⌘/Ctrl R), **Patch → Patch Settings** (⌘/Ctrl P).
+All in the **Settings** panel (⌘/Ctrl ,). Menus: **Synth → Synth Settings** (⌘/Ctrl G), **Performance → Performance Settings** (⌘/Ctrl R), **Patch → Patch Settings** (⌘/Ctrl P).
 
 <div class="shot-row">
 <Shot name="synth-settings" alt="Synth Settings" />

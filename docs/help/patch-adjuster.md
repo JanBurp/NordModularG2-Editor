@@ -4,7 +4,7 @@ description: The Patch Adjuster shifts attack, decay, sustain, release, modulati
 
 # Patch Adjuster
 
-Shifts envelopes, modulation rate, tone and effects of the whole focused patch at once: **Attack**, **Decay**, **Sustain**, **Release**, **Mod. Rate**, **Timbre**, **Resonance** and **Effects**. It is the first section of the Patch Adjuster & Mutator panel (⌘/Ctrl 2, **Tools → Patch Adjuster & Mutator**), above the [Sequencer Adjuster](sequence-adjuster) and the [Patch Mutator](patch-mutator).
+⌘/Ctrl 2. Shifts envelopes, modulation rate, tone and effects of the whole focused patch at once: **Attack**, **Decay**, **Sustain**, **Release**, **Mod. Rate**, **Timbre**, **Resonance** and **Effects**.
 
 <Shot name="patch-adjuster" alt="Patch Adjuster" />
 

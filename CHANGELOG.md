@@ -22,8 +22,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Sequencer Adjuster: Euclidean events (Length, Pulses, Density), Rotate, and values/notes (Wave, Spread, Quantize) for the selected Seq modules; linked sequencers count as one sequence
 - Windows: Improved & automatically installing usb driver
 - Linux build added
-- Help → Online Help…: compact, visual help for everything the original editor doesn't have
 - New website: follows light/dark theme, with search
+- Help → Online Help…: compact, visual help for everything the original editor doesn't have
 
 ### Changed
 - Find & Replace: found modules are now a normal selection
