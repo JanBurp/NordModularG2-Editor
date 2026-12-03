@@ -1,3 +1,7 @@
+---
+description: "Editor options of the Nord Modular G2 Editor: theme, knob and mouse-wheel control, cable rendering and connecting, hidden modules."
+---
+
 # Editor options
 
 ⌘/Ctrl , → **Editor Options**. The options are saved with the editor, not in the patch.
@@ -26,7 +30,7 @@
 | Connect Mode | Drag or click-click cables |
 | Auto-suggest Cable (experimental) | Suggests a next cable; Enter confirms, Space shows the next one |
 | **Others** <span class="badge-new">new</span> | |
-| Dim unused modules | Modules without cables are dimmed |
+| Dim unused modules | Modules without cables, MIDI CC or Parameter Page assignments are dimmed |
 | Hidden Modules | Also list [Driver and Resonator](hidden-modules) (Filter group) in the module picker and Modules panel |
 | **Bank Organizer** · Storage Folder <span class="badge-new">new</span> | Where the [Bank Organizer](bank-organizer)'s Temporary Storage keeps its files |
 | **Library** · Library Folder <span class="badge-new">new</span> | Where your [Library](library) items are |

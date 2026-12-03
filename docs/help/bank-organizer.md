@@ -1,5 +1,6 @@
 ---
 title: Bank Organizer
+description: "Rearrange the Nord Modular G2 patch and performance banks: drag to swap or copy, temporary storage, sort, upload and download banks."
 ---
 
 # Bank Organizer <span class="badge-new ignore-header">new</span>

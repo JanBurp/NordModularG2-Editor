@@ -1,5 +1,6 @@
 ---
-title: Getting Started
+title: Download & Install
+description: Download the free Nord Modular G2 Editor for macOS (Apple Silicon and Intel), Windows, Linux and Raspberry Pi, and install it step by step.
 ---
 
 # Getting Started

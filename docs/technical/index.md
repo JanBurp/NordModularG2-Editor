@@ -1,5 +1,6 @@
 ---
 title: Technical Reference
+description: "Technical reference for the Nord Modular G2 Editor: development setup, g2-cli commands, the G2 USB protocol and the .pch2/.prf2 file format."
 ---
 
 # Technical Reference

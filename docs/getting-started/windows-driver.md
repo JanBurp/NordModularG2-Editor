@@ -1,5 +1,6 @@
 ---
-title: Windows USB Driver
+title: Windows USB Driver for the Nord G2
+description: "Set up the WinUSB driver for the Nord Modular G2 on Windows 10/11: one-click install, Zadig, driver signature enforcement and the Clavia driver."
 ---
 
 # Windows USB Driver
@@ -36,7 +37,7 @@ If something doesn't work, please send us the log files: **Help → Open Log Fol
 
 ## Windows 11: Driver Signature Enforcement
 
-Windows 11 may block the self-signed WinUSB driver package. If installing it fails to install it, boot with signature enforcement disabled:
+Windows 11 may block the self-signed WinUSB driver package. If the install fails, boot with signature enforcement disabled:
 
 1. **Start → Power**, hold **Shift** and click **Restart**.
 2. Go to **Troubleshoot → Advanced options → Startup Settings → Restart**.
@@ -88,7 +89,7 @@ Without `/force`, Windows refuses to delete a package a device is using, so the 
 
 ## Removing the Zadig/WinUSB Driver on Windows 11
 
-Step 1: Uninstall the WinUSB driver
+### Uninstall the WinUSB driver
 
 1. Connect the Nord G2 to your PC
 2. Open Device Manager (Win + X → Device Manager)
@@ -105,4 +106,3 @@ If Windows reverts to WinUSB automatically on reconnect:
 - Then run the Clavia installer
 
 Tip: If the Clavia driver installer doesn't detect the device properly, try running it as Administrator.
-

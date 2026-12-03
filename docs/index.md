@@ -14,6 +14,7 @@ A free and open-source patch editor for the Clavia Nord Modular G2 synthesizer (
   <a class="btn" href="getting-started/">Download & Install</a>
   <a class="btn" href="help/">Help</a>
   <a class="btn" href="videos">Videos</a>
+  <a class="btn" target="_blank" href="https://www.paypal.com/donate/?hosted_button_id=UZE943PYKY5S6">Donate</a>
 </div>
 
 ## Why this editor

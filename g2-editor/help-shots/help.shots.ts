@@ -13,12 +13,19 @@ const G2_PHOTO = path.join(__dirname, '..', '..', 'private', 'NordG2-transparent
 test('home-editor', async ({ page, browser, sendMenuAction, mockOpenPatch }) => {
 	await open(page, sendMenuAction, mockOpenPatch, WELCOME);
 	await shoot(page, 'home-editor');
+	// home-editor is only the background of the home composite: read it, then remove it from the site.
+	const editors = { light: '', dark: '' };
+	for (const theme of ['light', 'dark'] as const) {
+		const file = path.join(SHOTS_DIR, `home-editor-${theme}.png`);
+		editors[theme] = `data:image/png;base64,${fs.readFileSync(file).toString('base64')}`;
+		fs.rmSync(file);
+	}
 	if (!fs.existsSync(G2_PHOTO)) return;
 	// Home: the editor with a G2 in front of it, in both themes
 	const g2 = `data:image/png;base64,${fs.readFileSync(G2_PHOTO).toString('base64')}`;
 	const composite = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 2 });
 	for (const theme of ['light', 'dark'] as const) {
-		const editor = `data:image/png;base64,${fs.readFileSync(path.join(SHOTS_DIR, `home-editor-${theme}.png`)).toString('base64')}`;
+		const editor = editors[theme];
 		await composite.setContent(
 			`<body style="margin:0;overflow:hidden"><img src="${editor}" style="position:absolute;width:1600px;height:900px">` +
 				`<img src="${g2}" style="position:absolute;left:130px;top:-150px;width:1680px"></body>`,

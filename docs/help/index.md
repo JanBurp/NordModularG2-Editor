@@ -1,5 +1,6 @@
 ---
-title: Help
+title: Nord G2 Editor Help
+description: "Short, visual help for the Nord Modular G2 Editor: modules, cables, variations, morphs, parameter pages, patch tools, banks and MIDI."
 ---
 
 # Help
@@ -36,7 +37,7 @@ Short, visual help. It mostly works like the original Clavia editor; <span class
 
 <div class="help-grid">
   <a href="patch-adjuster"><Shot name="patch-adjuster" plain contain /><strong>Patch Adjuster</strong>Shift the whole patch</a>
-  <a href="sequence-adjuster"><Shot name="seq-adjuster-modules" plain contain /><strong>Sequence Adjuster <span class="badge-new">new</span></strong>Euclidean events, waves, scales</a>
+  <a href="sequence-adjuster"><Shot name="seq-adjuster-modules" plain contain /><strong>Sequencer Adjuster <span class="badge-new">new</span></strong>Euclidean events, waves, scales</a>
   <a href="patch-mutator"><Shot name="patch-mutator" plain /><strong>Patch Mutator</strong>Breed sounds, Mini Mutator</a>
   <a href="find-replace"><Shot name="find-replace" plain contain /><strong>Find &amp; Replace <span class="badge-new">new</span></strong>Find, rename and set values</a>
   <a href="library"><Shot name="library" plain /><strong>Library <span class="badge-new">new</span></strong>Your building blocks</a>

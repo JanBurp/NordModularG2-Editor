@@ -16,7 +16,7 @@ const group = (text: string, pages: [string, string, string?][]) => ({
 });
 
 export default defineConfig({
-	lang: 'en-US',
+	lang: 'en-GB',
 	title: TITLE,
 	description: DESCRIPTION,
 	base: '/NordModularG2-Editor/',
@@ -36,7 +36,9 @@ export default defineConfig({
 		['meta', { property: 'og:type', content: 'website' }],
 		['meta', { property: 'og:site_name', content: TITLE }],
 		['meta', { property: 'og:image', content: `${SITE}help/shots/home-light.png` }],
+		['meta', { property: 'og:image:alt', content: 'Nord Modular G2 Editor with a Nord Modular G2' }],
 		['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+		['meta', { name: 'twitter:image', content: `${SITE}help/shots/home-light.png` }],
 		[
 			'script',
 			{ type: 'application/ld+json' },
@@ -46,6 +48,7 @@ export default defineConfig({
 				name: TITLE,
 				description: DESCRIPTION,
 				url: SITE,
+				softwareVersion: '0.8.3',
 				downloadUrl: `${SITE}getting-started/`,
 				operatingSystem: 'macOS, Windows, Linux',
 				applicationCategory: 'MultimediaApplication',
@@ -110,7 +113,7 @@ export default defineConfig({
 			]),
 			group('Patch tools', [
 				['Patch Adjuster', 'patch-adjuster'],
-				['Sequence Adjuster', 'sequence-adjuster', NEW],
+				['Sequencer Adjuster', 'sequence-adjuster', NEW],
 				['Patch Mutator', 'patch-mutator'],
 				['Find & Replace', 'find-replace', NEW],
 				['Library', 'library', NEW],

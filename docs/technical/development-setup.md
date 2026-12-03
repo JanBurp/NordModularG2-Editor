@@ -1,5 +1,6 @@
 ---
 title: Development Setup
+description: "Build the Nord Modular G2 Editor from source: the C command-line tool and the Electron app, on macOS, Windows and Linux."
 ---
 
 # Development Setup

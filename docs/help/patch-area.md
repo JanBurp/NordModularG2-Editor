@@ -1,3 +1,7 @@
+---
+description: "The patch area of the Nord Modular G2 Editor: Voice, FX and split view, zoom, showing and shaking cables, and selecting modules."
+---
+
 # Patch area
 
 <Shot name="patch-area" alt="Split view of the Voice and FX area" />

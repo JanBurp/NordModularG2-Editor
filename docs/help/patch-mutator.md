@@ -1,6 +1,10 @@
+---
+description: "Breed new Nord Modular G2 sounds with the Patch Mutator: mutate, randomize, interpolate and cross, plus the Mini Mutator in the toolbar."
+---
+
 # Patch Mutator
 
-Breeds new sounds from the focused patch. It is the last section of the Patch Adjuster & Mutator panel (⌘/Ctrl 2), after the [Patch Adjuster](patch-adjuster) and the [Sequence Adjuster](sequence-adjuster); the panel also lists its key commands. The [Mini Mutator](#mini-mutator) puts Mutate and Randomize in the toolbar.
+Breeds new sounds from the focused patch. It is the last section of the Patch Adjuster & Mutator panel (⌘/Ctrl 2), after the [Patch Adjuster](patch-adjuster) and the [Sequencer Adjuster](sequence-adjuster); the panel also lists its key commands. The [Mini Mutator](#mini-mutator) puts Mutate and Randomize in the toolbar.
 
 <Shot name="patch-mutator" alt="Patch Mutator" width="600px" />
 
@@ -11,10 +15,10 @@ Breeds new sounds from the focused patch. It is the last section of the Patch Ad
 | **Interpolate** / **Cross** | Six children from Mother and Father (both parents) |
 | Click a box | Listen to it |
 | Double-click a box | Mutate from this sound |
-| Drag a box onto another | Copy it (Shift-drop: interpolate, Alt-drop: cross) |
+| Drag a box onto another | Copy it (storage → storage moves it; not onto a child). Shift-drop: interpolate, Alt-drop: cross |
 | × / ⌄ next to a storage row | Clear the row / copy it to the variations |
 | Right-click a storage box | Delete |
-| **Link** | Range follows Probability |
+| **Link** | Probability and Range move together |
 
 **Quick Locks** keep a category (oscillators, envelopes, sequencers, delays, effects…) unchanged; **Solo** changes only that category. **Selected Modules** mutates only the selected modules. Right-click a module → **Exclude From Mutation** to leave it alone.
 

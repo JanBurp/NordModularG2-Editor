@@ -1,5 +1,6 @@
 ---
 title: Patch File Format
+description: "The Nord Modular G2 patch and performance file format (.pch2/.prf2): sections, bit encoding, modules, cables, morphs and CRC."
 ---
 
 # Nord G2 Patch File Format (PCH2 / PRF2)

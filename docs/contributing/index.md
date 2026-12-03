@@ -1,5 +1,6 @@
 ---
 title: Contributing
+description: "Help the Nord Modular G2 Editor: donate, contribute code, or test it on your G2 and report issues."
 ---
 
 # Contributing

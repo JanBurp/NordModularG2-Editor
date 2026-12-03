@@ -1,3 +1,7 @@
+---
+description: "The Nord Modular G2's Parameter Pages in the editor: assign knobs to pages A–E, Global pages, and the Parameter Overview."
+---
+
 # Parameter Pages
 
 The G2's knob pages: ⌘/Ctrl F shows them as a toolbar; they are also in [Extended Toolbar](toolbars#extended-toolbar) version 2. Page A–E, bank 1–3; **Global** switches to the Global pages.

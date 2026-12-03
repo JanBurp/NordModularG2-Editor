@@ -1,3 +1,7 @@
+---
+description: "Patch and performance files and the G2 in the Nord Modular G2 Editor: the File, Patch, Performance, Synth and Device menus."
+---
+
 # Files & the G2
 
 <Shot name="new-init" alt="New, Init 1 and Init 2 buttons" width="110px" />

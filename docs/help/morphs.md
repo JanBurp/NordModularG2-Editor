@@ -1,3 +1,7 @@
+---
+description: "Morph Groups in the Nord Modular G2 Editor: assign morphs, set ranges, and the Morph panel with all morphs of a variation."
+---
+
 # Morphs
 
 The Morph Groups are in the toolbar. The bar under them <span class="badge-new">new</span> shows how many parameters are morphed in this variation (the G2 allows 25). Click it to open the **Morph panel**.

@@ -1,5 +1,6 @@
 ---
 title: VU Meters & Graph
+description: Live VU meters on Nord Modular G2 Parameter Pages, and the Meter Graph that follows levels over time.
 ---
 
 # VU Meters & Graph <span class="badge-new ignore-header">new</span>

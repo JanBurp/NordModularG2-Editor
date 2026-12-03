@@ -1,5 +1,6 @@
 ---
 title: Bug Reports
+description: "How to report a bug in the Nord Modular G2 Editor: steps to reproduce, your setup, patch files and log files."
 ---
 
 # Bug Reports
@@ -26,12 +27,16 @@ The more detail you provide, the better. If I cannot replicate the issue, I cann
 - Check if the issue is already reported before filing a new one
 - One issue per report — don't combine multiple problems in one ticket
 
+## Log Files
+
+**Help → Open Log Folder** opens the folder with `main.log`. Attaching it to your report is the easiest way to help.
+
 ## Viewing the Console Log
 
 The editor logs USB traffic, connection status, and commands to the DevTools console. Including this output in a bug report is very helpful.
 
 **To open the console:**
-- Menu: **Help → Toggle DevTools** (or `Cmd+Shift+I` on Mac, `Ctrl+Shift+I` on Windows/Linux)
+- Menu: **Help → Toggle DevTools** (or `Cmd+Option+I` on Mac, `Ctrl+Alt+I` on Windows/Linux)
 - Click the **Console** tab
 
 **To save the log:**

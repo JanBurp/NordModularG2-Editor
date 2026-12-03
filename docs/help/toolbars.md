@@ -1,3 +1,7 @@
+---
+description: "The toolbars of the Nord Modular G2 Editor: performance and slots, the Extended Toolbar with module picker and Morph Groups, and the patch toolbar."
+---
+
 # Toolbars
 
 ## Performance

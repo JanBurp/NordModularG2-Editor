@@ -1,3 +1,7 @@
+---
+description: "Assign MIDI CCs to Nord Modular G2 parameters: assign menu, MIDI Learn, auto assign, and the MIDI CC panel."
+---
+
 # MIDI CC
 
 ## Assign a CC

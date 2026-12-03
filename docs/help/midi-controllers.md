@@ -1,5 +1,6 @@
 ---
 title: MIDI Ports & Controllers
+description: Control the Nord Modular G2 Editor with a MIDI controller, and send the G2 CCs and notes over USB to a DAW without MIDI cables.
 ---
 
 # MIDI Ports & Controllers <span class="badge-new ignore-header">new</span>
@@ -37,13 +38,13 @@ The channels are the slot and Global channels from the G2's Synth Settings. The 
 
 Each controller has its own profile: a name, its **MIDI In / Out** ports (one row, In left, Out right) and its assignments. You can have several profiles, and every profile whose header checkbox is ticked works at the same time.
 
-Click **+** in the **Add controller** row below the profiles and pick its **MIDI In / Out** ports. The **Assignments** row shows the assignments by name when there are one to three, otherwise how many there are; click it to open the assignments table. The table is split into groups of functions, each with its name and how many of its functions are assigned in the header row: **Patch**, **Clock**, **Global** (global octave shift, Patch/Performance mode), **Focus**, **Morph**, **Parameter Pages**, **Slots**, **Variations**, **Patch Settings**, **Adjuster** (the Patch Adjuster knobs of the Mutator pane: Attack, Decay, Sustain, Release, Mod. Rate, Timbre, Resonance, Effects, for the focused slot and variation), **Mutator** and **Editor**. Its columns are **Channel**, **Type** (CC or Note), **CC / Note** number and **Mode**. Click **Learn** next to a function, then move a knob or press a button on the controller. The assignment takes the channel the controller sent on, so one profile can mix channels. Every assignment can be edited afterwards:
+Click **+** in the **Add controller** row below the profiles and pick its **MIDI In / Out** ports. The **Assignments** row shows the assignments by name when there are one to three, otherwise how many there are; click it to open the assignments table. The table is split into groups of functions, each with its name and how many of its functions are assigned in the header row: **Patch**, **Clock**, **Global** (global octave shift, Patch/Performance mode), **Focus**, **Morph**, **Parameter Pages**, **Slots**, **Variations**, **Patch Settings**, **Adjuster** (the Patch Adjuster knobs of the Mutator pane: Attack, Decay, Sustain, Release, Mod. Rate, Timbre, Resonance, Effects, for the focused slot and variation), **Mini Mutator** (Mutate, Randomize, probability), **Mutator** and **Editor**. Its columns are **Channel**, **Type** (CC or Note), **CC / Note** number and **Mode**. Click **Learn** next to a function, then move a knob or press a button on the controller. The assignment takes the channel the controller sent on, so one profile can mix channels. Every assignment can be edited afterwards:
 
 | Mode | Use for |
 |---|---|
 | Absolute | Ordinary knobs and faders: the value jumps to the knob's position. |
 | Pickup | Ordinary knobs: the value only follows once the knob passes the current value (no jumps). |
-| Rel. 2s compl. / Rel. offset 64 / Rel. sign bit | Endless encoders. Learn picks one automatically when the first two turns repeat an encoder step; check your controller's manual if the direction is wrong. |
+| Rel. 2s compl. / Rel. offset 64 / Rel. sign bit | Endless encoders. Learn picks Rel. 2s compl. or Rel. offset 64 automatically when the first two turns repeat an encoder step; set Rel. sign bit by hand. Check your controller's manual if the direction is wrong. |
 
 The editor sends values back on the MIDI Out port, so motorised faders, LED rings and button LEDs follow the editor. **Focused parameter** is the parameter the arrow keys change, on the canvas or a toolbar knob (Morph Groups, Parameter Pages, Patch Level); when the focus moves, the controller receives the new parameter's value. With **Play notes**, notes on any channel that have no assignment play the G2's keyed slots over USB, and the Virtual Keyboard shows them. The G2 takes only one note at a time over USB, so this is mono with last-note priority: the newest held key sounds, and releasing it falls back to the newest key still held. The G2 plays these notes at full velocity. To let a patch follow the controller's velocity, name a module **Velocity** in its Voice area (for example a Constant): just before each note it gets the key's velocity as its first parameter.
 

@@ -1,10 +1,14 @@
+---
+description: "Change Nord Modular G2 module parameters: drag, mouse wheel, arrow keys, typed values in Hz or ms, defaults, and value overlays."
+---
+
 # Parameters
 
 | Do | Result |
 |---|---|
 | Drag / mouse wheel | Change the value (Shift-drag: fine) |
 | ↑ ↓ (Alt: ±16) | Change the selected parameter |
-| ← → | Next / previous parameter |
+| ← → | Previous / next parameter |
 | Double-click / Enter | Default value |
 | Shift-click / = | Type a value in its own units (Hz, ms, note…) |
 | Right-click | Morph, MIDI CC, Parameter Page, copy to variations |

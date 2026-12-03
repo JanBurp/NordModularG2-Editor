@@ -1,5 +1,6 @@
 ---
 title: USB Protocol
+description: "The Nord Modular G2 USB protocol: message framing, commands, replies, streaming events and how the editor daemon uses them."
 ---
 
 # Nord G2 USB Protocol

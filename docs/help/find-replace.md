@@ -1,5 +1,6 @@
 ---
 title: Find & Replace
+description: "Find & Replace in Nord Modular G2 patches: search modules, parameters and labels, filter by value, rename and set values in one go."
 ---
 
 # Find & Replace <span class="badge-new ignore-header">new</span>
@@ -14,7 +15,7 @@ Modules without a match are dimmed; found names are highlighted and found parame
 
 | Do | Result |
 |---|---|
-| Scope buttons | Search module **names**, module **types** (OscB, FltLP…), **Params** (names and values), switch **Labels**, **Morph** Group labels |
+| Scope buttons | Search **Modules (name)**, **Modules (type)** (OscB, FltLP…), **Params** (names and values), **Labels** (switch labels), **Morph** (Morph Group labels) |
 | **Aa** · **.\*** | Match case · regular expression |
 | Enter / Shift+Enter (in Find) | Next / previous match (also ▲ ▼) |
 | Enter (in Replace) | Replace the current match, go to the next |
@@ -58,7 +59,7 @@ Put spaces around `&` and `|`. Without spaces they are normal characters, so `S&
 
 | Find | Finds |
 |---|---|
-| `Osc | Flt` | either one |
+| `Osc \| Flt` | either one |
 | `OscB & Freq >1kHz` | the Freq parameters above 1kHz of modules named OscB |
 | `Osc & !Noise` | names with Osc, in modules without a match of Noise |
 | `type:Osc & Freq` | the Freq parameters of all modules whose type matches Osc |

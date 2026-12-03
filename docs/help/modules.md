@@ -1,3 +1,7 @@
+---
+description: Add, move, copy, rename and replace modules in the Nord Modular G2 Editor, with quick add and built-in module help.
+---
+
 # Modules
 
 Drag a module from the module picker (toolbar) or the **Modules** panel (⌘/Ctrl L) onto the patch.

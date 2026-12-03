@@ -1,5 +1,6 @@
 ---
 title: CLI Commands
+description: "Reference for g2-cli, the command-line tool that talks to the Nord Modular G2 over USB: one-shot commands and daemon mode."
 ---
 
 # CLI Commands

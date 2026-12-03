@@ -1,3 +1,8 @@
+---
+title: CPU & Memory Load
+description: The DSP load of a Nord Modular G2 patch per area and memory type, and how full the G2 patch memory is.
+---
+
 # CPU & Memory
 
 The toolbar shows the DSP load of the Voice (VA) and FX area, with the number of modules (m) and cables (c).

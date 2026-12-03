@@ -1,10 +1,11 @@
 ---
 title: Workspace
+description: "The Nord Modular G2 Editor workspace: side panels, keyboard shortcuts per panel, editable toolbars and zoom."
 ---
 
 # Workspace <span class="badge-new ignore-header">new</span>
 
-Fixed side panels instead of floating windows. Open them from the **Tools** menu or the buttons at the bottom right of the status bar. A wide side panel can be resized by dragging its edge.
+Fixed side panels instead of floating windows. Open them from the **Tools** menu or the buttons at the bottom right of the status bar (Patch notes: **Patch → Text Panel**; Settings: **Setup → Editor Options**). A wide side panel can be resized by dragging its edge. The Keyboard opens below the patch area, and the Bank Organizer takes the place of the patch area.
 
 <Shot name="workspace" alt="Editor with the Modules side panel" />
 
@@ -21,7 +22,7 @@ Fixed side panels instead of floating windows. Open them from the **Tools** menu
 
 ## Editable toolbars
 
-Right-click a toolbar → **Edit Toolbar…**: tick the items you want, drag them in order, add a (flexible) space. **Reset to Default** restores the bar. ⌘/Ctrl T cycles the [Extended Toolbar](toolbars#extended-toolbar): hidden, version 1, version 2; each version has its own items.
+Right-click a toolbar → **Edit Toolbar…**: tick the items you want, drag them in order, add a (flexible) space. **Reset Toolbar to Default** restores the bar. ⌘/Ctrl T cycles the [Extended Toolbar](toolbars#extended-toolbar): hidden, version 1, version 2; each version has its own items.
 
 <Shot name="toolbar-edit" alt="Edit Toolbar dialog" width="400px" />
 

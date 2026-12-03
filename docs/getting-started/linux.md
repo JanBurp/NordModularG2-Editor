@@ -1,5 +1,6 @@
 ---
-title: Linux & Raspberry Pi
+title: Nord G2 Editor on Linux & Raspberry Pi
+description: "Install the Nord Modular G2 Editor on Linux or a Raspberry Pi: .deb or AppImage, USB permission (udev rule) and troubleshooting."
 ---
 
 # Linux & Raspberry Pi
