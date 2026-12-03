@@ -62,8 +62,8 @@
 							>
 								patchviewer
 							</button>
-							, Chris Purusha for sharing tech info, Åke Danielson for mini-module graphics, BlueHell for lending an Engine, and all others who
-							tested or donated to make this work possible.
+							, Chris Purusha for sharing tech info, Åke Danielson for mini-module graphics and testing, Jan Punter for partly donating an Engine,
+							tips and testing, and all others who contributed, tested and/or donated to make this work possible.
 						</p>
 					</div>
 				</div>
