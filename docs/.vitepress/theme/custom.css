@@ -115,7 +115,7 @@ html:not(.dark) .shot-dark {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
-	margin: 16px 0;
+	margin: 32px 0 16px;
 }
 .vp-doc .btn {
 	padding: 6px 16px;
@@ -171,4 +171,9 @@ html:not(.dark) .shot-dark {
 	font-weight: 600;
 	line-height: 1.6;
 	vertical-align: middle;
+}
+
+/* Tables: no zebra striping, only the header row is coloured */
+.vp-doc tr:nth-child(2n) {
+	background-color: var(--vp-c-bg);
 }

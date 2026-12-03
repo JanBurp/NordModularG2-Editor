@@ -77,13 +77,16 @@ export default defineConfig({
 		nav: [
 			{ text: 'Download', link: '/getting-started/' },
 			{ text: 'Help', link: '/help/' },
+			{ text: 'Videos', link: '/videos' },
 			{ text: 'Technical', link: '/technical/' },
+			{ text: 'About', link: '/about' },
 			{ text: '♥ Donate', link: DONATE },
 		],
 
 		sidebar: [
 			{ text: 'Home', link: '/' },
 			{ text: 'Getting Started', link: '/getting-started/' },
+			{ text: 'Videos', link: '/videos' },
 			{ text: 'Help', link: '/help/' },
 			group('Basics', [
 				['Overview', 'overview'],
@@ -143,6 +146,7 @@ export default defineConfig({
 					{ text: 'Patch File Format', link: '/technical/patch-format' },
 				],
 			},
+			{ text: 'About', link: '/about' },
 		],
 
 		socialLinks: [{ icon: 'github', link: REPO }],

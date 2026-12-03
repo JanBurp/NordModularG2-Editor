@@ -46,12 +46,6 @@ npm run test:duration -- --hours 1      # hours-long hardware duration test; --h
 
 ## Development Environment
 
-### My Setup
-
-![Development setup](/screenshots/development-setup.jpg)
-
-Developed on M1 Apple Silicon, macOS 15.7.3, with an expanded Nord Modular G2.
-
 ### Daemon Development (tmux)
 
 For interactive daemon testing, use the tmux launcher (requires [tmux](https://github.com/tmux/tmux/wiki/Installing)):
