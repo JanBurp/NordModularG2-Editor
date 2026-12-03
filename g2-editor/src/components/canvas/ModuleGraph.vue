@@ -25,7 +25,13 @@
 				/>
 				<path v-if="result.dFill" :d="result.dFill" :transform="result.transform" stroke="none" :fill="result.fill ?? 'none'" />
 				<path v-if="result.d" :d="result.d" :transform="result.transform" :stroke="colors.curveStroke" :fill="strokePathFill" />
-				<GraphCursor v-if="settings.showGraphCursor && result.cursor && ledEdge" :info="result.cursor" :edge="ledEdge" :w="ve.w ?? 0" :h="ve.h ?? 0" />
+				<GraphCursor
+					v-if="settings.showGraphCursor && device.status === DeviceStatus.Connected && result.cursor && ledEdge"
+					:info="result.cursor"
+					:edge="ledEdge"
+					:w="ve.w ?? 0"
+					:h="ve.h ?? 0"
+				/>
 				<text v-if="result.label" :x="result.label.x" :y="result.label.y" :fill="colors.label" font-size="9" text-anchor="end">
 					{{ result.label.text }}
 				</text>
@@ -48,6 +54,7 @@
 	import type { LedEdge } from '@/store/led';
 	import { GRAPH_COLORS } from '../../constants/colors';
 	import { useSettingsStore } from '@/store/settings';
+	import { useDeviceStore, DeviceStatus } from '@/store/device';
 
 	const props = defineProps<{
 		ve: VisualElement;
@@ -59,6 +66,7 @@
 
 	const colors = GRAPH_COLORS;
 	const settings = useSettingsStore();
+	const device = useDeviceStore();
 
 	const result = computed(() => getGraph(props.ve, props.lv, props.modes, props.moduleId));
 

@@ -5,6 +5,7 @@ cli/daemon.log
 
 # Electron app
 g2-editor/node_modules/
+cli/node_modules/
 g2-editor/dist/
 g2-editor/dist-electron/
 g2-editor/release/

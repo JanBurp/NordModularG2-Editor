@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseLedBytes, parseVolumeBytes, type LedEntry } from '@/store/led';
+import { parseLedBytes, parseVolumeBytes, unchangedLedKeys, type LedEntry } from '@/store/led';
 
 // Lists are built VA-first then FX (see buildLedListForSlot), so the byte streams
 // must be consumed in that same order. These tests lock that ordering in.
@@ -51,5 +51,21 @@ describe('parseLedBytes', () => {
 	it('returns empty for too-short data', () => {
 		const ledList: LedEntry[] = [{ area: 'va', moduleIndex: 0, key: 'led-0' }];
 		expect(parseLedBytes(ledList, [0x00]).size).toBe(0);
+	});
+});
+
+describe('unchangedLedKeys', () => {
+	it('keeps LEDs whose index still holds the same module type, drops removed and replaced ones', () => {
+		const prev: LedEntry[] = [
+			{ area: 'va', moduleIndex: 1, key: 'led-0', moduleType: 190 },
+			{ area: 'va', moduleIndex: 2, key: 'led-0', moduleType: 190 },
+			{ area: 'va', moduleIndex: 3, key: 'led-0', moduleType: 190 },
+		];
+		const next: LedEntry[] = [
+			{ area: 'va', moduleIndex: 1, key: 'led-0', moduleType: 190 }, // unchanged
+			{ area: 'va', moduleIndex: 2, key: 'led-0', moduleType: 23 }, // replaced (patch load)
+			{ area: 'va', moduleIndex: 4, key: 'led-0', moduleType: 190 }, // new
+		];
+		expect([...unchangedLedKeys(prev, next)]).toEqual(['va-1-led-0']);
 	});
 });

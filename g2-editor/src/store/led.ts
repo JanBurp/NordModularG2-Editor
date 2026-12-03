@@ -11,6 +11,7 @@ export interface LedEntry {
 	moduleIndex: number;
 	// Per-type visual-element key, matching Module.vue (e.g. 'led-0', 'ledArray-0', 'vu-0', 'ledGroup-0').
 	key: string;
+	moduleType?: number; // set for led_data LEDs, see unchangedLedKeys
 }
 
 const stateKey = (e: LedEntry): string => `${e.area}-${e.moduleIndex}-${e.key}`;
@@ -61,6 +62,14 @@ export function recordLedEdges(edges: Map<string, LedEdge>, prev: Map<string, nu
 	}
 }
 
+// Keys of the LEDs that still belong to a module of the same type after a list rebuild. The edges and
+// values of the others are dropped, so a module that reuses an index (delete + add, patch load) doesn't
+// inherit them.
+export function unchangedLedKeys(prev: LedEntry[], next: LedEntry[]): Set<string> {
+	const prevType = new Map(prev.map((e) => [stateKey(e), e.moduleType]));
+	return new Set(next.filter((e) => prevType.get(stateKey(e)) === e.moduleType).map(stateKey));
+}
+
 // volume_data (0x3A): pairs of [unknown, value] bytes, one pair per strip entry.
 // Value = active step index for sequencers (0..cnt-1), or level for VU meters.
 export function parseVolumeBytes(stripList: LedEntry[], data: number[]): Map<string, number> {
@@ -77,7 +86,7 @@ type SlotLedData = {
 	stripList: LedEntry[];
 	ledStates: Map<string, boolean>;
 	stripValues: Map<string, number>;
-	ledValues: Map<string, number>; // raw values of the last led_data; kept across list rebuilds
+	ledValues: Map<string, number>; // raw values of the last led_data; kept across list rebuilds for unchanged modules
 	ledEdges: Map<string, LedEdge>;
 };
 
@@ -134,7 +143,7 @@ export const useLedStore = defineStore('led', () => {
 				let ledGroupIdx = 0;
 				for (const ve of ves) {
 					if (ve.type === 'led') {
-						if (!hasStepArray) ledList.push({ area: areaName, moduleIndex: mod.index, key: `led-${ledIdx++}` });
+						if (!hasStepArray) ledList.push({ area: areaName, moduleIndex: mod.index, key: `led-${ledIdx++}`, moduleType: mod.type });
 					} else if (ve.type === 'ledArray') {
 						stripList.push({ area: areaName, moduleIndex: mod.index, key: `ledArray-${ledArrayIdx++}` });
 					} else if (ve.type === 'vu') {
@@ -146,6 +155,10 @@ export const useLedStore = defineStore('led', () => {
 			}
 		}
 
+		const keep = unchangedLedKeys(d.ledList, ledList);
+		const kept = <T>(m: Map<string, T>) => new Map([...m].filter(([k]) => keep.has(k)));
+		d.ledEdges = kept(d.ledEdges);
+		d.ledValues = kept(d.ledValues);
 		d.ledList = ledList;
 		d.stripList = stripList;
 		d.ledStates = new Map();
