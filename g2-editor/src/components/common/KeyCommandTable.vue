@@ -1,6 +1,6 @@
 <template>
 	<div>
-		<h3 class="text-content-secondary uppercase text-xs font-semibold tracking-wide mb-2">{{ title }}</h3>
+		<h3 class="text-content-secondary uppercase text-xs font-semibold tracking-wide">{{ title }}</h3>
 		<table class="w-full">
 			<tbody>
 				<tr v-for="row in rows" :key="row.action" class="border-t border-line-default/40">
