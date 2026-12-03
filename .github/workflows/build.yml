@@ -9,7 +9,7 @@ on:
 env:
   LIBUSB_VERSION: '1.0.27'
   NODE_VERSION: '24'
-  MACOSX_DEPLOYMENT_TARGET: '14.0'
+  MACOSX_DEPLOYMENT_TARGET: '11.0'
 
 jobs:
   # ─────────────────────────────────────────────

@@ -18,4 +18,4 @@ Rearrange the patches and performances in the G2's banks: ⌘/Ctrl 3, or the org
 | Drop on the trash / Delete | Delete |
 | Click a category | Give the selected patches this category |
 
-Each column sorts by location, name or category (the link button uses one sort for both); a button swaps the banks of the two columns. **Upload** / **Download** save or overwrite a whole bank. The organizer has its own undo.
+Each column sorts by location, name or category (the link button uses one sort for both); a button swaps which banks the two columns show. **Upload** / **Download** save or overwrite a whole bank. The organizer has its own undo.

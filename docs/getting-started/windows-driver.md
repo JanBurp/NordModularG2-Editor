@@ -33,7 +33,7 @@ If the button doesn't work, install the driver by hand using [Zadig](https://zad
 
 ## Log files
 
-If something doesn't work, please send us the log files: **Help → Open Log Folder** opens the folder with `main.log` and, after **Install G2 driver**, `winusb-install.log`.
+If something doesn't work, please send me the log files: **Help → Open Log Folder** opens the folder with `main.log` and, after **Install G2 driver**, `winusb-install.log`.
 
 ## Windows 11: Driver Signature Enforcement
 

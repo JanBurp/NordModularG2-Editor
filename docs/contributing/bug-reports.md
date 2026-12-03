@@ -9,7 +9,7 @@ Thank you for testing! Your feedback is invaluable for improving the editor.
 
 ## How to Report an Issue
 
-Please file issues in the [GitHub issue tracker](https://github.com/janburp/NordModularG2-Editor/issues).
+For me the best way to file issues is in the [GitHub issue tracker](https://github.com/janburp/NordModularG2-Editor/issues). But if you do not have a GitHub account, feel free to use another way of reporting bugs to me.
 
 When filing an issue, include:
 

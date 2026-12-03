@@ -5,7 +5,7 @@ description: "Find & Replace in Nord Modular G2 patches: search modules, paramet
 
 # Find & Replace <span class="badge-new ignore-header">new</span>
 
-Find modules, parameters and labels in the focused patch, then rename them or set their values in one go. **Tools → Find & Replace** (Alt+Cmd+F / Alt+Ctrl+F).
+Find modules, parameters and labels in the focused patch, then rename them or set their values in one go. **Tools → Find & Replace** (⌥⌘/Ctrl F).
 
 <Shot name="find-replace" alt="Find & Replace bar" />
 
@@ -41,7 +41,7 @@ With **Params** on, add a condition after a parameter name. A condition limits t
 |---|---|
 | `=440Hz` `>1kHz` `<=-6dB` | as shown on the module (units Hz/kHz, dB, ms/s… scale as expected; a number without a unit counts in Hz or ms) |
 | `=Saw` `!=Off` | shows this name (switches, waveforms) |
-| `>#64` `=#0` | raw value (0-127) |
+| `>#64` `=#0` | raw value (0–127) |
 | `morph:` `morph:Wheel` | is assigned to a Morph Group (any, or by name) |
 | `knob:` `knob:1A1` | is on a Parameter Pages knob (bank, page, knob) |
 | `cc:` `cc:7` | is assigned to a MIDI CC |

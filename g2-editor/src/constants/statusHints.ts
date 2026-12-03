@@ -91,7 +91,7 @@ export const STATUS_HINTS = {
 	// Toolbars
 	variationCopy: 'Drag or right-click: copy to another variation',
 	variationInit: 'Click: reset current variation to INIT',
-	slotIndicators: `Shift-click: toggle active · ${MOD}-click: toggle focus`,
+	slotIndicators: `Shift-click: toggle active · ${MOD}-click: toggle keyboard`,
 	connectionToggle: 'Click: connect / disconnect G2',
 	renamePatch: 'Click: rename patch',
 	renamePerf: 'Click: rename performance',

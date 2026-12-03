@@ -5,7 +5,7 @@ description: "The Nord Modular G2 Editor workspace: side panels, keyboard shortc
 
 # Workspace <span class="badge-new ignore-header">new</span>
 
-Fixed side panels instead of floating windows. Open them from the **Tools** menu or the buttons at the bottom right of the status bar. A wide side panel can be resized by dragging its edge. The Keyboard opens below the patch area, and the Bank Organizer takes the place of the patch area.
+Fixed side panels instead of floating windows. Open them from the **Tools** menu (Patch notes: **Patch → Text Panel**, Settings: **Setup → Editor Options**) or the buttons at the bottom right of the status bar. A wide side panel can be resized by dragging its edge. The Keyboard opens below the patch area, and the Bank Organizer takes the place of the patch area.
 
 <Shot name="workspace" alt="Editor with the Modules side panel" />
 
@@ -17,7 +17,7 @@ Fixed side panels instead of floating windows. Open them from the **Tools** menu
 | ⌘/Ctrl I · ⇧⌘/Ctrl I | MIDI CC · Morph |
 | ⌘/Ctrl J · ⌘/Ctrl K | Patch notes · Keyboard |
 | ⇧⌘/Ctrl F | Parameter Overview |
-| ⌘/Ctrl 2 · ⌘/Ctrl 3 | Patch Adjuster & Mutator · Bank Organizer |
+| ⌘/Ctrl 2 · ⌘/Ctrl 3 · ⌘/Ctrl 4 | Patch Adjuster & Mutator · Bank Organizer · Meter Graph |
 | ⌘/Ctrl , | Settings |
 
 ## Editable toolbars

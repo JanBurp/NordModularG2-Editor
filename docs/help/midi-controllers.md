@@ -5,7 +5,7 @@ description: Control the Nord Modular G2 Editor with a MIDI controller, and send
 
 # MIDI Ports & Controllers <span class="badge-new ignore-header">new</span>
 
-The editor talks MIDI itself, over your computer's MIDI ports: **Setup → MIDI Ports & Controllers** (Alt+Cmd+M / Alt+Ctrl+M), also in **Settings**. Each profile has a MIDI In and Out port and can do two things:
+The editor talks MIDI itself, over your computer's MIDI ports: **Setup → MIDI Ports & Controllers** (⌥⌘/Ctrl M), also in **Settings**. Each profile has a MIDI In and Out port and can do two things:
 
 - **Controller assignments**: a MIDI controller drives the *editor* (focused parameter, morph knobs, Parameter Pages, variations, slots, clock, Mutator, …).
 - **Send CC to G2**: the CCs assigned in the patch ([MIDI CC panel](midi-cc)) go to and from the G2 over USB, so a computer or DAW sees the G2 as a MIDI device, without MIDI cables.
