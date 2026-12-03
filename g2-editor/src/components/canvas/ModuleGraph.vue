@@ -25,6 +25,7 @@
 				/>
 				<path v-if="result.dFill" :d="result.dFill" :transform="result.transform" stroke="none" :fill="result.fill ?? 'none'" />
 				<path v-if="result.d" :d="result.d" :transform="result.transform" :stroke="colors.curveStroke" :fill="strokePathFill" />
+				<GraphCursor v-if="settings.showGraphCursor && result.cursor && ledEdge" :info="result.cursor" :edge="ledEdge" :w="ve.w ?? 0" :h="ve.h ?? 0" />
 				<text v-if="result.label" :x="result.label.x" :y="result.label.y" :fill="colors.label" font-size="9" text-anchor="end">
 					{{ result.label.text }}
 				</text>
@@ -43,16 +44,21 @@
 	import { computed } from 'vue';
 	import type { VisualElement } from '../../types';
 	import { getGraph } from './graphFunctions';
+	import GraphCursor from './GraphCursor.vue';
+	import type { LedEdge } from '@/store/led';
 	import { GRAPH_COLORS } from '../../constants/colors';
+	import { useSettingsStore } from '@/store/settings';
 
 	const props = defineProps<{
 		ve: VisualElement;
 		lv?: number[];
 		modes?: number[];
 		moduleId?: number;
+		ledEdge?: LedEdge; // the module's LED edges, for the LFO/Env time cursor
 	}>();
 
 	const colors = GRAPH_COLORS;
+	const settings = useSettingsStore();
 
 	const result = computed(() => getGraph(props.ve, props.lv, props.modes, props.moduleId));
 

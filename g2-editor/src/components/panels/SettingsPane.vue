@@ -109,6 +109,10 @@
 				<SettingsRow :label="L.editorDimUnusedModules">
 					<CheckBox :model-value="settings.dimUnusedModules" @update:model-value="settings.setDimUnusedModules($event)" />
 				</SettingsRow>
+				<SettingsRow :label="L.editorShowGraphCursor">
+					<CheckBox :model-value="settings.showGraphCursor" @update:model-value="settings.setShowGraphCursor($event)" />
+					<span class="text-xs text-content-secondary">LFO, Env and Operator graphs</span>
+				</SettingsRow>
 				<SettingsRow :label="L.editorHiddenModules">
 					<CheckBox :model-value="settings.hidden_modules" @update:model-value="settings.setHiddenModules($event)" />
 					<span class="text-xs text-content-secondary">Driver and Resonator, in Filter</span>

@@ -35,6 +35,7 @@ export const useSettingsStore = defineStore('settings', {
 		cableConnectMode: 'drag' as CableConnectMode,
 		autoSuggestCable: false as boolean,
 		dimUnusedModules: false as boolean,
+		showGraphCursor: false as boolean, // LFO/Env/Operator graphs: estimated live time cursor (GraphCursor.vue)
 		rightPaneTab: '' as PaneTab,
 		showRightPane: false as boolean,
 		widePaneWidth: DEFAULT_WIDE_PANE_WIDTH as number, // px, user-dragged (WIDE_PANE_TABS)
@@ -204,6 +205,9 @@ export const useSettingsStore = defineStore('settings', {
 		},
 		setDimUnusedModules(value: boolean) {
 			this.dimUnusedModules = value;
+		},
+		setShowGraphCursor(value: boolean) {
+			this.showGraphCursor = value;
 		},
 		setKnobMode(value: KnobMode) {
 			this.knobMode = value;

@@ -81,6 +81,8 @@ export const GRAPH_COLORS = {
 	dimLine: GRAPH_GREEN, // dimmed reference lines (filter 0 dB line, Mux8-1X rails, etc.)
 	dimLineOpacity: 0.65, // ditto, opacity
 	label: GRAPH_YELLOW, // slope value label (yellow text)
+	cursor: GRAPH_YELLOW, // LFO/Env live time cursor (GraphCursor.vue)
+	cursorBandOpacity: 0.5, // ditto, centre opacity of the LFO cursor's estimate sidebands
 	dxLine: GRAPH_GREEN, // dxrouter connection lines
 	dxNodeBg: GRAPH_YELLOW, // dxrouter node rect
 	dxNodeText: GRAPH_TEAL, // dxrouter node number

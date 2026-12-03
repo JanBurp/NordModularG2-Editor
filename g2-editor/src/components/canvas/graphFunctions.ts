@@ -5,6 +5,7 @@
 
 import type { VisualElement } from '../../types';
 import { GRAPH_COLORS } from '../../constants/colors';
+import { envTimeSeconds } from '@/renderer/paramText';
 
 // ---------------------------------------------------------------------------
 // FastVector (patchviewer:806) and helpers
@@ -48,9 +49,16 @@ function fvf(x: number, y: number, x2?: number, ns?: GetStrFn): FastVector {
 // Result types
 // ---------------------------------------------------------------------------
 
+// Live time cursor (GraphCursor.vue), estimated from the module's LED edges.
+// lfo: riseX/fallX = graph x where the LED goes on/off (the wave crosses its centre line up/down); one cycle = graph width.
+// env: segments in time order with their duration, -1 = the sustain hold (until gate off).
+export type LfoCursorInfo = { kind: 'lfo'; riseX: number; fallX: number; rate: number; range: number; active: number };
+export type EnvCursorInfo = { kind: 'env'; segs: { x0: number; x1: number; seconds: number }[] };
+
 type GraphPathResult = {
 	kind: 'path';
 	d: string;
+	cursor?: LfoCursorInfo | EnvCursorInfo;
 	dFill?: string;
 	transform?: string;
 	zeroLine?: boolean;
@@ -83,6 +91,23 @@ function buildKeypointPath(points: FastVector[], xs: number, ys: number, yo: num
 		d += x.getstr(' ', xs, ys, yo, shp);
 	});
 	return d;
+}
+
+// LFO cursor info. The LED is on while the internal wave is above its centre line (hardware-measured,
+// OutputType ignored), so it goes on/off where the keypoints cross the centre line up/down (y < 0 = up;
+// the C-curve segments are point-symmetric, so their crossing is the anchors' midpoint). x2 is
+// resolved by shape like getstr2. `translate` = the graph's phase shift in px.
+function lfoCursor(kl: FastVector[], shp: number, translate: number, w: number, rate: number, range: number, active: number): LfoCursorInfo {
+	const xs = kl.map((p) => (p.x2 === undefined ? p.x : p.x + (p.x2 - p.x) * (shp / 128)));
+	const crossing = (up: boolean): number => {
+		for (let i = 0; i + 1 < kl.length; i++) {
+			const [y0, y1] = [kl[i].y, kl[i + 1].y];
+			if (up ? y0 >= 0 && y1 < 0 : y0 < 0 && y1 >= 0) return xs[i] + ((xs[i + 1] - xs[i]) * y0) / (y0 - y1);
+		}
+		return 0;
+	};
+	const toX = (u: number) => (((u * 26 + translate) % w) + w) % w;
+	return { kind: 'lfo', riseX: toX(crossing(true)), fallX: toX(crossing(false)), rate, range, active };
 }
 
 // ---------------------------------------------------------------------------
@@ -126,7 +151,8 @@ function lfoBgraph(ve: VisualElement, vals: number[]): GraphPathResult {
 	const kt = wave === 0 ? 'C' : 'L';
 	const k = kl.concat(kl.slice(1).map((x) => x.add({ x: 2, y: 0 })));
 	const d = buildKeypointPath(k, 26, xl.ys, xl.yo, kt);
-	return { kind: 'path', d, transform: `translate(${phase},0)` };
+	const cursor = lfoCursor(kl, 0, phase, ve.w ?? 0, lv(vals, 0), lv(vals, 2), lv(vals, 7));
+	return { kind: 'path', d, transform: `translate(${phase},0)`, cursor };
 }
 
 // ---------------------------------------------------------------------------
@@ -148,6 +174,7 @@ function lfoShpgraph(ve: VisualElement, vals: number[]): GraphPathResult {
 	const xl = lfoXf[lv(vals, 10, 4)] ?? lfoXf[4];
 
 	let kl = dp[wave] ?? dp[0];
+	const cursor = lfoCursor(kl, shp, phase, ve.w ?? 0, lv(vals, 0), lv(vals, 1), lv(vals, 4));
 	let kt: 'C' | 'L' = 'L';
 	if (wave < 2) {
 		kt = 'C';
@@ -164,7 +191,7 @@ function lfoShpgraph(ve: VisualElement, vals: number[]): GraphPathResult {
 		}),
 	);
 	const d = buildKeypointPath(k, 26, xl.ys, xl.yo, kt, shp);
-	return { kind: 'path', d, transform: `translate(${phase},0)` };
+	return { kind: 'path', d, transform: `translate(${phase},0)`, cursor };
 }
 
 // ---------------------------------------------------------------------------
@@ -358,10 +385,12 @@ function arcSegment(x0: number, y0: number, x1: number, y1: number, mode: 'exp' 
 class EnvSegment {
 	l: number;
 	t: number;
+	time: number; // the EnvTime param value
 	sustain = false;
 	constructor(t: number, l: number) {
 		this.l = l * (1 / 128);
 		this.t = t * (1 / 128);
+		this.time = t;
 	}
 	lin(_i: number, en: EnvCtx): string {
 		en.tacc += this.t;
@@ -394,15 +423,22 @@ type EnvCtx = {
 	thi: ThI;
 };
 
-function envGetd(en: EnvCtx, modes: SegMethod[]): string {
+// Path plus the cursor segments. Times > 127 are drawing fillers (EnvH's tail), not real segments.
+function envGetd(en: EnvCtx, modes: SegMethod[]): { d: string; cursor: EnvCursorInfo } {
 	en.tacc = 0;
 	const last = en.segs[en.segs.length - 1];
 	let d = `M0,${last.l * en.thi.ys + en.thi.yo}`;
+	const segs: EnvCursorInfo['segs'] = [];
+	const step = (draw: () => string, time: number) => {
+		const x0 = en.tacc * en.thi.xs;
+		d += draw();
+		if (time <= 127) segs.push({ x0, x1: en.tacc * en.thi.xs, seconds: time < 0 ? -1 : envTimeSeconds(time) });
+	};
 	en.segs.forEach((seg, i) => {
-		d += seg[modes[i]](i, en);
-		if (seg.sustain) d += seg.sseg(i, en);
+		step(() => seg[modes[i]](i, en), seg.time);
+		if (seg.sustain) step(() => seg.sseg(i, en), -1);
 	});
-	return d;
+	return { d, cursor: { kind: 'env', segs } };
 }
 
 const thi28 = (bit: number): ThI => (bit & 1 ? { ys: -28, xs: 15, yo: 28 } : { ys: 28, xs: 15, yo: 0 });
@@ -440,7 +476,7 @@ function adrGraph(_ve: VisualElement, vals: number[]): GraphPathResult {
 	if (lv(vals, 7, 0)) segs[0].sustain = true;
 	const en: EnvCtx = { segs, tacc: 0, thi: thi24x15(lv(vals, 5, 0)) };
 	en.thi.sustime = 2 - segs.reduce((a, b) => (b.sustain ? a : a + b.t), 0);
-	return { kind: 'path', d: envGetd(en, envLELE_2[lv(vals, 0, 0)] ?? envLELE_2[0]) };
+	return { kind: 'path', ...envGetd(en, envLELE_2[lv(vals, 0, 0)] ?? envLELE_2[0]) };
 }
 
 function adsrGraph(_ve: VisualElement, vals: number[]): GraphPathResult {
@@ -448,7 +484,7 @@ function adsrGraph(_ve: VisualElement, vals: number[]): GraphPathResult {
 	segs[1].sustain = true;
 	const en: EnvCtx = { segs, tacc: 0, thi: thi28(lv(vals, 5, 0)) };
 	en.thi.sustime = 3 - segs.reduce((a, b) => (b.sustain ? a : a + b.t), 0);
-	return { kind: 'path', d: envGetd(en, envLELE_3[lv(vals, 0, 0)] ?? envLELE_3[0]) };
+	return { kind: 'path', ...envGetd(en, envLELE_3[lv(vals, 0, 0)] ?? envLELE_3[0]) };
 }
 
 function addsrGraph(_ve: VisualElement, vals: number[]): GraphPathResult {
@@ -461,7 +497,7 @@ function addsrGraph(_ve: VisualElement, vals: number[]): GraphPathResult {
 	segs[(lv(vals, 8, 0) && 2) || 1].sustain = true;
 	const en: EnvCtx = { segs, tacc: 0, thi: thi28(lv(vals, 9, 0)) };
 	en.thi.sustime = 4 - segs.reduce((a, b) => (b.sustain ? a : a + b.t), 0);
-	return { kind: 'path', d: envGetd(en, envLELE_4[lv(vals, 1, 0)] ?? envLELE_4[0]) };
+	return { kind: 'path', ...envGetd(en, envLELE_4[lv(vals, 1, 0)] ?? envLELE_4[0]) };
 }
 
 function multiEnvGraph(_ve: VisualElement, vals: number[]): GraphPathResult {
@@ -475,7 +511,7 @@ function multiEnvGraph(_ve: VisualElement, vals: number[]): GraphPathResult {
 	if (sustainIdx < 3) segs[sustainIdx].sustain = true;
 	const en: EnvCtx = { segs, tacc: 0, thi: thi28(lv(vals, 10, 0)) };
 	en.thi.sustime = 4.5 - segs.reduce((a, b) => (b.sustain ? a : a + b.t), 0);
-	return { kind: 'path', d: envGetd(en, envLELE_4[lv(vals, 12, 0)] ?? envLELE_4[0]) };
+	return { kind: 'path', ...envGetd(en, envLELE_4[lv(vals, 12, 0)] ?? envLELE_4[0]) };
 }
 
 function adsrMGraph(_ve: VisualElement, vals: number[]): GraphPathResult {
@@ -483,31 +519,31 @@ function adsrMGraph(_ve: VisualElement, vals: number[]): GraphPathResult {
 	segs[1].sustain = true;
 	const en: EnvCtx = { segs, tacc: 0, thi: thi28(lv(vals, 8, 0)) };
 	en.thi.sustime = 3 - segs.reduce((a, b) => (b.sustain ? a : a + b.t), 0);
-	return { kind: 'path', d: envGetd(en, ['exp', 'exp', 'exp']) };
+	return { kind: 'path', ...envGetd(en, ['exp', 'exp', 'exp']) };
 }
 
 function denvGraph(_ve: VisualElement, vals: number[]): GraphPathResult {
 	const segs = [new EnvSegment(0, 0), new EnvSegment(lv(vals, 0, 0), 127)];
 	const en: EnvCtx = { segs, tacc: 0, thi: thi22x31(lv(vals, 1, 0)) };
-	return { kind: 'path', d: envGetd(en, ['lin', 'exp']) };
+	return { kind: 'path', ...envGetd(en, ['lin', 'exp']) };
 }
 
 function henvGraph(_ve: VisualElement, vals: number[]): GraphPathResult {
 	const segs = [new EnvSegment(0, 0), new EnvSegment(lv(vals, 0, 0), 0), new EnvSegment(0, 127), new EnvSegment(200, 127)];
 	const en: EnvCtx = { segs, tacc: 0, thi: thi22x31(lv(vals, 1, 0)) };
-	return { kind: 'path', d: envGetd(en, ['lin', 'lin', 'lin', 'lin']) };
+	return { kind: 'path', ...envGetd(en, ['lin', 'lin', 'lin', 'lin']) };
 }
 
 function ahdGraph(_ve: VisualElement, vals: number[]): GraphPathResult {
 	const segs = [new EnvSegment(lv(vals, 1, 0), 0), new EnvSegment(lv(vals, 2, 0), 0), new EnvSegment(lv(vals, 4, 0), 127)];
 	const en: EnvCtx = { segs, tacc: 0, thi: thi28x20(lv(vals, 5, 0)) };
-	return { kind: 'path', d: envGetd(en, envLELE_AHD[lv(vals, 0, 0)] ?? envLELE_AHD[0]) };
+	return { kind: 'path', ...envGetd(en, envLELE_AHD[lv(vals, 0, 0)] ?? envLELE_AHD[0]) };
 }
 
 function ahdMGraph(_ve: VisualElement, vals: number[]): GraphPathResult {
 	const segs = [new EnvSegment(lv(vals, 0, 0), 0), new EnvSegment(lv(vals, 1, 0), 0), new EnvSegment(lv(vals, 2, 0), 127)];
 	const en: EnvCtx = { segs, tacc: 0, thi: thi28x20(lv(vals, 6, 0)) };
-	return { kind: 'path', d: envGetd(en, ['exp', 'lin', 'exp']) };
+	return { kind: 'path', ...envGetd(en, ['exp', 'lin', 'exp']) };
 }
 
 // ---------------------------------------------------------------------------
@@ -1039,6 +1075,20 @@ function levScalerGraph(ve: VisualElement, vals: number[]): GraphPathResult {
 // Port of CPnlDXEnvGraph::Draw: 4 rate/level stages, each stage's curvature/width shaped by
 // 1.0471^level (truncated to a byte — an 8-bit wraparound quirk in the original, preserved here).
 // L4 doubles as both the envelope's starting level and the level stage 4 curves back to.
+// Operator (DX) envelope stage duration in seconds, hardware-measured (VU meter on the output). The G2
+// follows the DX7 envelope (msfa): qrate = R·41/64 + rate scaling RS·(note/3 − 7)/8, speed ∝
+// (4 + qrate&3)·2^(qrate>>2). Falling stages are linear in level units at 0.095·speed units/s; a full
+// 0→99 attack takes 160/speed s and slows towards the top (0→80 = 48 % of it, fitted by dL/dt ∝ 104 − L).
+// Rate scaling uses the Note input; the played key is unknown here, so note 64 is assumed (≈ what the G2
+// uses with Note unconnected: RS 7 ≈ 8× faster, RS 3 ≈ 2×). EnvKB doesn't change the timing.
+function opStageSeconds(rate: number, rateScale: number, from: number, to: number): number {
+	const note = 64;
+	const q = Math.min(63, ((rate * 41) >> 6) + ((rateScale * Math.min(31, Math.max(0, Math.floor(note / 3) - 7))) >> 3));
+	const speed = (4 + (q & 3)) * 2 ** (q >> 2);
+	if (to <= from) return (from - to) / (0.095 * speed);
+	return ((160 / speed) * Math.log((104 - from) / (104 - to))) / Math.log(104 / 5);
+}
+
 function operatorEnvGraph(ve: VisualElement, vals: number[]): GraphPathResult {
 	const w = ve.w! - 2; // geometry uses the post-Shrink(1) rect in the reference
 	const h = ve.h! - 2;
@@ -1050,6 +1100,7 @@ function operatorEnvGraph(ve: VisualElement, vals: number[]): GraphPathResult {
 	const l3 = lv(vals, 13, 0);
 	const r4 = lv(vals, 14, 0);
 	const l4 = lv(vals, 15, 0);
+	const rs = lv(vals, 7, 0); // RateScale
 
 	const xScale = (w - 3) / 480;
 	const yScale = (h - 7) / 100;
@@ -1077,7 +1128,14 @@ function operatorEnvGraph(ve: VisualElement, vals: number[]): GraphPathResult {
 
 	const d = `${baseline} ${curve}`;
 	const dFill = `${curve} L${w},${h} L2,${h} Z`;
-	return { kind: 'path', d, dFill, fill: GRAPH_COLORS.areaFill };
+	const segs = [
+		{ x0: 2, x1, seconds: opStageSeconds(r1, rs, l4, l1) },
+		{ x0: x1, x1: x2, seconds: opStageSeconds(r2, rs, l1, l2) },
+		{ x0: x2, x1: x3, seconds: opStageSeconds(r3, rs, l2, l3) },
+		{ x0: x3, x1: xSustainEnd, seconds: -1 },
+		{ x0: xSustainEnd, x1: w - 1, seconds: opStageSeconds(r4, rs, l3, l4) },
+	];
+	return { kind: 'path', d, dFill, fill: GRAPH_COLORS.areaFill, cursor: { kind: 'env', segs } };
 }
 
 // Port of CPnlOperatorGraph::Draw: a dashed centerline plus a breakpoint curve. Both halves

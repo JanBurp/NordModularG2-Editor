@@ -18,18 +18,47 @@ const stateKey = (e: LedEntry): string => `${e.area}-${e.moduleIndex}-${e.key}`;
 // Pure parsers, ordered exactly as the hardware streams the bytes (see buildLedListForSlot).
 
 // led_data (0x39): one leading byte, then 2 bits per single LED, 4 LEDs per byte. on = value 1.
-export function parseLedBytes(ledList: LedEntry[], data: number[]): Map<string, boolean> {
-	const result = new Map<string, boolean>();
+// The G2 sends it only on a change (LEDs sampled every ~39 ms); the first message after connecting
+// can carry 3 (unknown).
+export function parseLedValues(ledList: LedEntry[], data: number[]): Map<string, number> {
+	const result = new Map<string, number>();
 	if (data.length < 2) return result;
 	let idx = 0;
 	for (let i = 1; i < data.length && idx < ledList.length; i++) {
 		const byte = data[i];
 		for (let bits = 0; bits < 4 && idx < ledList.length; bits++) {
-			const value = (byte >> (bits * 2)) & 0x03;
-			result.set(stateKey(ledList[idx++]), value === 1);
+			result.set(stateKey(ledList[idx++]), (byte >> (bits * 2)) & 0x03);
 		}
 	}
 	return result;
+}
+
+const ledStatesOf = (values: Map<string, number>): Map<string, boolean> => new Map([...values].map(([k, v]) => [k, v === 1]));
+
+export function parseLedBytes(ledList: LedEntry[], data: number[]): Map<string, boolean> {
+	return ledStatesOf(parseLedValues(ledList, data));
+}
+
+// Arrival times (performance.now() ms, 0 = never) of an LED's last 0→1 / 1→0 changes, and the 0→1
+// before that. Drives the LFO/Env graph cursors.
+export interface LedEdge {
+	rise: number;
+	prevRise: number;
+	fall: number;
+}
+
+// Records the 0→1 / 1→0 changes between two led_data value maps into `edges`.
+export function recordLedEdges(edges: Map<string, LedEdge>, prev: Map<string, number>, next: Map<string, number>, now: number): void {
+	for (const [key, v] of next) {
+		const old = prev.get(key);
+		if (old === 0 && v === 1) {
+			const e = edges.get(key);
+			edges.set(key, { rise: now, prevRise: e?.rise ?? 0, fall: e?.fall ?? 0 });
+		} else if (old === 1 && v === 0) {
+			const e = edges.get(key) ?? { rise: 0, prevRise: 0, fall: 0 };
+			edges.set(key, { ...e, fall: now });
+		}
+	}
 }
 
 // volume_data (0x3A): pairs of [unknown, value] bytes, one pair per strip entry.
@@ -48,6 +77,8 @@ type SlotLedData = {
 	stripList: LedEntry[];
 	ledStates: Map<string, boolean>;
 	stripValues: Map<string, number>;
+	ledValues: Map<string, number>; // raw values of the last led_data; kept across list rebuilds
+	ledEdges: Map<string, LedEdge>;
 };
 
 function makeSlotData(): SlotLedData {
@@ -56,6 +87,8 @@ function makeSlotData(): SlotLedData {
 		stripList: [],
 		ledStates: new Map(),
 		stripValues: new Map(),
+		ledValues: new Map(),
+		ledEdges: new Map(),
 	};
 }
 
@@ -121,7 +154,13 @@ export const useLedStore = defineStore('led', () => {
 
 	function parseLedData(slot: SlotLabel, data: number[]): void {
 		lastLedData.value = { slot, data };
-		slotData[slot].ledStates = parseLedBytes(slotData[slot].ledList, data);
+		const d = slotData[slot];
+		const values = parseLedValues(d.ledList, data);
+		const edges = new Map(d.ledEdges);
+		recordLedEdges(edges, d.ledValues, values, performance.now());
+		d.ledValues = values;
+		d.ledEdges = edges;
+		d.ledStates = ledStatesOf(values);
 	}
 
 	function parseVolumeData(slot: SlotLabel, data: number[]): void {
@@ -130,6 +169,10 @@ export const useLedStore = defineStore('led', () => {
 
 	function getLedState(area: 'fx' | 'va', moduleIndex: number, key: string): boolean {
 		return slotData[uiStore.slotInFocus].ledStates.get(`${area}-${moduleIndex}-${key}`) ?? false;
+	}
+
+	function getLedEdge(area: 'fx' | 'va', moduleIndex: number, key: string): LedEdge | undefined {
+		return slotData[uiStore.slotInFocus].ledEdges.get(`${area}-${moduleIndex}-${key}`);
 	}
 
 	function getStripValue(area: 'fx' | 'va', moduleIndex: number, key: string, slot: SlotLabel = uiStore.slotInFocus): number {
@@ -155,6 +198,7 @@ export const useLedStore = defineStore('led', () => {
 		parseLedData,
 		parseVolumeData,
 		getLedState,
+		getLedEdge,
 		getStripValue,
 	};
 });

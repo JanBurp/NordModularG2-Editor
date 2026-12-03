@@ -24,6 +24,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Linux build added
 - New website: follows light/dark theme, with search
 - Help → Online Help…: compact, visual help for everything the original editor doesn't have
+- Added option to show (estimated) cursor in LFO & Env Graphs.
 
 ### Changed
 - Find & Replace: found modules are now a normal selection

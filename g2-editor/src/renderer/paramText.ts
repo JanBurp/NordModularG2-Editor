@@ -73,17 +73,33 @@ function delayTime(v: number, k: number, clk = 0, div = 1): string {
 	return fix(s, 3) + 's';
 }
 
+const lfoSubPeriod = (v: number) => 699.0506666667 / (v + 1);
+const lfoHz = (v: number, range: number) => Math.pow(2, v / 12) * (range === 1 ? 0.0159 : 0.2555);
+
 // ParamText::LFOFreq: range Sub (period), Lo/Hi (Hz, slow rates as period), BPM, Clk.
 function lfoFreq(v: number, range: number): string {
 	if (range === 3) return String(bpm(v));
 	if (range === 4) return LFO_SYNC[v >> 2];
 	if (range === 0) {
-		const s = 699.0506666667 / (v + 1);
+		const s = lfoSubPeriod(v);
 		return fix(s, s < 0.1 ? 1 : s < 10 ? 2 : s < 100 ? 1 : 0) + 's';
 	}
-	const hz = Math.pow(2, v / 12) * (range === 1 ? 0.0159 : 0.2555);
+	const hz = lfoHz(v, range);
 	if (hz < 0.1) return fix(1 / hz, 1) + 's';
 	return fix(hz, hz < 10 ? 2 : hz < 100 ? 1 : 0) + 'Hz';
+}
+
+// LFO period in seconds. Hardware-measured: range BPM = one beat; range Clk = the LFO_SYNC note
+// value at the master clock tempo (masterBpm), "1/4" = one beat, D = dotted, T = triplet.
+export function lfoPeriodSeconds(v: number, range: number, masterBpm: number): number {
+	if (range === 0) return lfoSubPeriod(v);
+	if (range === 3) return 60 / bpm(v);
+	if (range === 4) {
+		const [, num, den, mod] = LFO_SYNC[v >> 2].match(/^(\d+)\/(\d+)([DT]?)$/)!;
+		const beats = ((4 * Number(num)) / Number(den)) * (mod === 'D' ? 1.5 : mod === 'T' ? 2 / 3 : 1);
+		return (beats * 60) / masterBpm;
+	}
+	return 1 / lfoHz(v, range);
 }
 
 // ParamText::LogicTime: exponential, full scale 1 s / 10 s / 100 s per range.
@@ -134,6 +150,8 @@ function glideTime(v: number, shape: number): string {
 // Official string tables (fixed-width C strings, trimmed) and curve tables, from the binary.
 // prettier-ignore
 const ENV_TIME = ['0.5m', '0.6m', '0.7m', '0.9m', '1.1m', '1.3m', '1.5m', '1.8m', '2.1m', '2.5m', '3.0m', '3.5m', '4.0m', '4.7m', '5.5m', '6.3m', '7.3m', '8.4m', '9.7m', '11.1m', '12.7m', '14.5m', '16.5m', '18.7m', '21.2m', '24.0m', '27.1m', '30.6m', '34.4m', '38.7m', '43.4m', '48.6m', '54.3m', '60.6m', '67.6m', '75.2m', '83.6m', '92.8m', '103m', '114m', '126m', '139m', '153m', '169m', '186m', '204m', '224m', '246m', '269m', '295m', '322m', '352m', '384m', '419m', '456m', '496m', '540m', '586m', '636m', '690m', '748m', '810m', '876m', '947m', '1.02s', '1.10s', '1.19s', '1.28s', '1.38s', '1.49s', '1.60s', '1.72s', '1.85s', '1.99s', '2.13s', '2.28s', '2.45s', '2.62s', '2.81s', '3.00s', '3.21s', '3.43s', '3.66s', '3.91s', '4.17s', '4.45s', '4.74s', '5.05s', '5.37s', '5.72s', '6.08s', '6.47s', '6.87s', '7.30s', '7.75s', '8.22s', '8.72s', '9.25s', '9.80s', '10.4s', '11.0s', '11.6s', '12.3s', '13.0s', '13.8s', '14.6s', '15.4s', '16.2s', '17.1s', '18.1s', '19.1s', '20.1s', '21.2s', '22.4s', '23.5s', '24.8s', '26.1s', '27.5s', '28.9s', '30.4s', '32.0s', '33.6s', '35.3s', '37.1s', '38.9s', '40.9s', '42.9s', '45.0s'];
+// ParamText::EnvTime in seconds (the official texts: 'm' = ms, 's' = s).
+export const envTimeSeconds = (v: number): number => parseFloat(ENV_TIME[v]) * (ENV_TIME[v].endsWith('m') ? 0.001 : 1);
 // prettier-ignore
 const NOISE_GATE_ATTACK = ['0.2m', '0.3m', '0.4m', '0.5m', '0.6m', '0.8m', '0.9m', '1.0m', '1.2m', '1.4m', '1.6m', '1.7m', '2.0m', '2.2m', '2.4m', '2.6m', '2.9m', '3.1m', '3.4m', '3.7m', '4.0m', '4.3m', '4.6m', '4.9m', '5.3m', '5.6m', '6.0m', '6.3m', '6.7m', '7.1m', '7.5m', '7.9m', '8.4m', '8.8m', '9.3m', '9.7m', '10.2m', '10.7m', '11.2m', '11.7m', '12.2m', '12.7m', '13.3m', '13.8m', '14.4m', '14.9m', '15.5m', '16.1m', '16.7m', '17.4m', '18.0m', '18.6m', '19.3m', '19.9m', '20.6m', '21.3m', '22.0m', '22.7m', '23.4m', '24.1m', '24.9m', '25.6m', '26.4m', '27.2m', '28.0m', '28.8m', '29.6m', '30.4m', '31.2m', '32.1m', '32.9m', '33.8m', '34.6m', '35.5m', '36.4m', '37.3m', '38.3m', '39.2m', '40.1m', '41.1m', '42.0m', '43.0m', '44.0m', '45.0m', '46.0m', '47.0m', '48.1m', '49.1m', '50.2m', '51.2m', '52.3m', '53.4m', '54.5m', '55.6m', '56.7m', '57.9m', '59.0m', '60.2m', '61.3m', '62.5m', '63.7m', '64.9m', '66.1m', '67.3m', '68.6m', '69.8m', '71.1m', '72.3m', '73.6m', '74.9m', '76.2m', '77.5m', '78.8m', '80.2m', '81.5m', '82.9m', '84.2m', '85.6m', '87.0m', '88.4m', '89.8m', '91.2m', '92.7m', '94.1m', '95.6m', '97.0m', '98.5m', '100m'];
 // prettier-ignore

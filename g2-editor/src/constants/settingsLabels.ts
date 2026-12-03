@@ -45,6 +45,7 @@ export const SETTINGS_LABELS = {
 	editorStorageFolder: 'Storage Folder',
 	editorLibraryFolder: 'Library Folder',
 	editorDimUnusedModules: 'Dim unused modules',
+	editorShowGraphCursor: 'Graph time cursor',
 	editorTheme: 'Theme',
 	cableGravity: 'Curved',
 	cableOpacity: 'Opacity',

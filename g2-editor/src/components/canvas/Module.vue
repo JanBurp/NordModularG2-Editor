@@ -71,6 +71,7 @@
 				:lv="localLv"
 				:modes="instance.modes"
 				:module-id="instance.type"
+				:led-edge="graphLedEdge"
 			/>
 			<ModuleValueDisplay v-else-if="entry.ve.type === 'valueDisplay'" :ve="entry.ve" :module-def="moduleDef" :values="localLv" :modes="instance.modes" />
 			<ModuleVeLed
@@ -561,6 +562,9 @@
 		}
 		return map;
 	});
+
+	// LFO/Env graph modules have exactly one LED (led-0); its edges drive the graph's time cursor.
+	const graphLedEdge = computed(() => ledStore.getLedEdge(props.areaLabel || 'fx', moduleIdx.value, 'led-0'));
 
 	const x = computed(() => (instance.value.horiz || 0) * MODULE_WIDTH);
 	const y = computed(() => (instance.value.vert || 0) * MODULE_ROW_HEIGHT);
