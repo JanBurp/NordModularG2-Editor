@@ -145,7 +145,7 @@
 				</SettingsRow>
 			</div>
 		</Collapsible>
-		<Collapsible title="MIDI Ports &amp; Controllers" :model-value="isOpen('MIDI Settings')" @update:model-value="onToggle('MIDI Settings', $event)">
+		<Collapsible title="Editor MIDI Control" :model-value="isOpen('MIDI Settings')" @update:model-value="onToggle('MIDI Settings', $event)">
 			<MidiSettings />
 		</Collapsible>
 		<Collapsible

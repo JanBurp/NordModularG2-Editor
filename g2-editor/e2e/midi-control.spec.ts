@@ -36,7 +36,7 @@ test.describe('MIDI control of the editor', () => {
 		await expect(page.locator('[data-testid="variation-0"]')).toHaveClass(/btn-active/);
 		await stubMidi(page);
 
-		await sendMenuAction('open-midi-settings'); // Setup → MIDI Ports & Controllers
+		await sendMenuAction('open-midi-settings'); // Setup → Editor MIDI Control
 		await page.getByRole('button', { name: 'Add controller' }).click();
 		await settingsRow(page, 'MIDI In / Out').locator('select').first().selectOption('Fake In');
 		await settingsRow(page, 'MIDI In / Out').locator('select').last().selectOption('Fake Out');

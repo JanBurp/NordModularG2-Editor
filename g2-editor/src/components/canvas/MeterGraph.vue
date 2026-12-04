@@ -14,9 +14,9 @@
 		/>
 		<div class="flex flex-wrap items-center gap-1 px-2 py-1 border-b border-line-subtle shrink-0">
 			<span class="text-content-muted mr-1">Meter Graph</span>
-			<span v-if="store.traces.length === 0" class="text-content-muted italic">Right-click a level meter → Show in Meter Graph</span>
+			<span v-if="traces.length === 0" class="text-content-muted italic">Right-click a level meter → Show in Meter Graph</span>
 			<span
-				v-for="t in store.traces"
+				v-for="t in traces"
 				:key="t.id"
 				class="flex items-center gap-1 px-1.5 rounded-xs border border-line-default cursor-pointer select-none"
 				:class="{ 'opacity-40': t.hidden }"
@@ -41,7 +41,7 @@
 			<Button variant="toggle" size="small" :active="store.paused" @click="store.paused = !store.paused">Pause</Button>
 			<Button variant="default" size="small" @click="onClear">Clear</Button>
 			<Button variant="default" size="small" :disabled="patchMeters.every((m) => store.has(m))" @click="store.addAll(patchMeters)">Add all VU</Button>
-			<Button variant="default" size="small" :disabled="store.traces.length === 0" @click="store.removeAll()">Remove all</Button>
+			<Button variant="default" size="small" :disabled="traces.length === 0" @click="traces.forEach((t) => store.remove(t))">Remove all</Button>
 			<Button variant="default" size="small" @click="settingsStore.showMeterGraph = false">×</Button>
 		</div>
 		<div ref="bodyRef" class="flex-1 min-h-0 relative">
@@ -68,6 +68,9 @@
 	const settingsStore = useSettingsStore();
 	const slotsStore = useSlotsStore();
 	const uiStore = useUiStore();
+
+	// Only the focused slot's meters are shown; the others keep recording in the background
+	const traces = computed(() => store.traces.filter((t) => t.slot === uiStore.slotInFocus));
 
 	// "Add all VU": the focused patch's connected level meters, as the Parameter Pages' "Assign VU meters" picks them
 	const patchMeters = computed(() => {
@@ -111,7 +114,7 @@
 			if (!p) dirty = true;
 		},
 	);
-	watch([() => store.traces, () => store.windowSec], () => (dirty = true));
+	watch([traces, () => store.windowSec], () => (dirty = true));
 
 	function onClear() {
 		store.clear();
@@ -189,7 +192,7 @@
 		}
 
 		const newStats: Record<string, { peak: number | null; clip: boolean }> = {};
-		for (const tr of store.traces) {
+		for (const tr of traces.value) {
 			const b = store.buffers.get(tr.id);
 			if (!b) continue;
 			let peak: number | null = null;

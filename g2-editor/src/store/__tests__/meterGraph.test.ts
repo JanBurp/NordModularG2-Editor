@@ -54,7 +54,7 @@ describe('meterGraph store', () => {
 		expect(store.traces).toHaveLength(2);
 		expect(store.traces[0].color).not.toBe(store.traces[1].color);
 		expect(useSettingsStore().showMeterGraph).toBe(true);
-		expect(store.label(meter(1))).toBe('A: 2-Out Meter 2');
+		expect(store.label(meter(1))).toBe('V: 2-Out Meter 2');
 		store.toggle(meter(0));
 		expect(store.has(meter(0))).toBe(false);
 		expect(store.buffers.size).toBe(1);

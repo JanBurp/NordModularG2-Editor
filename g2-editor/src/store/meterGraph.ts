@@ -65,7 +65,7 @@ export const useMeterGraphStore = defineStore('meterGraph', () => {
 	function label(m: MeterId): string {
 		const mod = findModule(m);
 		const name = mod ? mod.uname || getModule(mod.type)?.short || String(m.moduleIndex) : String(m.moduleIndex);
-		return `${m.slot}: ${name} Meter ${m.ledNo + 1}`;
+		return `${m.location === 1 ? 'V' : 'FX'}: ${name} Meter ${m.ledNo + 1}`;
 	}
 
 	function has(m: MeterId): boolean {

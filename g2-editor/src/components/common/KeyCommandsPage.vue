@@ -92,7 +92,7 @@
 					title: 'Setup, Device & Help',
 					rows: [
 						{ keys: [key(MOD, ',')], action: 'Toggle Settings pane' },
-						{ keys: [key(ALT_MOD, 'M')], action: 'Open MIDI Ports & Controllers' },
+						{ keys: [key(ALT_MOD, 'M')], action: 'Open Editor MIDI Control' },
 						{ keys: [key(CMD_CTRL, '`')], action: 'Next G2 device' },
 						{ keys: ['F1'], action: 'Show module help' },
 					],

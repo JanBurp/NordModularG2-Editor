@@ -1827,7 +1827,7 @@ function buildMenu(recentFiles: RecentFileEntry[], menuState: MenuState): Electr
 			label: 'Setup',
 			submenu: [
 				{ label: 'Editor Options', click: () => sendToFocused('menu:action', 'toggle-settings'), accelerator: 'CommandOrControl+,' },
-				{ label: 'MIDI Ports && Controllers', click: () => sendToFocused('menu:action', 'open-midi-settings'), accelerator: 'Alt+CommandOrControl+M' },
+				{ label: 'Editor MIDI Control', click: () => sendToFocused('menu:action', 'open-midi-settings'), accelerator: 'Alt+CommandOrControl+M' },
 			],
 		},
 		{
