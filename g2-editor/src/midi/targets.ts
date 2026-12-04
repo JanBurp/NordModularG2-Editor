@@ -9,6 +9,7 @@ import { SLOT_LABELS } from '@/constants';
 import { useDeviceStore } from '@/store/device';
 import { useMutatorStore } from '@/store/mutator';
 import { usePatchAdjusterStore } from '@/store/patchAdjuster';
+import { useSeqAdjusterStore } from '@/store/seqAdjuster';
 import { useUiStore } from '@/store/ui';
 import { useSettingsStore } from '@/store/settings';
 import { useCableVisibility } from '@/composables/useCableVisibility';
@@ -20,6 +21,7 @@ import { PATCH_MORPH_MODULE_ID } from '@/parser/constants';
 import { MORPH_NAMES, PATCH_PARAM_KEYS, PATCH_PARAM_MAX, patchParamSection, type PatchParamVariation } from '@/types/patch';
 import { KNOBS_PER_PAGE, PAGE_LETTERS } from '@/renderer/paramPages';
 import { ADJUSTER_KNOBS } from '@/renderer/patchAdjusterMap';
+import { SEQ_KNOBS, SEQ_ROW1, SEQ_ROW2 } from '@/renderer/seqAdjuster';
 import { clamp } from '@/utils/math';
 
 type Value = { value: number; max: number };
@@ -95,6 +97,7 @@ const GROUP_ORDER = [
 	'Variations',
 	'Patch Settings',
 	'Adjuster',
+	'Sequencer Adjuster',
 	'Mini Mutator',
 	'Mutator',
 	'Editor',
@@ -114,6 +117,7 @@ export function buildTargets(ctx: TargetContext): MidiTarget[] {
 	const device = useDeviceStore();
 	const mutator = useMutatorStore();
 	const adjuster = usePatchAdjusterStore();
+	const seq = useSeqAdjusterStore();
 	const pages = useParamPageCells();
 	const valueHint = useValueHint();
 	const settings = useSettingsStore();
@@ -294,6 +298,29 @@ export function buildTargets(ctx: TargetContext): MidiTarget[] {
 			set: (v) => adjuster.setKnob(knob, v),
 			identity: where,
 		});
+
+	// Sequencer Adjuster (focused slot/variation), the knobs and event-row checkboxes of its pane. 0..127.
+	for (const { knob, label } of SEQ_KNOBS)
+		targets.push({
+			id: `seqAdjuster:${knob}`,
+			group: 'Sequencer Adjuster',
+			label,
+			kind: 'continuous',
+			get: () => ({ value: seq.knobs[knob], max: 127 }),
+			set: (v) => seq.setKnob(knob, v),
+			identity: where,
+		});
+	[SEQ_ROW1, SEQ_ROW2].forEach((bit, i) =>
+		targets.push(
+			button(
+				`seqAdjuster:row${i + 1}`,
+				'Sequencer Adjuster',
+				`Event row ${i + 1}`,
+				() => seq.setRows(seq.rows ^ bit),
+				() => (seq.rows & bit) !== 0,
+			),
+		),
+	);
 
 	// Patch Mutator (focused slot), the same actions as its pane. Knobs 0..127 like the pane's knobs.
 	const mutatorKnob = (id: string, label: string, get: () => number, set: (v: number) => void, group = 'Mutator'): ContinuousTarget => ({

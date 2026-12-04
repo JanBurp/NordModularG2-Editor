@@ -39,7 +39,7 @@ The channels are the slot and Global channels from the G2's Synth Settings. The 
 
 ## Controllers assignments
 
-Here you can assign MIDI commands to control the editor or standard patch parameters. You can choose a lot of functions, to make it easier to find what you need the functions are split into groups **Patch**, **Clock**, **Global**, **Focus**, **Morph**, **Parameter Pages**, **Slots**, **Variations**, **Patch Settings**, **Adjuster**, **Mini Mutator**, **Mutator** and **Editor**. Its columns are **Channel**, **Type** (CC or Note), **CC / Note** number and **Mode**. A learned assignment takes the channel the controller sent on, so one profile can mix channels. Every assignment can be edited afterwards.
+Here you can assign MIDI commands to control the editor or standard patch parameters. You can choose a lot of functions, to make it easier to find what you need the functions are split into groups **Patch**, **Clock**, **Global**, **Focus**, **Morph**, **Parameter Pages**, **Slots**, **Variations**, **Patch Settings**, **Adjuster**, **Sequencer Adjuster**, **Mini Mutator**, **Mutator** and **Editor**. Its columns are **Channel**, **Type** (CC or Note), **CC / Note** number and **Mode**. A learned assignment takes the channel the controller sent on, so one profile can mix channels. Every assignment can be edited afterwards.
 
 | Mode | Use for |
 |---|---|

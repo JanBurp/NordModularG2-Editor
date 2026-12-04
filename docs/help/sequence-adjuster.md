@@ -20,3 +20,5 @@ description: "The Sequencer Adjuster reshapes Nord Modular G2 sequencers: Euclid
 <Shot name="seq-adjuster-modules" alt="Sequencers after Pulses and Wave" width="300px">Pulses 7 and Wave Tri×1</Shot>
 
 Undo (⌘/Ctrl Z) restores the steps.
+
+All knobs and the Row 1 / 2 checkboxes can be controlled from a MIDI controller, see [Editor MIDI control](editor-midi-control) (group **Sequencer Adjuster**).
