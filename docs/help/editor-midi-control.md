@@ -5,7 +5,7 @@ description: Control the Nord Modular G2 Editor with a MIDI controller, and send
 
 # Editor MIDI Control <span class="badge-new ignore-header">new</span>
 
-You can control the editor by MIDI: **Setup → Editor MIDI Control** (⌥⌘/Ctrl M). It is setup by profile's. Each profile has a MIDI In and Out port and can do two things:
+You can control the editor by MIDI: **Setup → Editor MIDI Control** (⌥⌘/Ctrl M). It is set up per profile. Each profile has a MIDI In and Out port and can do two things:
 
 - **Send CC to G2**: the CCs assigned in the patch ([MIDI CC panel](midi-cc)) go to and from the G2 over USB, so a computer or DAW sees the G2 as a MIDI device, without MIDI cables.
 - **Controller assignments**: a MIDI controller drives the *editor* (focused parameter, morph knobs, Parameter Pages, variations, slots, clock, Mutator, etc).
@@ -23,7 +23,7 @@ You can control the editor by MIDI: **Setup → Editor MIDI Control** (⌥⌘/Ct
 | MIDI In/Out | Select the ports of your controller for this profile |
 | **Play notes** | Notes without an assignment play the G2 over USB (monophonic with fixed velocity) |
 | **Send CC to G2** | CC mirror on/off |
-| **Send snapshot** | send every assigned CC now |
+| **Send snapshot** | Send every assigned CC now |
 | **Assignments** row | Open the assignments table |
 | **Learn**, then move a control | Assign it (channel, CC/Note and encoder mode are detected) |
 
@@ -33,11 +33,11 @@ For a DAW, a profile with only **Send CC to G2** on is enough.
 
 The channels are the slot and Global channels from the G2's Synth Settings. The editor also sends a full snapshot whenever a patch is loaded, the focused slot changes or the variation changes. Like the G2 itself, it sends only on the slot channels.
 
-> **Note:**: If the profile has assignment for a CC on the same channel, that assignment wins and that CC is not passed to the patch.
+> **Note:** If the profile has assignment for a CC on the same channel, that assignment wins and that CC is not passed to the patch.
 
-> **Note:**: the G2 also sends these CCs out of its own MIDI OUT socket. If both reach the same device or DAW, you get every CC twice, so turn one of them off.
+> **Note:** the G2 also sends these CCs out of its own MIDI OUT socket. If both reach the same device or DAW, you get every CC twice, so turn one of them off.
 
-## Controllers assignments
+## Controller assignments
 
 Here you can assign MIDI commands to control the editor or standard patch parameters. There are a lot of possible functions, to make it easier to find what you need the functions are split into groups **Patch**, **Clock**, **Global**, **Focus**, **Morph**, **Parameter Pages**, **Slots**, **Variations**, **Patch Settings**, **Adjuster**, **Sequencer Adjuster**, **Mini Mutator**, **Mutator** and **Editor**.
 
@@ -54,11 +54,11 @@ A learned assignment takes the channel the controller sent on, so one profile ca
 
 The editor sends values back on the MIDI Out port, so motorised faders, LED rings and button LEDs follow the editor.
 
-> **Tip**: **Focused parameter** is the parameter that has focus; when the focus moves, the controller receives the new parameter's value. With this you can have fast way of editing a patch with a MIDI controller with just one endless encoder.
+> **Tip:** **Focused parameter** is the parameter that has focus; when the focus moves, the controller receives the new parameter's value. With this you can have a fast way of editing a patch with a MIDI controller with just one endless encoder.
 
 A `.g2midi` file is named after its profile. On loading, the file name becomes the profile name, and a profile with the same name is replaced (it keeps its checkbox state), so an edited file can be imported again.
 
-> **Note:**: With several G2s open, controllers drive the device window that was focused last; that stays so while another application, such as a DAW, is in front.
+> **Note:** With several G2s open, controllers drive the device window that was focused last; that stays so while another application, such as a DAW, is in front.
 
 ## DAW
 
