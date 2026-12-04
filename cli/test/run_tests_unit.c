@@ -223,6 +223,8 @@ extern void test_build_del_module_payload(void);
 extern void test_build_move_module_payload(void);
 extern void test_build_set_module_color_payload(void);
 extern void test_build_set_mutation_lock_payload(void);
+extern void test_build_set_morph_range_payload(void);
+extern void test_build_set_morph_range_rejects_out_of_range(void);
 extern void test_build_set_module_label_payload(void);
 extern void test_build_set_module_label_truncates_at_16(void);
 extern void test_build_set_module_label_empty(void);
@@ -470,6 +472,8 @@ int main(void) {
     RUN_TEST(test_build_move_module_payload);
     RUN_TEST(test_build_set_module_color_payload);
     RUN_TEST(test_build_set_mutation_lock_payload);
+    RUN_TEST(test_build_set_morph_range_payload);
+    RUN_TEST(test_build_set_morph_range_rejects_out_of_range);
     RUN_TEST(test_build_set_module_label_payload);
     RUN_TEST(test_build_set_module_label_truncates_at_16);
     RUN_TEST(test_build_set_module_label_empty);

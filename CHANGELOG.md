@@ -34,6 +34,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Better visible hover/selected param
 - Hidden modules now in Filter category (saves space in toolbar)
 - A lot of (sometimes very) small UX improvements: Tighter, Better responsive, Less clutter, Faster workflow
+- USB: Morph commands now in batches, follows original editor, with ack
 
 ### Fixed
 - Sequencer Loop/Once button showed the wrong picture (loop when set to Once and vice versa)

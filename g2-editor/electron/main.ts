@@ -643,7 +643,6 @@ const ALLOWED_CMDS = new Set([
 	'set-module-name',
 	'set-morph-range',
 	'set-mutation-lock',
-	'set-morph-range-batch',
 	'set-param',
 	'set-patch-description',
 	'set-patch-name',

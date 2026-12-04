@@ -151,6 +151,24 @@ function setMorphRangeCmd(
 	return ['set-morph-range', slot, locationStr01(location), String(moduleIndex), String(paramIndex), String(range), String(groupIndex), String(variation)];
 }
 
+// set-morph-range commands that take one variation's morphs on the device from `from` to `to`
+// (matched by groupIndex+location+moduleIndex+paramIndex): entries only in `from` are cleared
+// (range 0), every entry of `to` is (re-)sent at its range. Sent inside the acked seq frame, as the
+// official editor sends the morph changes of an edit (command-type CMMorphChange).
+function morphResyncCmds(slot: SlotLabel, variation: number, from: MorphAssignment[], to: MorphAssignment[]): string[][] {
+	const toKeys = new Set(to.map(morphKey));
+	return [...from.filter((a) => !toKeys.has(morphKey(a))).map((a) => ({ ...a, range: 0 })), ...to].map((a) =>
+		setMorphRangeCmd(slot, a.location, a.moduleIndex, a.paramIndex, a.range, a.groupIndex, variation),
+	);
+}
+
+// Zeroes the snapshotted morph ranges (per variation). Goes at the FRONT of the delete's frame, as
+// the official editor does (CMorphMap::GetDeleteModuleMolecules): deleting a still-morphed module
+// corrupts the G2 until power-off, after which it NACKs every add of module types 58-61.
+function moduleMorphClearCmds(slot: SlotLabel, snap: MorphAssignment[][]): string[][] {
+	return snap.flatMap((list, v) => morphResyncCmds(slot, v, list, []));
+}
+
 // Builds the CLI del-cable / add-cable command tuple for a single cable.
 // The device replaces a module's WHOLE label list per message, so all labelled params go in one command.
 // Whether setModuleLabelsCmd has anything to send: an all-empty list builds a command without
@@ -1034,13 +1052,13 @@ export const useSlotsStore = defineStore('slots', {
 			this._markSlotDirty(slot);
 
 			const deleteCmds: string[][] = [
+				...moduleMorphClearCmds(slot, morphSnap),
 				...connectedCables.map((c) => delCableCmd(slot, location, c)),
 				['del-module', slot, location, String(moduleId)],
 				...uprateCmds,
 			];
 			for (const p of removedPagesSnap) deleteCmds.push(['deassign-knob', slot, String(p.slotIndex)]);
 			for (const p of removedGlobalPagesSnap) deleteCmds.push(['deassign-global-knob', slot, String(p.slotIndex)]);
-			await this._clearModuleMorphOnDevice(slot, morphSnap);
 			await runCliBatchSafe(deleteCmds, 'deleteModule');
 
 			return { name: slotEntry.name, rawHex: '', patch };
@@ -1465,9 +1483,8 @@ export const useSlotsStore = defineStore('slots', {
 								String(c.dcon),
 							]);
 							for (const c of addedCables) mutDeleteCable(patch, areaIdx, c);
-							// Zero the added modules' morphs before deleting them (see _clearModuleMorphOnDevice)
+							// Zero the added modules' morphs first, in the same frame (see moduleMorphClearCmds)
 							const morphSnap = this._snapshotModuleMorph(slot, areaIdx, addedIds);
-							await this._clearModuleMorphOnDevice(slot, morphSnap);
 							this._dropModuleMorph(slot, morphSnap);
 							// Delete added modules
 							const delModCmds = addedIds.map((id) => ['del-module', slot, location, String(id)]);
@@ -1479,7 +1496,7 @@ export const useSlotsStore = defineStore('slots', {
 							const moveCmds = movedBack.map((m) => ['move-module', slot, location, String(m.index), String(m.col), String(m.fromRow)]);
 							for (const m of movedBack) mutMoveModule(patch, areaIdx, m.index, m.col, m.fromRow);
 							this._markSlotDirty(slot);
-							const allUndoCmds = [...delCableCmds, ...delModCmds, ...moveCmds];
+							const allUndoCmds = [...moduleMorphClearCmds(slot, morphSnap), ...delCableCmds, ...delModCmds, ...moveCmds];
 							if (allUndoCmds.length > 0) {
 								await runCliBatchSafe(allUndoCmds, 'paste undo');
 							}
@@ -2049,10 +2066,11 @@ export const useSlotsStore = defineStore('slots', {
 					morphPairs.flatMap((p) => p.morphs!),
 				);
 				vPatch.morphAssignments = nextMorphs;
+				// in the frame itself; seq sends the set-params/modes after it
+				cmds.push(...morphResyncCmds(slot, variation, prevMorphs, nextMorphs));
 			}
 			this._markSlotDirty(slot);
 			if (cmds.length > 0) await runCliBatchSafe(cmds, 'pasteParams');
-			if (vPatch && morphPairs.length > 0) await this._resyncMorphAssignments(slot, variation, prevMorphs, nextMorphs);
 		},
 
 		async loadSlot(slot: SlotLabel, preserveHistory = false): Promise<{ name: string; rawHex: string; patch: Patch } | null> {
@@ -2937,26 +2955,11 @@ export const useSlotsStore = defineStore('slots', {
 			return { count: morphed.size, blocked: !!param && morphed.size >= MAX_MORPHED_PARAMS && !morphed.has(morphParamKey(param)) };
 		},
 
-		// Diffs two morphAssignments arrays (by groupIndex+location+moduleIndex+paramIndex) and pushes
-		// the deltas to hardware in one set-morph-range-batch call: entries present in `from` but not
-		// `to` are deassigned (range forced to 0), entries present in `to` are (re-)assigned at their
-		// stored range. No-op while offline.
+		// Sends morphResyncCmds(from → to) as one acked batch. No-op while offline.
 		async _resyncMorphAssignments(slot: SlotLabel, variation: number, from: MorphAssignment[], to: MorphAssignment[]): Promise<void> {
-			const deviceStore = useDeviceStore();
-			if (deviceStore.status !== DeviceStatus.Connected) return;
-			const toKeys = new Set(to.map(morphKey));
-			const removed = from.filter((a) => !toKeys.has(morphKey(a))).map((a) => ({ ...a, range: 0 }));
-			const ops = [...removed, ...to];
-			if (ops.length === 0) return;
-			const flatArgs = ops.flatMap((a) => [
-				locationStr01(a.location),
-				String(a.moduleIndex),
-				String(a.paramIndex),
-				String(a.range),
-				String(a.groupIndex),
-				String(variation),
-			]);
-			await runCliSafe(['set-morph-range-batch', slot, ...flatArgs], '_resyncMorphAssignments');
+			if (useDeviceStore().status !== DeviceStatus.Connected) return;
+			const cmds = morphResyncCmds(slot, variation, from, to);
+			if (cmds.length > 0) await runCliBatchSafe(cmds, '_resyncMorphAssignments');
 		},
 
 		// Per-variation morph assignments that target any of `moduleIds` at `location` (0=fx, 1=va); used to
@@ -2989,21 +2992,18 @@ export const useSlotsStore = defineStore('slots', {
 			});
 		},
 
-		// Zeroes the snapshotted morph ranges on the device; must run before the del-module, as the official
-		// editor does (CMorphMap::GetDeleteModuleMolecules). Deleting a still-morphed module corrupts the G2
-		// until power-off: it then NACKs every add of module types 58-61.
-		async _clearModuleMorphOnDevice(slot: SlotLabel, snap: MorphAssignment[][]): Promise<void> {
-			for (let v = 0; v < snap.length; v++) if (snap[v].length > 0) await this._resyncMorphAssignments(slot, v, snap[v], []);
-		},
-
+		// Re-adds the snapshotted morphs and sends them in one acked batch of their own: the callers run it
+		// after re-adding the modules, and the firmware can't reference a just-added module in that frame.
 		async _restoreModuleMorph(slot: SlotLabel, snap: MorphAssignment[][]): Promise<void> {
+			const cmds: string[][] = [];
 			for (let v = 0; v < snap.length; v++) {
 				const vState = this.slots[slot].variations?.[v];
 				if (snap[v].length === 0 || !vState) continue;
 				const current = vState.patch.morphAssignments;
 				vState.patch.morphAssignments = [...current, ...snap[v]];
-				await this._resyncMorphAssignments(slot, v, current, vState.patch.morphAssignments);
+				cmds.push(...morphResyncCmds(slot, v, current, vState.patch.morphAssignments));
 			}
+			if (cmds.length > 0 && useDeviceStore().status === DeviceStatus.Connected) await runCliBatchSafe(cmds, '_restoreModuleMorph');
 		},
 
 		// Shared plumbing for assign/deassign/clear/copy below, which all replace the whole
@@ -3592,7 +3592,7 @@ export const useSlotsStore = defineStore('slots', {
 						for (const p of globalPagesSnaps) cliCmds.push(['deassign-global-knob', slot, String(p.slotIndex)]);
 					}
 					this._markSlotDirty(slot);
-					await this._clearModuleMorphOnDevice(slot, morphSnap);
+					cliCmds.unshift(...moduleMorphClearCmds(slot, morphSnap));
 					if (cliCmds.length > 0) {
 						await runCliBatchSafe(cliCmds, 'deleteSelection');
 					}

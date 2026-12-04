@@ -1113,6 +1113,24 @@ void g2_build_set_mutation_lock_op(G2Op *op, uint8_t *buf,
     op->cmd=0x90; op->payload=buf; op->len=3;
 }
 
+/* S_SET_MORPH_RANGE (0x43), official CMMorphChange::WriteStream: loc, module, param, group,
+ * |range|, range<0, variation. Sent realtime by the drag (g2_set_morph_range) and inside the
+ * acked edit frame by structural edits (execute_seq), as the official editor does. */
+int g2_build_set_morph_range_op(G2Op *op, uint8_t *buf, int loc, int module_id, int param_idx,
+                                int morph_group, int range, int variation) {
+    if (loc < 0 || loc > 1)                 { g2_err("set-morph-range: invalid location\n");    return G2_ERR_INVALID_PARAM; }
+    if (module_id < 0 || module_id > 255)   { g2_err("set-morph-range: invalid module-id\n");   return G2_ERR_INVALID_PARAM; }
+    if (param_idx < 0 || param_idx > 255)   { g2_err("set-morph-range: invalid param-idx\n");   return G2_ERR_INVALID_PARAM; }
+    if (morph_group < 0 || morph_group > 7) { g2_err("set-morph-range: invalid morph-group\n"); return G2_ERR_INVALID_PARAM; }
+    if (range < -127 || range > 127)        { g2_err("set-morph-range: range must be -127..127\n"); return G2_ERR_INVALID_PARAM; }
+    if (variation < 0 || variation > 9)     { g2_err("set-morph-range: variation must be 0-9\n"); return G2_ERR_INVALID_PARAM; }
+    buf[0]=(uint8_t)loc; buf[1]=(uint8_t)module_id; buf[2]=(uint8_t)param_idx;
+    buf[3]=(uint8_t)morph_group; buf[4]=(uint8_t)(range < 0 ? -range : range);
+    buf[5]=(uint8_t)(range < 0 ? 1 : 0); buf[6]=(uint8_t)variation;
+    op->cmd=SUB_COMMAND_SET_MORPH_RANGE; op->payload=buf; op->len=7;
+    return G2_OK;
+}
+
 /* S_SET_MODULE_UPRATE (0x2A): reference CMModuleABCode::WriteStream, sent by the official editor
  * whenever a cable change promotes/demotes a module to/from audio rate. add-module always sends
  * upRate=0, so without this the G2 keeps running the module at control rate (degraded audio). */
@@ -2337,35 +2355,16 @@ int g2_select_param(int slot, int location, int module_id, int param_idx) {
 int g2_set_morph_range(int slot, int location, int module_id, int param_idx,
                         int morph_group, int range, int variation) {
     if (slot < 0 || slot > 3)             { g2_err("set-morph-range: invalid slot\n");        return G2_ERR_INVALID_PARAM; }
-    if (location < 0 || location > 1)     { g2_err("set-morph-range: invalid location\n");    return G2_ERR_INVALID_PARAM; }
-    if (module_id < 0 || module_id > 255) { g2_err("set-morph-range: invalid module-id\n");   return G2_ERR_INVALID_PARAM; }
-    if (param_idx < 0 || param_idx > 255) { g2_err("set-morph-range: invalid param-idx\n");   return G2_ERR_INVALID_PARAM; }
-    if (morph_group < 0 || morph_group > 7) { g2_err("set-morph-range: invalid morph-group\n"); return G2_ERR_INVALID_PARAM; }
-    if (range < -127 || range > 127)      { g2_err("set-morph-range: range must be -127..127\n"); return G2_ERR_INVALID_PARAM; }
-    if (variation < 0 || variation > 9)   { g2_err("set-morph-range: variation must be 0-9\n"); return G2_ERR_INVALID_PARAM; }
+    G2Op op;
+    uint8_t payload[7];
+    if (g2_build_set_morph_range_op(&op, payload, location, module_id, param_idx,
+                                    morph_group, range, variation) != G2_OK) return G2_ERR_INVALID_PARAM;
     if (ensure_connected(0) < 0)          { g2_err("set-morph-range: not connected\n");       return G2_ERR_CONNECT; }
 
-    uint8_t version = cable_get_version(slot);
-    uint8_t magnitude = (uint8_t)(range < 0 ? -range : range);
-    uint8_t negative = (uint8_t)(range < 0 ? 1 : 0);
-
-    /* Same category as g2_set_param: the Delphi reference sends S_SET_MORPH_RANGE via its
-     * "responseless" table, not the acked/COMMAND_REQ path — so this must NOT go through
-     * send_slot() (which always sets COMMAND_REQ). */
-    uint8_t payload[7] = { (uint8_t)location, (uint8_t)module_id, (uint8_t)param_idx,
-                           (uint8_t)morph_group, magnitude, negative, (uint8_t)variation };
-    return send_write_no_resp(slot, version, SUB_COMMAND_SET_MORPH_RANGE, payload, 7);
-}
-
-int g2_set_morph_range_batch(int slot, const G2MorphEntry *entries, int count) {
-    if (count <= 0) return G2_OK;
-    for (int i = 0; i < count; i++) {
-        int ret = g2_set_morph_range(slot, entries[i].location, entries[i].module_id,
-                                      entries[i].param_idx, entries[i].morph_group,
-                                      entries[i].range, entries[i].variation);
-        if (ret != G2_OK) return ret;
-    }
-    return G2_OK;
+    /* The live drag: RealTime like the official CtrlRequestMorphChange, so NOT via
+     * send_slot() (which always sets COMMAND_REQ). Structural edits send the same op
+     * inside the acked seq frame instead. */
+    return send_write_no_resp(slot, cable_get_version(slot), op.cmd, op.payload, op.len);
 }
 
 int g2_assign_midicc(int slot, int location, int module_id, int param_idx, int cc_num) {

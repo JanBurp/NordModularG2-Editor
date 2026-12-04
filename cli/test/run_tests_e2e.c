@@ -24,6 +24,7 @@ extern void test_daemon_get_patch_right_after_add_modules(void);
 extern void test_daemon_seq_set_module_mode(void);
 extern void test_daemon_set_slot_key_burst(void);
 extern void test_daemon_patch_edits_read_back(void);
+extern void test_daemon_seq_morph_range_acked(void);
 extern void test_daemon_perf_edits_read_back(void);
 extern void test_daemon_select_param_page_read_back(void);
 extern void test_daemon_store_patch_memory_protect(void);
@@ -64,6 +65,7 @@ int main(void) {
     run_test_silently("test_daemon_seq_set_module_mode",     test_daemon_seq_set_module_mode);
     run_test_silently("test_daemon_set_slot_key_burst",      test_daemon_set_slot_key_burst);
     run_test_silently("test_daemon_patch_edits_read_back",   test_daemon_patch_edits_read_back);
+    run_test_silently("test_daemon_seq_morph_range_acked",   test_daemon_seq_morph_range_acked);
     run_test_silently("test_daemon_perf_edits_read_back",    test_daemon_perf_edits_read_back);
     run_test_silently("test_daemon_select_param_page_read_back", test_daemon_select_param_page_read_back);
     run_test_silently("test_daemon_store_patch_memory_protect", test_daemon_store_patch_memory_protect);

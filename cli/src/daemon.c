@@ -327,6 +327,13 @@ static int execute_seq(cJSON *args) {
             g2_build_set_mutation_lock_op(op, p, s_loc, arg_i(sub,3), arg_i(sub,4));
             n_ops++;
 
+        } else if (strcmp(scmd, "set-morph-range") == 0 && sn >= 8) {
+            /* [cmd, slot, loc, mod, param, range, group, variation]: inside the acked frame, like
+             * the official editor's command-type CMMorphChange (morph clears before a delete) */
+            if (g2_build_set_morph_range_op(op, p, s_loc, arg_i(sub,3), arg_i(sub,4),
+                    arg_i(sub,6), arg_i(sub,5), arg_i(sub,7)) != G2_OK) { ret = G2_ERR_INVALID_PARAM; break; }
+            n_ops++;
+
         } else if (strcmp(scmd, "set-module-uprate") == 0 && sn >= 5) {
             g2_build_set_module_uprate_op(op, p, s_loc, arg_i(sub,3), arg_i(sub,4));
             n_ops++;
@@ -699,26 +706,6 @@ static void execute_cmd(const char *line) {
 		if (slot == SLOT_INVALID) ret = G2_ERR_INVALID_PARAM;
 		else ret = g2_set_morph_range(slot, loc, arg_i(args, 2), arg_i(args, 3),
 		                          group, range, arg_i(args, 6));
-
-	} else if (strcmp(cmd, "set-morph-range-batch") == 0 && n >= 7 && (n - 1) % 6 == 0) {
-		int slot = parse_slot(arg_s(args, 0));
-		if (slot == SLOT_INVALID) { ret = G2_ERR_INVALID_PARAM; } else {
-			int count = (n - 1) / 6;
-			G2MorphEntry *entries = malloc((size_t)count * sizeof(G2MorphEntry));
-			if (!entries) { ret = G2_ERR_NO_MEMORY; } else {
-				for (int j = 0; j < count; j++) {
-					int base = 1 + j * 6;
-					entries[j].location    = parse_location(args, base);
-					entries[j].module_id   = arg_i(args, base + 1);
-					entries[j].param_idx   = arg_i(args, base + 2);
-					entries[j].range       = arg_i(args, base + 3);
-					entries[j].morph_group = arg_i(args, base + 4);
-					entries[j].variation   = arg_i(args, base + 5);
-				}
-				ret = g2_set_morph_range_batch(slot, entries, count);
-				free(entries);
-			}
-		}
 
 	} else if (strcmp(cmd, "copy-variation") == 0 && n >= 3) {
 		int slot = parse_slot(arg_s(args, 0));

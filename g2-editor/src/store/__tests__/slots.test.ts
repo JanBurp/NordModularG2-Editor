@@ -1232,24 +1232,30 @@ describe('module delete zeroes its morph ranges on the device first', () => {
 		] as any;
 		useDeviceStore().status = DeviceStatus.Connected;
 		const sent: string[][] = [];
+		const batches: string[][][] = [];
 		(globalThis as any).window.cli.run = vi.fn(async (cmd: string[]) => void sent.push(cmd));
-		(globalThis as any).window.cli.runBatch = vi.fn(async (cmds: string[][]) => (sent.push(...cmds), []));
-		return { store, patch, sent };
+		(globalThis as any).window.cli.runBatch = vi.fn(async (cmds: string[][]) => (batches.push(cmds), sent.push(...cmds), []));
+		return { store, patch, sent, batches };
 	}
-	const zeroed = ['set-morph-range-batch', 'A', 'va', '1', '3', '0', '5', '1'];
+	const zeroed = ['set-morph-range', 'A', 'va', '1', '3', '0', '5', '1'].join();
+
+	// As the official editor (CMorphMap::GetDeleteModuleMolecules): the clear goes in the delete's own acked frame, first.
+	function expectClearFirstInDeleteBatch(sent: string[][], batches: string[][][]) {
+		const del = batches.find((b) => b.some((c) => c[0] === 'del-module'))!;
+		expect(del.findIndex((c) => c.join() === zeroed)).toBe(0);
+		expect(sent.filter((c) => c[0].startsWith('set-morph-range'))).toHaveLength(1);
+	}
 
 	it('deleteModule', async () => {
-		const { store, sent } = setup();
+		const { store, sent, batches } = setup();
 		await store.deleteModule(1, 'voice');
-		expect(sent.findIndex((c) => c.join() === zeroed.join())).toBeGreaterThanOrEqual(0);
-		expect(sent.findIndex((c) => c.join() === zeroed.join())).toBeLessThan(sent.findIndex((c) => c[0] === 'del-module'));
+		expectClearFirstInDeleteBatch(sent, batches);
 	});
 
 	it('deleteSelection', async () => {
-		const { store, patch, sent } = setup();
+		const { store, patch, sent, batches } = setup();
 		await store.deleteSelection([1], [], 'voice', patch.areas[1].modules, patch.areas[1].cableList);
-		expect(sent.findIndex((c) => c.join() === zeroed.join())).toBeGreaterThanOrEqual(0);
-		expect(sent.findIndex((c) => c.join() === zeroed.join())).toBeLessThan(sent.findIndex((c) => c[0] === 'del-module'));
+		expectClearFirstInDeleteBatch(sent, batches);
 	});
 });
 

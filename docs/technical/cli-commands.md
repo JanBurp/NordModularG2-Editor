@@ -107,8 +107,7 @@ The `g2-cli` tool handles all USB communication with the G2 hardware. All G2 res
 | Command | Arguments | Description |
 |---|---|---|
 | `set-param` | `<slot> <va\|fx\|patch> <module-id> <param-idx> <value> <variation>` | Set module parameter value (variation 0–9; never acked, so a large burst can lose values on the G2) |
-| `set-morph-range` | `<slot> <va\|fx> <module-id> <param-idx> <range> <group> <variation>` | Set a parameter's morph range (range 0 removes the assignment) |
-| `set-morph-range-batch` | `<slot> [<va\|fx> <mod> <param> <range> <group> <variation>]...` | Set multiple morph ranges in one call |
+| `set-morph-range` | `<slot> <va\|fx> <module-id> <param-idx> <range> <group> <variation>` | Set a parameter's morph range (range 0 removes the assignment). Sent realtime, without an answer; inside a daemon `seq` it goes into the acked edit frame instead, as the official editor sends the morph changes of an edit |
 | `select-param` | `<slot> <va\|fx\|patch> <module-id> <param-idx>` | Move the front-panel cursor to a parameter (`0x2F`) |
 | `send-sections` | `<slot> <hex>` | Send whole patch sections (`[type][len16][data]...`, as in a `.pch2`) as one acked edit. The Patch Mutator uses it to write a complete variation |
 | `set-module-labels` | `<slot> <va\|fx\|patch> <module-id> <param-idx> <count> <label>... [<param-idx> <count> <label>...]` | Set the labels of all labelled params of a module (replaces the module's whole list; always pass every label param, the block size is fixed per module type) |

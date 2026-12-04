@@ -86,7 +86,6 @@ static void print_usage(const char *prog) {
     printf("  set-module-mode <slot> <va|fx> <module-id> <param-idx> <value>                                    Set a module mode parameter\n");
     printf("  set-param <slot> <va|fx> <module-id> <param-idx> <value> <variation>                              Set a module parameter value\n");
     printf("  set-morph-range <slot> <va|fx> <module-id> <param-idx> <range> <group> <variation>                Set a parameter's morph range (range 0 removes the assignment)\n");
-    printf("  set-morph-range-batch <slot> [<va|fx> <mod> <par> <range> <group> <variation>]...                 Set multiple morph ranges in one call\n");
     printf("  select-param <slot> <va|fx|patch> <module-id> <param-idx>                                         Move the front-panel cursor to a parameter\n");
     printf("  assign-midicc <slot> <va|fx|patch> <module-id> <param-idx> <cc-num>                               Assign a MIDI CC number to a parameter\n");
     printf("  deassign-midicc <slot> <cc-num>                                                                   Remove a MIDI CC assignment\n");
@@ -783,31 +782,6 @@ static int cmd_set_morph_range(int argc, char **argv, int i) {
     return g2_set_morph_range(slot, location, mod_id, param, group, range, var);
 }
 
-static int cmd_set_morph_range_batch(int argc, char **argv, int i) {
-    int remaining = argc - i - 2;
-    if (remaining < 6 || remaining % 6 != 0) {
-        fprintf(stderr, "Usage: set-morph-range-batch <slot> <fx|va> <module-id> <param-idx> <range> <group> <variation> [...]\n");
-        return 1;
-    }
-    int slot = parse_slot(argv[i + 1]);
-    if (slot == SLOT_INVALID) { fprintf(stderr, "set-morph-range-batch: invalid slot '%s'\n", argv[i + 1]); return 1; }
-    int count = remaining / 6;
-    G2MorphEntry *entries = malloc((size_t)count * sizeof(G2MorphEntry));
-    if (!entries) return G2_ERR_NO_MEMORY;
-    for (int j = 0; j < count; j++) {
-        int base = i + 2 + j * 6;
-        entries[j].location    = parse_location_str(argv[base]);
-        entries[j].module_id   = atoi(argv[base + 1]);
-        entries[j].param_idx   = atoi(argv[base + 2]);
-        entries[j].range       = atoi(argv[base + 3]);
-        entries[j].morph_group = atoi(argv[base + 4]);
-        entries[j].variation   = atoi(argv[base + 5]);
-    }
-    int ret = g2_set_morph_range_batch(slot, entries, count);
-    free(entries);
-    return ret;
-}
-
 static int cmd_get_perf_settings(int argc, char **argv, int i) {
     (void)argc; (void)argv; (void)i;
     cJSON *result = g2_get_perf_settings();
@@ -1174,7 +1148,6 @@ static const cmd_entry_t commands[] = {
     { "select-global-page",    cmd_select_global_page    },
     { "get-global-knobs",      cmd_get_global_knobs      },
     { "set-morph-range",       cmd_set_morph_range       },
-    { "set-morph-range-batch", cmd_set_morph_range_batch },
     { "set-module-labels", cmd_set_module_labels },
     { "set-module-mode",  cmd_set_module_mode  },
     { "set-param",        cmd_set_param        },

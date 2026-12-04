@@ -198,8 +198,8 @@ static int upload_slot_a(daemon_ctx_t *d, const uint8_t *buf, size_t len) {
  * a freshly-booted "empty" state that reports version 0 - isn't guaranteed to be
  * non-empty. Upload a real fixture first so both tests below have a deterministic,
  * non-empty slot A regardless of prior device state. */
-static int upload_fixture_to_slot_a(daemon_ctx_t *d) {
-    FILE *f = fopen("../test-patches/DXBass FM4.pch2", "rb");
+static int upload_file_to_slot_a(daemon_ctx_t *d, const char *path) {
+    FILE *f = fopen(path, "rb");
     if (!f) return -1;
     fseek(f, 0, SEEK_END);
     long fsize = ftell(f);
@@ -212,6 +212,10 @@ static int upload_fixture_to_slot_a(daemon_ctx_t *d) {
     int r = upload_slot_a(d, data, (size_t)fsize);
     free(data);
     return r;
+}
+
+static int upload_fixture_to_slot_a(daemon_ctx_t *d) {
+    return upload_file_to_slot_a(d, "../test-patches/DXBass FM4.pch2");
 }
 
 /* Field `key` ("data" = section bytes as hex, "name", ...) of get-patch A; malloc'd, or NULL. */
@@ -958,7 +962,7 @@ void test_daemon_patch_edits_read_back(void) {
 
     int move_r     = edit_changes_section("move-module", "\"A\",\"va\",\"1\",\"3\",\"50\"", 0x4a);
     int morph_r    = edit_changes_section("set-morph-range", "\"A\",\"va\",\"1\",\"0\",\"77\",\"0\",\"0\"", 0x65);
-    int morph_b_r  = edit_changes_section("set-morph-range-batch", "\"A\",\"va\",\"1\",\"0\",\"-50\",\"0\",\"0\"", 0x65);
+    int morph_s_r  = edit_changes_section("seq", "[\"set-morph-range\",\"A\",\"va\",\"1\",\"0\",\"-50\",\"0\",\"0\"]", 0x65);
     int param_r    = edit_changes_section("set-param", "\"A\",\"va\",\"1\",\"0\",\"13\",\"0\"", 0x4d);
     int copy_var_r = edit_changes_section("copy-variation", "\"A\",\"0\",\"7\"", 0x4d);
     /* uprate: set both states rather than guess the fixture's current one; at least one must change 0x4a */
@@ -985,7 +989,7 @@ void test_daemon_patch_edits_read_back(void) {
     TEST_ASSERT_TRUE_MESSAGE(name_ok, "set-module-name must read back");
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, move_r, "move-module must change the module list");
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, morph_r, "set-morph-range must change the morph parameters");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(1, morph_b_r, "set-morph-range-batch must change the morph parameters");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, morph_s_r, "seq set-morph-range (negative range) must change the morph parameters");
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, param_r, "set-param must change the parameters");
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, copy_var_r, "copy-variation must change the parameters");
     TEST_ASSERT_TRUE_MESSAGE(uprate_ok, "set-module-uprate must change the module list");
@@ -994,6 +998,49 @@ void test_daemon_patch_edits_read_back(void) {
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, uncc_r, "deassign-midicc must answer ok");
     TEST_ASSERT_EQUAL_INT_MESSAGE(cc_before, cc_after, "deassign-midicc must remove the entry again");
     TEST_ASSERT_TRUE_MESSAGE(pname_ok, "set-patch-name must read back");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, restore_r, "teardown: restore slot A to its original patch");
+}
+
+/* Test: set-morph-range inside an acked seq frame, as the official editor sends the morph changes
+ * of a structural edit. Staged so the delete only runs once a standalone in-frame set AND clear
+ * have both read back: deleting a still-morphed module corrupts the G2 until power-off (then it
+ * NACKs adds of types 58-61). Same module/param/group as that bug's minimal repro (RndPattern,
+ * param 3, group 5). Restores slot A afterwards. */
+void test_daemon_seq_morph_range_acked(void) {
+    if (g_daemon_ok != 0) TEST_IGNORE_MESSAGE("G2 device not connected");
+
+    uint8_t *saved_buf = NULL;
+    size_t saved_len = 0;
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, capture_slot_a_patch(&g_daemon, &saved_buf, &saved_len),
+                                  "setup: capture slot A before overwrite");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, upload_file_to_slot_a(&g_daemon, "../test-patches/EmptyPatch.pch2"),
+                                  "setup: upload EmptyPatch to slot A");
+    daemon_wait_ready(&g_daemon);
+
+#define MORPH(r) "[\"set-morph-range\",\"A\",\"va\",\"100\",\"3\",\"" #r "\",\"5\",\"0\"]"
+    int add_r = daemon_cmd("seq", "[\"add-module\",\"A\",\"va\",\"208\",\"100\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"Rnd\"]");
+    int set_r = -1, clear_r = -1, set2_r = -1, del_r = -1, drum_r = -1;
+    if (add_r == 0) set_r = edit_changes_section("seq", MORPH(127), 0x65);
+    if (set_r == 1) clear_r = edit_changes_section("seq", MORPH(0), 0x65);
+    if (clear_r == 1) {
+        set2_r = edit_changes_section("seq", MORPH(127), 0x65);
+        /* one frame: the clear first, then the delete (CMorphMap::GetDeleteModuleMolecules order) */
+        if (set2_r == 1) del_r = daemon_cmd("seq", MORPH(0) ",[\"del-module\",\"A\",\"va\",\"100\"]");
+        /* a NACK here means the delete went out with the morph still set */
+        if (del_r == 0) drum_r = daemon_cmd("seq", "[\"add-module\",\"A\",\"va\",\"58\",\"101\",\"0\",\"5\",\"0\",\"0\",\"0\",\"Drum\"]");
+    }
+#undef MORPH
+
+    int restore_r = restore_slot_a_patch(&g_daemon, saved_buf, saved_len);
+    free(saved_buf);
+    daemon_wait_ready(&g_daemon);
+
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, add_r, "seq add-module RndPattern should be accepted");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, set_r, "seq [set-morph-range 127] must be acked and change the morph section");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, clear_r, "seq [set-morph-range 0] must be acked and change the morph section");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, set2_r, "second seq [set-morph-range 127] must read back");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, del_r, "seq [set-morph-range 0, del-module] should be accepted");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, drum_r, "add DrumSynth (type 58) after the delete must not NACK");
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, restore_r, "teardown: restore slot A to its original patch");
 }
 

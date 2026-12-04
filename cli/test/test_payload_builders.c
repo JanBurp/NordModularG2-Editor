@@ -80,6 +80,25 @@ void test_build_set_mutation_lock_payload(void) {
     ASSERT_OP(0x90, want_off);
 }
 
+/* CMMorphChange: loc, module, param, group, |range|, range<0, variation. */
+void test_build_set_morph_range_payload(void) {
+    uint8_t buf[8] = {0}; G2Op op;
+    TEST_ASSERT_EQUAL_INT(G2_OK, g2_build_set_morph_range_op(&op, buf, 1, 22, 3, 5, 127, 0));
+    const uint8_t want[] = {1, 22, 3, 5, 127, 0, 0};
+    ASSERT_OP(0x43, want);
+    TEST_ASSERT_EQUAL_INT(G2_OK, g2_build_set_morph_range_op(&op, buf, 0, 7, 1, 2, -50, 9));
+    const uint8_t want_neg[] = {0, 7, 1, 2, 50, 1, 9};
+    ASSERT_OP(0x43, want_neg);
+}
+
+void test_build_set_morph_range_rejects_out_of_range(void) {
+    uint8_t buf[8] = {0}; G2Op op;
+    TEST_ASSERT_EQUAL_INT(G2_ERR_INVALID_PARAM, g2_build_set_morph_range_op(&op, buf, 2, 1, 1, 0, 50, 0));
+    TEST_ASSERT_EQUAL_INT(G2_ERR_INVALID_PARAM, g2_build_set_morph_range_op(&op, buf, 1, 1, 1, 8, 50, 0));
+    TEST_ASSERT_EQUAL_INT(G2_ERR_INVALID_PARAM, g2_build_set_morph_range_op(&op, buf, 1, 1, 1, 0, -128, 0));
+    TEST_ASSERT_EQUAL_INT(G2_ERR_INVALID_PARAM, g2_build_set_morph_range_op(&op, buf, 1, 1, 1, 0, 50, 10));
+}
+
 /* CMModuleName: loc, module, then the name - NUL-terminated below 16 chars. */
 void test_build_set_module_label_payload(void) {
     uint8_t buf[20] = {0}; G2Op op;
