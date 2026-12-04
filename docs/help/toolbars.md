@@ -21,13 +21,11 @@ description: "The toolbars of the Nord Modular G2 Editor: performance and slots,
 
 ## Extended Toolbar
 
-⌘/Ctrl T cycles it: hidden → version 1 → version 2. Its items can be [edited](workspace#editable-toolbars) <span class="badge-new">new</span>, separately for each version.
+⌘/Ctrl T cycles it: hidden → version 1 → version 2. Its items can be [edited](workspace#editable-toolbars) for each version.
 
-**Version 1**: Undo/Redo, **New** (empty patch), **Init 1/2** (your init patches, see [Files](files)), the module picker (drag a module onto the patch, Tab: next category), [load meter](cpu), [Mini Mutator](patch-mutator#mini-mutator) and the [Morph Groups](morphs).
+Default Extended Toolbars look like this:
 
 <Shot name="extended-toolbar" alt="Extended Toolbar, version 1" />
-
-**Version 2** <span class="badge-new">new</span>: the [Parameter Pages](parameter-pages) instead of the module picker and Mini Mutator.
 
 <Shot name="extended-toolbar-2" alt="Extended Toolbar, version 2" />
 

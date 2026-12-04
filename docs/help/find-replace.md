@@ -5,22 +5,26 @@ description: "Find & Replace in Nord Modular G2 patches: search modules, paramet
 
 # Find & Replace <span class="badge-new ignore-header">new</span>
 
+## Basic
+
 Find modules, parameters and labels in the focused patch, then rename them or set their values in one go. **Tools → Find & Replace** (⌥⌘/Ctrl F).
 
 <Shot name="find-replace" alt="Find & Replace bar" />
 
-Modules without a match are dimmed; found names are highlighted and found parameters get a white frame. The found modules are selected, so Delete, Copy, Move and Colour work on them (move the mouse onto the patch first, so the keys don't go to Find).
+Modules without a match are dimmed; found names are highlighted and found parameters get a white frame. The found modules are selected, so Delete, Copy, Move and Colour work on them (move the mouse onto the patch first).
 
 <Shot name="find-replace-canvas" alt="Found modules highlighted on the canvas" />
 
 | Do | Result |
 |---|---|
-| Scope buttons | Search **Modules (name)**, **Modules (type)** (OscB, FltLP…), **Params** (names and values), **Labels** (switch labels), **Morph** (Morph Group labels) |
+| Scope buttons | Search **Modules (name)**, **Modules (type)**, **Params** (names and values), **Labels** (switch labels), **Morph** (Morph Group labels) |
 | **Aa** · **.\*** | Match case · regular expression |
 | Enter / Shift+Enter (in Find) | Next / previous match (also ▲ ▼) |
 | Enter (in Replace) | Replace the current match, go to the next |
-| **Replace All** | Replace all matches (one undo step) |
+| **Replace All** | Replace all matches |
 | Tab · Esc | Jump between Find and Replace · empty both |
+
+**Replace** and **Replace All** are each one undo step.
 
 The counter shows the matches per area and kind, e.g. `Voice 2/1   FX 0/0   Morph 1`; hover it to see which is which.
 
@@ -31,9 +35,7 @@ The counter shows the matches per area and kind, e.g. `Voice 2/1   FX 0/0   Morp
 | `Attack >#64` | `#64` | Sets every Attack above raw value 64 to 64 |
 | `Lead & Kbt =Off` | `On` | Turns Kbt on in the modules named Lead |
 
-## Reference
-
-### Finding parameters by value
+## Finding parameters by value
 
 With **Params** on, add a condition after a parameter name. A condition limits the search to parameters, and works on the values of the current variation.
 
@@ -51,7 +53,7 @@ The operators are `=`, `!=`, `<`, `>`, `<=` and `>=`. Several conditions must al
 
 `=` and `!=` compare to the precision you type: `=554` finds 554.40Hz, `=0.55kHz` too. `<` and `>` compare exactly: `>1kHz` finds 1.047kHz. Without a unit, a number counts in Hz or ms: `>500` finds 554.40Hz and 1.32kHz, `>200` finds 1.2s.
 
-### Combining searches
+## Combining searches
 
 Put spaces around `&` and `|`. Without spaces they are normal characters, so `S&H` is found as a name.
 
@@ -74,11 +76,7 @@ Some things to know:
 - Morph Group labels do not belong to a module, so a search with `&` never finds them.
 - Put value conditions in a part of their own after `type:` or `name:`: `type:Osc & >#64`, not `type:Osc >#64`.
 
-### Replacing
-
-**Replace** and **Replace All** are each one undo step.
-
-#### Names and labels
+## Replace names & labels
 
 The found text is replaced by the text in Replace:
 
@@ -87,7 +85,7 @@ The found text is replaced by the text in Replace:
 
 The G2 stores module names up to 16 characters and labels up to 7, plain ASCII only, and a module name can't be empty. Names that don't fit are skipped and listed in a message.
 
-#### Parameter values
+## Replace parameter values
 
 | Replace | Sets |
 |---|---|

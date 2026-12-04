@@ -5,7 +5,7 @@ description: "Short, visual help for the Nord Modular G2 Editor: modules, cables
 
 # Help
 
-Short, visual help. It mostly works like the original Clavia editor; <span class="badge-new">new</span> marks what this editor adds. In the editor, the status bar always shows what you can do with the item under the mouse; click it for all keyboard shortcuts.
+Short, visual help. Most things works like the original Clavia editor; <span class="badge-new">new</span> marks what this editor adds.
 
 ## Basics
 

@@ -6,7 +6,7 @@ description: "The 8 variations of a Nord Modular G2 patch: select, reset and cop
 
 Each patch has 8 variations of its parameter values and morphs. Select one with **1–8** in the [patch toolbar](toolbars#patch) or the keys 1–8; **INIT** resets the current one.
 
-<Shot name="patch-toolbar" alt="Patch toolbar with the variation buttons" />
+<Shot name="variation-buttons" alt="Variation buttons" width="340px" />
 
 ## Copy to Variations <span class="badge-new ignore-header">new</span> {#copy-to-variations}
 

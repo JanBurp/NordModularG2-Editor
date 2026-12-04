@@ -6,7 +6,7 @@ description: Free, open-source editor for the Clavia Nord Modular G2 synthesizer
 
 # Nord Modular G2 Editor
 
-A free and open-source patch editor for the Clavia Nord Modular G2 synthesizer (G2 Engine, G2 Keyboard and G2X). For modern macOS, Windows and Linux.
+A free and open-source patch editor for the Clavia Nord Modular G2 synthesizer (G2 Engine, G2 Keyboard and G2X). For macOS, Windows and Linux.
 
 <Shot name="home" alt="Nord Modular G2 Editor with a Nord Modular G2" />
 
@@ -21,7 +21,7 @@ A free and open-source patch editor for the Clavia Nord Modular G2 synthesizer (
 
 - **Familiar:** looks and works like the original Clavia editor.
 - **Runs today:** on current macOS, Windows, Linux and Raspberry Pi.
-- **Improved:** extras the original editor does not have, such as a Bank Organizer, Find & Replace, VU meters, MIDI control of the editor and a Library. See the <span class="badge-new">new</span> items in the [Help](help/).
+- **Improved:** extras such as a Bank Organizer, Find & Replace, VU meters, MIDI control the editor, a Library and more. See the <span class="badge-new">new</span> items in the [Help](help/).
 - **Free and open source.**
 
 ## What's new

@@ -48,6 +48,11 @@ test('connected', async () => {
 		await menu('toggle-browser');
 		await sidePanel(page).getByText('Patches', { exact: true }).first().click();
 		await page.waitForTimeout(2000);
+		// Only Patch Bank 7 open
+		const collapseAll = sidePanel(page).getByTitle('Collapse All').first();
+		if (await collapseAll.isVisible()) await collapseAll.click();
+		await sidePanel(page).getByText('Bank 7', { exact: true }).click();
+		await page.waitForTimeout(300);
 		await shoot(page, 'browser', sidePanel(page), { pad: CONTEXT });
 
 		for (const [action, name] of [
@@ -62,6 +67,9 @@ test('connected', async () => {
 		await menu('toggle-bank-organizer');
 		await expect(page.getByTestId('bank-organizer')).toBeVisible();
 		await page.waitForTimeout(2000);
+		await page.getByTestId('bank-grid-left').getByRole('combobox').selectOption('7');
+		await page.getByTestId('bank-grid-right').getByRole('combobox').selectOption('2');
+		await page.waitForTimeout(500);
 		await shoot(page, 'bank-organizer');
 		await menu('toggle-bank-organizer');
 	} finally {

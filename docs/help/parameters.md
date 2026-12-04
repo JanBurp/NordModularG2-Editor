@@ -4,6 +4,10 @@ description: "Change Nord Modular G2 module parameters: drag, mouse wheel, arrow
 
 # Parameters
 
+## Editing
+
+<Shot name="set-value" alt="Set Value dialog" width="420px" />
+
 | Do | Result |
 |---|---|
 | Drag / mouse wheel | Change the value (Shift-drag: fine) |
@@ -13,8 +17,15 @@ description: "Change Nord Modular G2 module parameters: drag, mouse wheel, arrow
 | Shift-click / = | Type a value in its own units (Hz, ms, note…) |
 | Right-click | Morph, MIDI CC, Parameter Page, copy to variations |
 
-<Shot name="set-value" alt="Set Value dialog" width="420px" />
 
-Hold **F5** to show all values, **F6** morph groups, **F7** Parameter Page assignments, **F8** MIDI CCs.
+## Showing
 
 <Shot name="param-values" alt="Values shown with F5" width="410px" />
+
+| Hold | Shows |
+|---|---|
+| F5 | All values |
+| F6 | Morph groups |
+| F7 | Parameter Page assignments |
+| F8 | MIDI CCs |
+

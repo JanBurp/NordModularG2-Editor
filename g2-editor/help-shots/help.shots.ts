@@ -169,11 +169,8 @@ test('hidden-modules', async ({ page, sendMenuAction }) => {
 });
 
 test('library', async ({ app, page, sendMenuAction }) => {
-	const lib = path.join(await userData(app), 'library');
-	for (const [group, files] of Object.entries({ Synths: [ANALOGUE, BASICS], '': [WELCOME] })) {
-		fs.mkdirSync(path.join(lib, group), { recursive: true });
-		for (const f of files) fs.copyFileSync(path.join(TEST_PATCHES, f), path.join(lib, group, f));
-	}
+	// A few small building blocks (from a real library), in two groups
+	fs.cpSync(path.join(__dirname, 'library'), path.join(await userData(app), 'library'), { recursive: true });
 	await sendMenuAction('new-patch');
 	await sendMenuAction('toggle-library');
 	await expect(page.getByTestId('library-pane')).toBeVisible();
@@ -234,6 +231,6 @@ test('find-replace', async ({ page, sendMenuAction, mockOpenPatch }) => {
 	await sendMenuAction('toggle-search-replace');
 	await page.getByTestId('search-term').fill('osc');
 	await page.waitForTimeout(300);
-	await shoot(page, 'find-replace', [page.getByTestId('search-term'), page.getByTestId('search-replace-all'), page.getByTestId('search-close')], { pad: 8 });
+	await shoot(page, 'find-replace', [page.getByTestId('search-term'), page.getByTestId('search-replace-all'), page.getByTestId('search-count')], { pad: 8 });
 	await shoot(page, 'find-replace-canvas', await canvas(page).locator('[data-module-short]').all(), { pad: 4 });
 });

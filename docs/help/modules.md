@@ -4,9 +4,27 @@ description: Add, move, copy, rename and replace modules in the Nord Modular G2 
 
 # Modules
 
-Drag a module from the module picker (toolbar) or the **Modules** panel (⌘/Ctrl L) onto the patch.
+## Adding modules
+
+Drag a module from the module picker in the toolbar onto the patch. Click a category to show its modules; hovering an icon shows the module.
+
+<Shot name="module-picker" alt="Module picker in the toolbar" />
+
+Or right-click an empty spot of the patch and choose a module: it is added at that spot.
+
+<Shot name="add-module-menu" alt="Add a module with a right-click on the patch" width="300px" />
+
+Or drag it from the **Modules** panel (⌘/Ctrl L).
 
 <Shot name="modules-pane" alt="Modules panel" width="300px" />
+
+### Quick add <span class="badge-new ignore-header">new</span> {#quick-add}
+
+Press **M**, or double-click an empty spot of the patch area, type a part of the name, and press Enter.
+
+<Shot name="patching-quickadd" alt="Quick add popup" width="360px" />
+
+## Editing modules
 
 | Do | Result |
 |---|---|
@@ -20,14 +38,7 @@ Drag a module from the module picker (toolbar) or the **Modules** panel (⌘/Ctr
 <Shot name="patching-module-menu" alt="Module context menu" width="300px" />
 
 - **Replace Module** (or the small corner triangle) swaps a module in place, keeping the cables that still fit.
-- Two extra modules, Driver and Resonator, are hidden by default: see [Hidden modules](hidden-modules). <span class="badge-new">new</span>
 - **Save Selection to Library…** keeps the selection as a [building block](library). <span class="badge-new">new</span>
-
-## Quick add <span class="badge-new ignore-header">new</span> {#quick-add}
-
-Press **M**, or double-click an empty spot of the patch area, type a part of the name, and press Enter.
-
-<Shot name="patching-quickadd" alt="Quick add popup" width="360px" />
 
 ## Module help
 

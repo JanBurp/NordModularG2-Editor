@@ -163,17 +163,35 @@ html:not(.dark) .shot-dark {
 .badge-new {
 	display: inline-block;
 	margin-left: 6px;
-	padding: 0 6px;
-	border-radius: 8px;
-	background: var(--vp-c-brand-soft);
-	color: var(--vp-c-brand-1);
-	font-size: 0.7em;
-	font-weight: 600;
-	line-height: 1.6;
+	padding: 1px 8px;
+	border-radius: 10px;
+	background: var(--vp-button-brand-bg);
+	color: var(--vp-button-brand-text);
+	font-size: 0.8em;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	line-height: 1.5;
 	vertical-align: middle;
+}
+.dark .badge-new {
+	color: #fff;
 }
 
 /* Tables: no zebra striping, only the header row is coloured */
 .vp-doc tr:nth-child(2n) {
 	background-color: var(--vp-c-bg);
+}
+
+/* The top menu doesn't fit between 768px (where VitePress shows it) and ~900px: the page got a horizontal
+   scrollbar. Keep the hamburger menu up to VitePress's next breakpoint (960px). */
+@media (min-width: 768px) and (max-width: 959px) {
+	.VPNavBarMenu {
+		display: none !important;
+	}
+	.VPNavBarHamburger {
+		display: flex !important;
+	}
+	.VPNavScreen {
+		display: block !important;
+	}
 }
