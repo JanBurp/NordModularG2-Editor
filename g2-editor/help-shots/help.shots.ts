@@ -224,6 +224,8 @@ test('midi', async ({ page, sendMenuAction, mockOpenPatch }) => {
 	const profile = page.getByTestId('midi-profile').first();
 	await expect(profile).toBeVisible();
 	await shoot(page, 'midi', profile, { pad: 6 });
+	await profile.getByTestId('midi-assignments').click();
+	await shoot(page, 'midi-assignments', profile.locator('table').first(), { pad: 6 });
 });
 
 test('find-replace', async ({ page, sendMenuAction, mockOpenPatch }) => {

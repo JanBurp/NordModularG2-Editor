@@ -5,7 +5,7 @@ description: "Short, visual help for the Nord Modular G2 Editor: modules, cables
 
 # Help
 
-Short, visual help. Most things works like the original Clavia editor; <span class="badge-new">new</span> marks what this editor adds.
+Short, visual help. Most things works like the original Clavia editor; <span class="badge-new">new</span> marks what this editor adds compared to the Clavia editor.
 
 ## Basics
 

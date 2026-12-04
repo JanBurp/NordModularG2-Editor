@@ -1,197 +1,214 @@
 /* Editor colours: keep in sync with g2-editor/src/style.css (@theme and the dark media query).
    Tailwind's neutral scale is used for the dark surfaces, as in the editor. */
 :root {
-	--g2-surface-0: #dbd7cf;
-	--g2-surface-1: #e6e2da;
-	--g2-surface-2: #f2efe7;
-	--g2-surface-3: #cac5ba;
-	--g2-line-subtle: #cac5ba;
-	--g2-line-default: #b0aa9c;
-	--g2-content-primary: #1d1d1d;
-	--g2-content-secondary: #6e6e6e;
-	--g2-content-muted: #9b9b9b;
-	--g2-input: #8dd0e4;
-	--g2-link: #175e72;
-	--g2-accent: #6b3fa0;
-	--g2-danger: #b42318;
+  --g2-surface-0: #dbd7cf;
+  --g2-surface-1: #e6e2da;
+  --g2-surface-2: #f2efe7;
+  --g2-surface-3: #cac5ba;
+  --g2-line-subtle: #cac5ba;
+  --g2-line-default: #b0aa9c;
+  --g2-content-primary: #1d1d1d;
+  --g2-content-secondary: #6e6e6e;
+  --g2-content-muted: #9b9b9b;
+  --g2-input: #8dd0e4;
+  --g2-link: #175e72;
+  --g2-accent: #6b3fa0;
+  --g2-danger: #b42318;
 }
 
 .dark {
-	--g2-surface-0: oklch(20.5% 0 0); /* neutral-900 */
-	--g2-surface-1: oklch(26.9% 0 0); /* neutral-800 */
-	--g2-surface-2: oklch(37.1% 0 0); /* neutral-700 */
-	--g2-surface-3: oklch(43.9% 0 0); /* neutral-600 */
-	--g2-line-subtle: oklch(37.1% 0 0);
-	--g2-line-default: oklch(55.6% 0 0); /* neutral-500 */
-	--g2-content-primary: oklch(97% 0 0); /* neutral-100 */
-	--g2-content-secondary: oklch(70.8% 0 0); /* neutral-400 */
-	--g2-content-muted: oklch(55.6% 0 0);
-	--g2-input: #37c0c2;
-	--g2-link: #37c0c2;
-	--g2-accent: #b794f4;
-	--g2-danger: #f87171;
+  --g2-surface-0: oklch(20.5% 0 0); /* neutral-900 */
+  --g2-surface-1: oklch(26.9% 0 0); /* neutral-800 */
+  --g2-surface-2: oklch(37.1% 0 0); /* neutral-700 */
+  --g2-surface-3: oklch(43.9% 0 0); /* neutral-600 */
+  --g2-line-subtle: oklch(37.1% 0 0);
+  --g2-line-default: oklch(55.6% 0 0); /* neutral-500 */
+  --g2-content-primary: oklch(97% 0 0); /* neutral-100 */
+  --g2-content-secondary: oklch(70.8% 0 0); /* neutral-400 */
+  --g2-content-muted: oklch(55.6% 0 0);
+  --g2-input: #37c0c2;
+  --g2-link: #37c0c2;
+  --g2-accent: #b794f4;
+  --g2-danger: #f87171;
 }
 
 :root,
 .dark {
-	--vp-c-bg: var(--g2-surface-1);
-	--vp-c-bg-alt: var(--g2-surface-0);
-	--vp-c-bg-elv: var(--g2-surface-2);
-	--vp-c-bg-soft: var(--g2-surface-2);
-	--vp-c-divider: var(--g2-line-subtle);
-	--vp-c-border: var(--g2-line-default);
-	--vp-c-gutter: var(--g2-line-subtle);
-	--vp-c-text-1: var(--g2-content-primary);
-	--vp-c-text-2: var(--g2-content-secondary);
-	--vp-c-text-3: var(--g2-content-muted);
-	--vp-c-brand-1: var(--g2-link);
-	--vp-c-brand-2: color-mix(in oklab, var(--g2-link) 80%, var(--g2-content-primary));
-	--vp-c-brand-3: var(--g2-link);
-	--vp-c-brand-soft: color-mix(in oklab, var(--g2-input) 25%, transparent);
-	--vp-c-tip-1: var(--g2-link);
-	--vp-c-important-1: var(--g2-accent);
-	--vp-c-danger-1: var(--g2-danger);
-	--vp-code-bg: var(--g2-surface-2);
-	--vp-sidebar-bg-color: var(--g2-surface-0);
-	--vp-nav-bg-color: var(--g2-surface-1);
-	--vp-home-hero-name-color: var(--g2-content-primary);
-	--vp-button-brand-bg: var(--g2-input);
-	--vp-button-brand-hover-bg: color-mix(in oklab, var(--g2-input) 85%, white);
-	--vp-button-brand-active-bg: var(--g2-input);
-	--vp-button-brand-text: #000;
-	--vp-button-brand-hover-text: #000;
-	--vp-button-brand-active-text: #000;
+  --vp-c-bg: var(--g2-surface-1);
+  --vp-c-bg-alt: var(--g2-surface-0);
+  --vp-c-bg-elv: var(--g2-surface-2);
+  --vp-c-bg-soft: var(--g2-surface-2);
+  --vp-c-divider: var(--g2-line-subtle);
+  --vp-c-border: var(--g2-line-default);
+  --vp-c-gutter: var(--g2-line-subtle);
+  --vp-c-text-1: var(--g2-content-primary);
+  --vp-c-text-2: var(--g2-content-secondary);
+  --vp-c-text-3: var(--g2-content-muted);
+  --vp-c-brand-1: var(--g2-link);
+  --vp-c-brand-2: color-mix(
+    in oklab,
+    var(--g2-link) 80%,
+    var(--g2-content-primary)
+  );
+  --vp-c-brand-3: var(--g2-link);
+  --vp-c-brand-soft: color-mix(in oklab, var(--g2-input) 25%, transparent);
+  --vp-c-tip-1: var(--g2-link);
+  --vp-c-important-1: var(--g2-accent);
+  --vp-c-danger-1: var(--g2-danger);
+  --vp-code-bg: var(--g2-surface-2);
+  --vp-sidebar-bg-color: var(--g2-surface-0);
+  --vp-nav-bg-color: var(--g2-surface-1);
+  --vp-home-hero-name-color: var(--g2-content-primary);
+  --vp-button-brand-bg: var(--g2-input);
+  --vp-button-brand-hover-bg: color-mix(in oklab, var(--g2-input) 85%, white);
+  --vp-button-brand-active-bg: var(--g2-input);
+  --vp-button-brand-text: #000;
+  --vp-button-brand-hover-text: #000;
+  --vp-button-brand-active-text: #000;
 }
 
 /* Screenshots: show the one for the active theme */
 .shot {
-	margin: 16px 0;
+  margin: 16px 0;
 }
 .shot img {
-	max-width: 100%;
-	border: 1px solid var(--vp-c-divider);
-	border-radius: 4px;
+  max-width: 100%;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 4px;
 }
 .shot figcaption {
-	font-size: 0.85em;
-	color: var(--vp-c-text-2);
+  font-size: 0.85em;
+  color: var(--vp-c-text-2);
 }
 .dark .shot-light,
 html:not(.dark) .shot-dark {
-	display: none;
+  display: none;
 }
 
 /* Help index: grid of feature cards */
 .help-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-	gap: 12px;
-	margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
 }
 .help-grid a {
-	display: block;
-	padding: 10px;
-	border: 1px solid var(--vp-c-divider);
-	border-radius: 6px;
-	background: var(--vp-c-bg-soft);
-	color: var(--vp-c-text-1);
-	text-decoration: none;
-	font-size: 0.9em;
-	line-height: 1.4;
+  display: block;
+  padding: 10px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  text-decoration: none;
+  font-size: 0.9em;
+  line-height: 1.4;
 }
 .help-grid a:hover {
-	border-color: var(--vp-c-brand-1);
+  border-color: var(--vp-c-brand-1);
 }
 .help-grid a strong {
-	display: block;
-	color: var(--vp-c-brand-1);
+  display: block;
+  color: var(--vp-c-brand-1);
 }
 .help-grid .shot {
-	margin: 0 0 8px;
+  margin: 0 0 8px;
 }
 
 /* Buttons on the home page */
 .vp-doc .buttons {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px;
-	margin: 32px 0 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 32px 0 16px;
 }
 .vp-doc .btn {
-	padding: 6px 16px;
-	border: 1px solid var(--vp-c-border);
-	border-radius: 4px;
-	background: var(--g2-surface-2);
-	color: var(--vp-c-text-1);
-	font-weight: 500;
-	text-decoration: none;
+  padding: 6px 16px;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 4px;
+  background: var(--g2-surface-2);
+  color: var(--vp-c-text-1);
+  font-weight: 500;
+  text-decoration: none;
 }
 .vp-doc .btn:hover {
-	background: var(--g2-surface-3);
+  background: var(--g2-surface-3);
 }
 .vp-doc .btn-primary {
-	background: var(--g2-input);
-	border-color: var(--g2-input);
-	color: #000;
+  background: var(--g2-input);
+  border-color: var(--g2-input);
+  color: #000;
 }
 .vp-doc .btn-primary:hover {
-	background: var(--vp-button-brand-hover-bg);
+  background: var(--vp-button-brand-hover-bg);
 }
 .help-grid .shot img {
-	width: 100%;
-	aspect-ratio: 16 / 10;
-	object-fit: cover;
-	object-position: top left;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top left;
 }
 
 /* Screenshots side by side (e.g. the three settings sections) */
 .shot-row {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-	gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
 }
 .shot-row .shot {
-	margin: 0;
+  margin: 0;
 }
 .help-grid .shot-contain img {
-	object-fit: contain;
-	object-position: center;
-	background: var(--vp-c-bg);
+  object-fit: contain;
+  object-position: center;
+  background: var(--vp-c-bg);
 }
 
 /* "new": what this editor adds to the original Clavia editor (pages, sections, sidebar) */
 .badge-new {
-	display: inline-block;
-	margin-left: 6px;
-	padding: 1px 8px;
-	border-radius: 10px;
-	background: var(--vp-button-brand-bg);
-	color: var(--vp-button-brand-text);
-	font-size: 0.8em;
-	font-weight: 700;
-	letter-spacing: 0.02em;
-	line-height: 1.5;
-	vertical-align: middle;
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--vp-button-brand-bg);
+  color: var(--vp-button-brand-text);
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  vertical-align: middle;
 }
 .dark .badge-new {
-	color: #fff;
+  color: #fff;
 }
 
 /* Tables: no zebra striping, only the header row is coloured */
 .vp-doc tr:nth-child(2n) {
-	background-color: var(--vp-c-bg);
+  background-color: var(--vp-c-bg);
+}
+
+/* Header row and sub-section rows (`| **Title** | |`): same, emphasised style */
+.vp-doc th,
+.vp-doc
+  tr:has(> td:first-child > strong:only-child):has(> td:last-child:empty)
+  > td {
+  background-color: var(--vp-c-default-soft);
+  color: var(--vp-c-text-1);
+  font-weight: 600;
+}
+.vp-doc th {
+  font-size: 1.2rem;
 }
 
 /* The top menu doesn't fit between 768px (where VitePress shows it) and ~900px: the page got a horizontal
    scrollbar. Keep the hamburger menu up to VitePress's next breakpoint (960px). */
 @media (min-width: 768px) and (max-width: 959px) {
-	.VPNavBarMenu {
-		display: none !important;
-	}
-	.VPNavBarHamburger {
-		display: flex !important;
-	}
-	.VPNavScreen {
-		display: block !important;
-	}
+  .VPNavBarMenu {
+    display: none !important;
+  }
+  .VPNavBarHamburger {
+    display: flex !important;
+  }
+  .VPNavScreen {
+    display: block !important;
+  }
 }

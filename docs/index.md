@@ -21,7 +21,8 @@ A free and open-source patch editor for the Clavia Nord Modular G2 synthesizer (
 
 - **Familiar:** looks and works like the original Clavia editor.
 - **Runs today:** on current macOS, Windows, Linux and Raspberry Pi.
-- **Improved:** extras such as a Bank Organizer, Find & Replace, VU meters, MIDI control the editor, a Library and more. See the <span class="badge-new">new</span> items in the [Help](help/).
+- **Extra tools:** such as a [Bank Organizer](help/bank-organizer), [Find & Replace](help/find-replace), [VU meters](help/vu-meters), a [Library](help/library) and more. See the <span class="badge-new">new</span> items in the [Help](help/).
+- **Finetune the editor:** a lot of [Editor Settings](help/options.md) to make this editor fits your workflow and faster patching. Even [MIDI settings](help/editor-midi-control) for controlling the editor.
 - **Free and open source.**
 
 ## What's new

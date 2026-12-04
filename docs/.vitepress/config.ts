@@ -131,7 +131,6 @@ export default defineConfig({
 				['Workspace', 'workspace', NEW],
 				['Editor options', 'options'],
 			]),
-			{ text: 'Other Editors', link: '/alternatives' },
 			{
 				text: 'Contributing',
 				link: '/contributing/',

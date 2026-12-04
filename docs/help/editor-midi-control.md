@@ -39,7 +39,12 @@ The channels are the slot and Global channels from the G2's Synth Settings. The 
 
 ## Controllers assignments
 
-Here you can assign MIDI commands to control the editor or standard patch parameters. You can choose a lot of functions, to make it easier to find what you need the functions are split into groups **Patch**, **Clock**, **Global**, **Focus**, **Morph**, **Parameter Pages**, **Slots**, **Variations**, **Patch Settings**, **Adjuster**, **Sequencer Adjuster**, **Mini Mutator**, **Mutator** and **Editor**. Its columns are **Channel**, **Type** (CC or Note), **CC / Note** number and **Mode**. A learned assignment takes the channel the controller sent on, so one profile can mix channels. Every assignment can be edited afterwards.
+Here you can assign MIDI commands to control the editor or standard patch parameters. There are a lot of possible functions, to make it easier to find what you need the functions are split into groups **Patch**, **Clock**, **Global**, **Focus**, **Morph**, **Parameter Pages**, **Slots**, **Variations**, **Patch Settings**, **Adjuster**, **Sequencer Adjuster**, **Mini Mutator**, **Mutator** and **Editor**.
+
+<Shot name="midi-assignments" alt="The assignments table" width="480px" />
+
+A learned assignment takes the channel the controller sent on, so one profile can mix channels. Every assignment can be edited afterwards.
+
 
 | Mode | Use for |
 |---|---|
@@ -47,15 +52,15 @@ Here you can assign MIDI commands to control the editor or standard patch parame
 | Pickup | Ordinary knobs: the value only follows once the knob passes the current value (no jumps). |
 | Rel. 2s compl. / Rel. offset 64 / Rel. sign bit | Endless encoders. Learn picks Rel. 2s compl. or Rel. offset 64 automatically when the first two turns repeat an encoder step; set Rel. sign bit by hand. Check your controller's manual if the direction is wrong. |
 
-The editor sends values back on the MIDI Out port, so motorised faders, LED rings and button LEDs follow the editor. **Focused parameter** is the parameter the arrow keys change, on the canvas or a toolbar knob (Morph Groups, Parameter Pages, Patch Level); when the focus moves, the controller receives the new parameter's value. **Play notes** plays the G2's keyed slots, and the Virtual Keyboard shows the notes. The G2 takes only one note at a time over USB, so this is mono with last-note priority: the newest held key sounds, and releasing it falls back to the newest key still held. The G2 plays these notes at full velocity. To let a patch follow the controller's velocity, name a module **Velocity** in its Voice area (for example a Constant): just before each note it gets the key's velocity as its first parameter.
+The editor sends values back on the MIDI Out port, so motorised faders, LED rings and button LEDs follow the editor.
+
+> **Tip**: **Focused parameter** is the parameter that has focus; when the focus moves, the controller receives the new parameter's value. With this you can have fast way of editing a patch with a MIDI controller with just one endless encoder.
 
 A `.g2midi` file is named after its profile. On loading, the file name becomes the profile name, and a profile with the same name is replaced (it keeps its checkbox state), so an edited file can be imported again.
 
-With several G2s open, controllers drive the device window that was focused last; that stays so while another application, such as a DAW, is in front.
+> **Note:**: With several G2s open, controllers drive the device window that was focused last; that stays so while another application, such as a DAW, is in front.
 
-## Setups
-
-**A controller connected to the computer:** pick its ports in a profile. Nothing else is needed.
+## DAW
 
 **Through a DAW:** the editor can only use ports that already exist, so create a virtual MIDI port that both the DAW and the editor use:
 
