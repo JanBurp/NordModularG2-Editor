@@ -83,7 +83,7 @@ const few = (xs: string[]) => (xs.length > 4 ? `${xs.slice(0, 4).join(', ')} (+$
 const paramKey = (line: string) => line.split('=')[0];
 
 /** Param keys whose editor lines differ between two snapshots: values the G2 is still moving (e.g. by MIDI CC). */
-function movingParams(before: SlotState, after: SlotState): Set<string> {
+export function movingParams(before: SlotState, after: SlotState): Set<string> {
 	const out = new Set<string>();
 	for (const a of ['va', 'fx'] as const) {
 		const b = new Set(before[a].params);
@@ -120,10 +120,16 @@ export function diffStates(editor: SlotState, device: SlotState, ignoreParams = 
 export async function checkConsistency(page: Page): Promise<{ slot: string; diffs: string[] }> {
 	const slot = await focusedSlot(page);
 	let diffs: string[] = [];
+	// Every param the editor saw move across both attempts (e.g. by a MIDI CC loopback).
+	const moving = new Set<string>();
+	let before = await renderedState(page, slot);
 	for (let attempt = 0; attempt < 2; attempt++) {
 		if (attempt) await sleep(3000);
 		const device = deviceState(await cliRun(page, ['get-patch', slot]));
-		diffs = diffStates(await renderedState(page, slot), device);
+		const after = await renderedState(page, slot);
+		for (const k of movingParams(before, after)) moving.add(k);
+		before = after;
+		diffs = diffStates(after, device, moving);
 		if (diffs.length === 0 || (await focusedSlot(page)) !== slot) return { slot, diffs: [] };
 	}
 	return { slot, diffs };

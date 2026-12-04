@@ -138,8 +138,7 @@ function locationStr01(location: 0 | 1): 'fx' | 'va' {
 	return location === 0 ? 'fx' : 'va';
 }
 
-// Builds the CLI set-morph-range command tuple. Arg order (range before group) matches
-// sendCoalesced/armParamEcho's assumption (see below) that cmd[5] is the value being echoed.
+// Builds the CLI set-morph-range command tuple.
 function setMorphRangeCmd(
 	slot: SlotLabel,
 	location: 0 | 1,
@@ -243,35 +242,8 @@ function isSameMeter(k: ParamPageAssignment, m: MeterTarget): boolean {
 const _paramInFlight = new Set<string>();
 const _paramPending = new Map<string, string[]>();
 
-// Best-effort confirmation that a set-morph-range actually reached the device: the G2
-// echoes back a morph_change watch event. If none arrives, the device likely silently
-// dropped the command (see g2_io.c send_slot doc comment on stale version bytes) — this
-// is an inference from absence, not a confirmed rejection, so it only warns and never
-// blocks/throttles sending. set-param gets no such echo (host set-params are not answered
-// by a param_change), so it is not armed.
-const _paramAwaitingEcho = new Map<string, { value: number; timer: ReturnType<typeof setTimeout> }>();
-// The daemon drains all queued stdin commands before forwarding watch events (see cli/src/daemon.c),
-// so a burst of sends (e.g. a fast morph-range drag) can delay a legitimate echo past a short
-// timeout. 500ms gives real confirmations more room while still catching a truly dropped command.
-const PARAM_ECHO_TIMEOUT_MS = 500;
-
-function armParamEcho(key: string, value: number): void {
-	const existing = _paramAwaitingEcho.get(key);
-	if (existing) clearTimeout(existing.timer);
-	const timer = setTimeout(() => {
-		_paramAwaitingEcho.delete(key);
-		console.warn(`[USB] morph range not confirmed by device: ${key} v=${value}`);
-	}, PARAM_ECHO_TIMEOUT_MS);
-	_paramAwaitingEcho.set(key, { value, timer });
-}
-
-export function resolveParamEcho(key: string, value: number): void {
-	const pending = _paramAwaitingEcho.get(key);
-	if (pending && pending.value === value) {
-		clearTimeout(pending.timer);
-		_paramAwaitingEcho.delete(key);
-	}
-}
+// set-morph-range, like set-param, is a realtime message the G2 never answers or echoes: the official
+// editor (CPanel::CtrlRequestMorphChange) sends it as CMMorphChange type RealTime and applies it locally.
 
 function sendCoalesced(key: string, cmd: string[]): void {
 	if (useDeviceStore().status !== DeviceStatus.Connected) return;
@@ -290,8 +262,6 @@ function sendCoalesced(key: string, cmd: string[]): void {
 			if (pending) {
 				_paramPending.delete(key);
 				sendCoalesced(key, pending);
-			} else if (cmd[0] === 'set-morph-range') {
-				armParamEcho(key, Number(cmd[5]));
 			}
 		});
 }

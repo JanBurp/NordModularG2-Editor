@@ -4,7 +4,7 @@ import type { LogFn } from './useG2';
 import { patchParamKey } from '@/types/patch';
 import type { SlotLabel } from '@/types';
 import { ref } from 'vue';
-import { resolveParamEcho, useSlotsStore } from '@/store/slots';
+import { useSlotsStore } from '@/store/slots';
 import { useUiStore } from '@/store/ui';
 
 // Shared by the param_page_change/global_page_change handlers below: one byte packs both
@@ -191,7 +191,6 @@ export function useSlotEvents(log: LogFn) {
 			const paramIndex = ev.param as number;
 			const variation = ev.variation as number;
 			const range = ev.negative ? -(ev.value as number) : (ev.value as number);
-			resolveParamEcho(`${slotLabel}:morph:${variation}:${groupIndex}:${location}:${moduleIndex}:${paramIndex}`, range);
 			const vState = slotsStore.slots[slotLabel]?.variations?.[variation];
 			if (vState) {
 				const list = vState.patch.morphAssignments;

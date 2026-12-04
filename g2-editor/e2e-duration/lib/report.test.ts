@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LogEvent } from './eventLog';
 import { bankListProblems } from './cli';
-import { diffStates } from './consistency';
+import { diffStates, movingParams } from './consistency';
 import { buildReport, buildSessions, classify, findAnomalies } from './report';
 
 const T0 = 1_700_000_000_000;
@@ -170,5 +170,14 @@ describe('bankListProblems / diffStates', () => {
 		expect(diffStates(editor, reversed)).toEqual([]);
 		const moded = { va: { ...editor.va, params: ['1 modes=2'] }, fx: empty };
 		expect(diffStates(moded, editor)).toEqual(['va params only in editor: 1 modes=2', 'va params only on G2: 1 modes=0']);
+	});
+	it('skips a param the G2 keeps moving (MIDI CC loopback, duration test 2026-12-03)', () => {
+		const empty = { modules: [], cables: [], params: [] };
+		const at = (v: number) => ({ va: { modules: [], cables: [], params: [`13 v1=${v},83`, '14 v1=5'] }, fx: empty });
+		const moving = movingParams(at(80), at(85));
+		expect([...moving]).toEqual(['va 13 v1']);
+		expect(diffStates(at(85), at(88), moving)).toEqual([]);
+		const dropped = { va: { ...at(85).va, params: ['13 v1=88,83', '14 v1=9'] }, fx: empty };
+		expect(diffStates(at(85), dropped, moving)).toEqual(['va params only in editor: 14 v1=5', 'va params only on G2: 14 v1=9']);
 	});
 });
