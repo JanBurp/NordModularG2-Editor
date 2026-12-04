@@ -55,7 +55,7 @@ Short, visual help. Most things works like the original Clavia editor; <span cla
 
 <div class="help-grid">
   <a href="midi-cc"><Shot name="midi-cc-assign" plain /><strong>MIDI CC</strong>Assign CCs, MIDI CC panel</a>
-  <a href="midi-controllers"><Shot name="midi" plain /><strong>MIDI Ports &amp; Controllers <span class="badge-new">new</span></strong>Control the editor, CC over USB</a>
+  <a href="editor-midi-control"><Shot name="midi" plain /><strong>Editor MIDI Control <span class="badge-new">new</span></strong>Control the editor, CC over USB</a>
 </div>
 
 ## Editor

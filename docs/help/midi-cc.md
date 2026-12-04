@@ -23,5 +23,3 @@ Right-click a parameter → **Assign CC…** and pick a CC. Or move a control on
 | **Remove** / **Remove All** | Deassign the selected / all CCs |
 | **Auto Assign** | Free CCs for the parameters of the selected modules |
 | Hold F8 | Show the CCs on the patch (Ctrl F8: values as MIDI values) |
-
-To send and receive these CCs from a computer or DAW over USB, see [MIDI Ports & Controllers](midi-controllers).

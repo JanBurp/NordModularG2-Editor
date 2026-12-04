@@ -125,7 +125,7 @@ export default defineConfig({
 			]),
 			group('MIDI', [
 				['MIDI CC', 'midi-cc'],
-				['MIDI Ports & Controllers', 'midi-controllers', NEW],
+				['Editor MIDI Control', 'editor-midi-control', NEW],
 			]),
 			group('Editor', [
 				['Workspace', 'workspace', NEW],
