@@ -7,23 +7,36 @@ import { type ActionCtx, type ActionDef, ensureShown, focusedSlot, int, orSkip, 
  * Only list rows are clicked, never their context menus (Store / Delete / Clear bank live there).
  */
 async function loadFromBrowser(c: ActionCtx, tab: 'Patches' | 'Performances'): Promise<string> {
-	const tabBtn = c.page.locator(`button.btn:text-is("${tab}")`);
-	if (!(await ensureShown(c, tabBtn, 'toggle-browser'))) return 'skipped: patch browser not shown';
-	await tabBtn.first().click({ timeout: UI_TIMEOUT_MS });
-	await sleep(500);
-	// Collapsed banks hide their rows: expand all once.
-	const expand = c.page.locator('[title="Expand All"]:visible');
-	if ((await expand.count()) > 0) await expand.first().click({ timeout: UI_TIMEOUT_MS });
-	const rows = c.page.locator('li:visible:not(.sticky):has(div.w-8)');
-	const n = await rows.count();
-	if (n === 0) return `skipped: no ${tab.toLowerCase()} listed`;
-	const row = rows.nth(int(c, n));
-	const label = (await row.innerText({ timeout: UI_TIMEOUT_MS })).replace(/\s+/g, ' ').trim();
-	await row.scrollIntoViewIfNeeded({ timeout: UI_TIMEOUT_MS });
-	await row.click({ timeout: UI_TIMEOUT_MS });
-	await row.click({ timeout: UI_TIMEOUT_MS });
-	await waitIdle(c.page, 30_000);
-	return label;
+	// Name the step in a timeout so a skip says which click it was.
+	let step = 'show browser';
+	try {
+		const tabBtn = c.page.locator(`button.btn:text-is("${tab}")`);
+		if (!(await ensureShown(c, tabBtn, 'toggle-browser'))) return 'skipped: patch browser not shown';
+		step = 'tab';
+		await tabBtn.first().click({ timeout: UI_TIMEOUT_MS });
+		await sleep(500);
+		// Collapsed banks hide their rows: expand all once.
+		const expand = c.page.locator('[title="Expand All"]:visible');
+		step = 'expand all';
+		if ((await expand.count()) > 0) await expand.first().click({ timeout: UI_TIMEOUT_MS });
+		const rows = c.page.locator('li:visible:not(.sticky):has(div.w-8)');
+		const n = await rows.count();
+		if (n === 0) return `skipped: no ${tab.toLowerCase()} listed`;
+		const row = rows.nth(int(c, n));
+		step = 'row text';
+		const label = (await row.innerText({ timeout: UI_TIMEOUT_MS })).replace(/\s+/g, ' ').trim();
+		step = 'row scroll';
+		await row.scrollIntoViewIfNeeded({ timeout: UI_TIMEOUT_MS });
+		step = 'row click 1';
+		await row.click({ timeout: UI_TIMEOUT_MS });
+		step = 'row click 2';
+		await row.click({ timeout: UI_TIMEOUT_MS });
+		await waitIdle(c.page, 30_000);
+		return label;
+	} catch (e) {
+		if (e instanceof Error) e.message = `${step}: ${e.message}`;
+		throw e;
+	}
 }
 
 export const LOAD_ACTIONS: ActionDef[] = [
