@@ -9,6 +9,8 @@
 		@click.stop
 		@mousedown.stop
 		@contextmenu.stop.prevent="onContextMenu"
+		@mouseenter="onModuleHoverEnter"
+		@mouseleave="onModuleHoverLeave"
 	>
 		<g style="cursor: grab" @mousedown="onBackgroundMousedown"><ModuleBackground :height="height" :colour="instance.colour || 0"></ModuleBackground></g>
 
@@ -246,14 +248,27 @@
 		<!-- Patch Mutator: modules excluded from mutation get a red frame while the mutator is open (inset so neighbours don't hide it) -->
 		<rect
 			v-if="mutatorOpen && instance.mutaLock"
-			x="1.5"
-			y="1.5"
-			width="253"
-			:height="height - 3"
+			:x="FRAME_WIDTH / 2"
+			:y="FRAME_WIDTH / 2"
+			:width="256 - FRAME_WIDTH"
+			:height="height - FRAME_WIDTH"
 			fill="none"
 			:stroke="PANEL.mutationLock"
-			stroke-width="3"
+			:stroke-width="FRAME_WIDTH"
 			pointer-events="none"
+		/>
+		<!-- Meter Graph: its chip is hovered (or this module, see onModuleHoverEnter) -->
+		<rect
+			v-if="meterGraphHovered"
+			:x="FRAME_WIDTH / 2"
+			:y="FRAME_WIDTH / 2"
+			:width="256 - FRAME_WIDTH"
+			:height="height - FRAME_WIDTH"
+			fill="none"
+			:stroke="PANEL.highlight"
+			:stroke-width="FRAME_WIDTH"
+			pointer-events="none"
+			data-testid="meter-graph-module-highlight"
 		/>
 		<rect class="dim-overlay" width="256" :height="height" pointer-events="none" />
 	</g>
@@ -303,8 +318,8 @@
 	import { useLibrary } from '../../composables/useLibrary';
 	import { buildColorSwatches } from '../../utils/colorSwatches';
 	import { useLedStore } from '../../store/led';
-	import { useSlotsStore } from '../../store/slots';
 	import { useMeterGraphStore } from '../../store/meterGraph';
+	import { useSlotsStore } from '../../store/slots';
 	import { canPasteParams, moduleActionTargets } from '../../store/slotHelpers';
 	import { useSettingsStore } from '../../store/settings';
 	import { useVisibleModules } from '../../composables/useVisibleModules';
@@ -417,6 +432,18 @@
 	// Right-click on a level meter: assign it to a Parameter Page knob (isLed=1). The LED number the
 	// hardware expects is the meter's GroupId in the original panel data; in every module that has
 	// meters, GroupId rises with the meter's x position (e.g. 4-In: x153..231 = 0..3).
+	// Meter Graph: hovering a module with meters highlights its chips, hovering a chip frames the module
+	const meterGraph = useMeterGraphStore();
+	const meterGraphModule = computed(() => ({ slot: uiStore.slotInFocus, location: morphLocation.value, moduleIndex: moduleIdx.value }));
+	const meterGraphHovered = computed(() => meterGraph.isHovered(meterGraphModule.value));
+	function onModuleHoverEnter() {
+		if (vuMetersByLedNo(moduleDef.value).length) meterGraph.hovered = meterGraphModule.value;
+	}
+	function onModuleHoverLeave() {
+		if (meterGraphHovered.value) meterGraph.hovered = null;
+	}
+	onUnmounted(onModuleHoverLeave); // deleted under the mouse: no mouseleave
+
 	function onVuContextMenu(e: MouseEvent, ve: VisualElement) {
 		const slot = uiStore.slotInFocus;
 		const location = props.areaLabel === 'va' ? 1 : 0;
@@ -428,8 +455,6 @@
 		openContextMenu(e, [
 			...buildParamPageMenuItems({ slot, location, moduleIndex: moduleIdx.value, paramIndex: ledNo, existing, isLed: 1 }),
 			...buildGlobalParamPageMenuItems({ slot, location, moduleIndex: moduleIdx.value, paramIndex: ledNo, existing: existingGlobal, isLed: 1 }),
-			{ type: 'separator' },
-			meterGraph.menuItem({ slot, location, moduleIndex: moduleIdx.value, ledNo }),
 		]);
 	}
 
@@ -616,8 +641,8 @@
 	const uiStore = useUiStore();
 	const { showHint, clearHint } = useStatusHint();
 	const slotsStore = useSlotsStore();
-	const meterGraph = useMeterGraphStore();
 	const settingsStore = useSettingsStore();
+	const FRAME_WIDTH = 1.5; // Mutator lock and Meter Graph hover frames, inset so neighbours don't hide them
 	const mutatorOpen = computed(() => settingsStore.showRightPane && settingsStore.rightPaneTab === 'mutator');
 	const deviceStore = useDeviceStore();
 

@@ -38,8 +38,6 @@ test('connected', async () => {
 		const graph = page.getByTestId('meter-graph');
 		if (!(await graph.isVisible())) await menu('toggle-meter-graph');
 		await expect(graph).toBeVisible();
-		const addAll = graph.getByRole('button', { name: 'Add all VU' });
-		if (await addAll.isEnabled()) await addAll.click();
 		await graph.getByRole('button', { name: '10s', exact: true }).click();
 		await page.waitForTimeout(15_000);
 		await shoot(page, 'meter-graph', graph, { pad: CONTEXT });

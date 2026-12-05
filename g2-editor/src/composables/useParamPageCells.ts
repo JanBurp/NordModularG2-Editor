@@ -3,7 +3,6 @@
 import { useSlotsStore } from '../store/slots';
 import { useUiStore } from '../store/ui';
 import { useLedStore } from '../store/led';
-import { useMeterGraphStore } from '../store/meterGraph';
 import { useContextMenu } from './useContextMenu';
 import { showToast } from './useToast';
 import { buildMorphMenuItems } from './useMorphAssign';
@@ -76,7 +75,6 @@ export function useParamPageCells() {
 	const slotsStore = useSlotsStore();
 	const uiStore = useUiStore();
 	const ledStore = useLedStore();
-	const meterGraph = useMeterGraphStore();
 	const { open: openContextMenu } = useContextMenu();
 
 	// A Global Parameter Page assignment carries its own target `slot` (it can address any of the
@@ -325,20 +323,8 @@ export function useParamPageCells() {
 		};
 	}
 
-	// "Show all VU meters in Meter Graph": every meter assigned on the pages showing (Patch or Global)
-	function graphAllMetersItem(): ContextMenuItem {
-		const meters = currentAssignments()
-			.filter((a) => a.isLed && a.location !== 2)
-			.map((a) => ({ slot: assignmentSlot(a), location: a.location as 0 | 1, moduleIndex: a.moduleIndex, ledNo: a.paramIndex }));
-		return {
-			label: 'Show all VU meters in Meter Graph',
-			disabled: meters.every((m) => meterGraph.has(m)),
-			action: () => meterGraph.addAll(meters),
-		};
-	}
-
 	function onCellContextMenu(cell: Cell, event: MouseEvent) {
-		if (!cell.assignment) return openContextMenu(event, [assignMetersItem(cell), graphAllMetersItem()]);
+		if (!cell.assignment) return openContextMenu(event, [assignMetersItem(cell)]);
 		const a = cell.assignment;
 		let items: ContextMenuItem[];
 		if (uiStore.globalPagesActive) {
@@ -347,9 +333,7 @@ export function useParamPageCells() {
 			const slot = uiStore.slotInFocus;
 			items = [{ label: 'Deassign', disabled: !slot, action: () => slot && slotsStore.deassignParamPage(slot, cell.slotIndex) }];
 		}
-		items.push(assignMetersItem(cell), graphAllMetersItem());
-		if (a.isLed && a.location !== 2)
-			items.push(meterGraph.menuItem({ slot: assignmentSlot(a), location: a.location, moduleIndex: a.moduleIndex, ledNo: a.paramIndex }));
+		items.push(assignMetersItem(cell));
 		if (a.location === 2) return openContextMenu(event, items);
 		// Same single-group-toggle gesture as canvas (Module.vue): toggles this param's membership in
 		// whichever Morph Group is currently selected on the MorphGroups.vue toolbar. Resolved against

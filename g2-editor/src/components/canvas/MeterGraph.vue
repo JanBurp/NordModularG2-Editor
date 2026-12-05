@@ -13,23 +13,30 @@
 			@dblclick="settingsStore.meterGraphHeight = DEFAULT_METER_GRAPH_HEIGHT"
 		/>
 		<div class="flex flex-wrap items-center gap-1 px-2 py-1 border-b border-line-subtle shrink-0">
-			<span class="text-content-muted mr-1">Meter Graph</span>
-			<span v-if="traces.length === 0" class="text-content-muted italic">Right-click a level meter → Show in Meter Graph</span>
-			<span
-				v-for="t in traces"
-				:key="t.id"
-				class="flex items-center gap-1 px-1.5 rounded-xs border border-line-default cursor-pointer select-none"
-				:class="{ 'opacity-40': t.hidden }"
-				:title="t.hidden ? 'Show in graph' : 'Hide from graph'"
-				data-testid="meter-graph-trace"
-				@click="store.toggleHidden(t)"
-			>
-				<span class="inline-block w-2.5 h-2.5 rounded-full" :style="{ background: t.color }" />
-				<span>{{ store.label(t) }}</span>
-				<span class="text-content-muted tabular-nums">pk {{ stats[t.id]?.peak == null ? '–' : `${formatDb(stats[t.id].peak!)} dB` }}</span>
-				<span v-if="stats[t.id]?.clip" class="text-danger font-bold">CLIP</span>
-				<button class="text-content-muted hover:text-content-primary" title="Remove" @click.stop="store.remove(t)">×</button>
-			</span>
+			<span v-if="traces.length === 0" class="text-content-muted italic">No connected VU meters in this patch</span>
+			<div v-for="g in groups" :key="g.name" class="flex flex-wrap items-center gap-1 mr-3" data-testid="meter-graph-group">
+				<span class="text-content-muted">{{ g.name }}:</span>
+				<span
+					v-for="t in g.traces"
+					:key="t.id"
+					class="flex items-center gap-1 px-1.5 rounded-xs border cursor-pointer select-none"
+					:class="[
+						clipped[t.id] ? 'border-danger' : store.isHovered(t) ? 'border-content-primary' : 'border-line-default',
+						{ 'bg-surface-3': store.isHovered(t), 'opacity-40': t.hidden },
+					]"
+					:title="t.hidden ? 'Show in graph' : 'Hide from graph'"
+					data-testid="meter-graph-trace"
+					@click="store.toggleHidden(t)"
+					@mouseenter="store.hovered = t"
+					@mouseleave="store.hovered = null"
+				>
+					<span class="inline-block w-2.5 h-2.5 rounded-full" :style="{ background: t.color }" />
+					<span>{{ store.label(t) }}</span>
+					<svg :width="CHIP_VU.w" :height="CHIP_VU.h" class="shrink-0" data-testid="meter-graph-vu">
+						<LevelMeter :ve="CHIP_VU" :value="store.level(t)" />
+					</svg>
+				</span>
+			</div>
 			<div class="flex-1" />
 			<BtnGroup
 				:model-value="store.windowSec"
@@ -38,10 +45,7 @@
 				size="small"
 				@update:model-value="(v) => (store.windowSec = v as WindowSec)"
 			/>
-			<Button variant="toggle" size="small" :active="store.paused" @click="store.paused = !store.paused">Pause</Button>
 			<Button variant="default" size="small" @click="onClear">Clear</Button>
-			<Button variant="default" size="small" :disabled="patchMeters.every((m) => store.has(m))" @click="store.addAll(patchMeters)">Add all VU</Button>
-			<Button variant="default" size="small" :disabled="traces.length === 0" @click="traces.forEach((t) => store.remove(t))">Remove all</Button>
 			<Button variant="default" size="small" @click="settingsStore.showMeterGraph = false">×</Button>
 		</div>
 		<div ref="bodyRef" class="flex-1 min-h-0 relative">
@@ -51,33 +55,31 @@
 </template>
 
 <script setup lang="ts">
-	// Level of the picked meters over time (store/meterGraph.ts), "now" at the right edge.
+	// Level of the connected meters of the focused patch over time (store/meterGraph.ts), "now" at the right edge.
 	// Y = dB re full scale by the G2's measured meter law (vuLevelDb), with dB scales left and right.
 	import { computed, ref, watch, onMounted, onUnmounted } from 'vue';
 	import Button from '../toolbar/Button.vue';
 	import BtnGroup from '../toolbar/BtnGroup.vue';
+	import LevelMeter from './LevelMeter.vue';
 	import { useMeterGraphStore, WINDOW_OPTIONS, BUFFER_CAPACITY, type SampleBuffer, type WindowSec } from '../../store/meterGraph';
 	import { useSettingsStore, DEFAULT_METER_GRAPH_HEIGHT } from '../../store/settings';
-	import { useSlotsStore } from '../../store/slots';
 	import { useUiStore } from '../../store/ui';
-	import { meterRows } from '../../renderer/vuAutoAssign';
 	import { VU_DB_FLOOR, vuLevelDb, vuClipped } from '../../utils/vuLevel';
 	import { VU_ZONES, METER_GRAPH } from '../../constants/colors';
 
 	const store = useMeterGraphStore();
 	const settingsStore = useSettingsStore();
-	const slotsStore = useSlotsStore();
 	const uiStore = useUiStore();
 
 	// Only the focused slot's meters are shown; the others keep recording in the background
 	const traces = computed(() => store.traces.filter((t) => t.slot === uiStore.slotInFocus));
-
-	// "Add all VU": the focused patch's connected level meters, as the Parameter Pages' "Assign VU meters" picks them
-	const patchMeters = computed(() => {
-		const slot = uiStore.slotInFocus;
-		const patch = slot ? slotsStore.slots[slot].patch : null;
-		return slot && patch ? meterRows(patch).flatMap((row) => row.map((m) => ({ slot, ...m }))) : [];
-	});
+	// Chips grouped by area, Voice first (the traces' own order)
+	const groups = computed(() =>
+		[
+			{ name: 'Voice', traces: traces.value.filter((t) => t.location === 1) },
+			{ name: 'FX', traces: traces.value.filter((t) => t.location === 0) },
+		].filter((g) => g.traces.length > 0),
+	);
 
 	const rootRef = ref<HTMLElement | null>(null);
 	const bodyRef = ref<HTMLElement | null>(null);
@@ -96,24 +98,19 @@
 		{ from: 12, to: DB_TOP, color: VU_ZONES[2].dim },
 	];
 
-	// Per trace, over the visible window: highest level (dB, null = no samples), and whether it clipped
-	const stats = ref<Record<string, { peak: number | null; clip: boolean }>>({});
+	// The chip's live meter: the module's level meter, smaller
+	const CHIP_VU = { type: 'vu', x: 0, y: 0, w: 4, h: 12 } as const;
+
+	// Per trace: did it clip within the visible window
+	const clipped = ref<Record<string, boolean>>({});
 
 	const formatDb = (db: number) => (db <= VU_DB_FLOOR ? '<−42' : db > 0 ? `+${db}` : String(db).replace('-', '−'));
 
-	let frozenAt = 0; // "now" while paused
 	let dirty = true;
 	let raf = 0;
 	let lastStats = 0;
 	let resizeObserver: ResizeObserver | null = null;
 
-	watch(
-		() => store.paused,
-		(p) => {
-			frozenAt = performance.now();
-			if (!p) dirty = true;
-		},
-	);
 	watch([traces, () => store.windowSec], () => (dirty = true));
 
 	function onClear() {
@@ -191,7 +188,7 @@
 			ctx.fillText(`-${(i * step) / 1000}s`, gx + 2, h - 3);
 		}
 
-		const newStats: Record<string, { peak: number | null; clip: boolean }> = {};
+		const newClipped: Record<string, boolean> = {};
 		for (const tr of traces.value) {
 			const b = store.buffers.get(tr.id);
 			if (!b) continue;
@@ -201,7 +198,7 @@
 			let px = 0;
 			let py = 0;
 			// See-through, so a line doesn't cover the ones behind it. A hidden trace is drawn fully
-			// transparent: nothing shows, but its chip keeps its peak and CLIP readout.
+			// transparent: nothing shows, but its chip still turns red on a clip.
 			const alpha = tr.hidden ? 0 : TRACE_ALPHA;
 			ctx.globalAlpha = alpha;
 			ctx.strokeStyle = tr.color;
@@ -239,18 +236,17 @@
 				ctx.setLineDash([]);
 			}
 			ctx.globalAlpha = 1;
-			newStats[tr.id] = { peak, clip };
+			newClipped[tr.id] = clip;
 		}
 		if (now - lastStats > STATS_INTERVAL_MS || dirty) {
-			stats.value = newStats;
+			clipped.value = newClipped;
 			lastStats = now;
 		}
 	}
 
 	function loop() {
 		raf = requestAnimationFrame(loop);
-		if (store.paused && !dirty) return;
-		draw(store.paused ? frozenAt : performance.now());
+		draw(performance.now());
 		dirty = false;
 	}
 
@@ -285,7 +281,6 @@
 	onMounted(() => {
 		resizeObserver = new ResizeObserver(resizeCanvas);
 		if (bodyRef.value) resizeObserver.observe(bodyRef.value);
-		frozenAt = performance.now();
 		loop();
 	});
 

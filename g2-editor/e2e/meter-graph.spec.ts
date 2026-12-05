@@ -1,34 +1,35 @@
-import { clickContextMenuItem, dropModuleOnCanvas, openContextMenu } from './helpers';
-import fs from 'fs';
+import { createCable, dropModuleOnCanvas } from './helpers';
 import { evaluateWithRetry, expect, test } from './fixtures/electron';
 import { DEFAULT_METER_GRAPH_HEIGHT } from '../src/store/settings';
 
-const MOD = { Out2: 4 } as const; // 2-Out: two level meters
+const MOD = { Out2: 4, In2: 170 } as const; // 2-Out, 2-In: two level meters each
 
 test.describe('Meter Graph', () => {
-	test('a canvas level meter is added to and removed from the graph via its context menu', async ({ page, sendMenuAction }) => {
+	test('the graph shows the connected level meters of the patch; chips hide them', async ({ page, sendMenuAction }) => {
 		await sendMenuAction('new-patch');
-		await dropModuleOnCanvas(page, MOD.Out2, 0, 0);
+		await dropModuleOnCanvas(page, MOD.In2, 0, 0);
+		await dropModuleOnCanvas(page, MOD.Out2, 1, 0);
+		await sendMenuAction('toggle-meter-graph');
 
 		const graph = page.getByTestId('meter-graph');
 		const traces = page.getByTestId('meter-graph-trace');
-		const meters = page.locator('[data-testid="canvas-va"] [data-module-short="2-Out"] [data-testid="vu-meter"]');
-
-		// Adding the first meter opens the panel
-		await openContextMenu(page, meters.nth(0));
-		await clickContextMenuItem(page, 'Show in Meter Graph');
 		await expect(graph).toBeVisible();
-		await expect(traces).toHaveCount(1);
-		await expect(traces.first()).toContainText('Meter 1');
+		await expect(traces).toHaveCount(0);
 
-		await openContextMenu(page, meters.nth(1));
-		await clickContextMenuItem(page, 'Show in Meter Graph');
+		// 2-In OutL → 2-Out InL: both meters above those jacks
+		await createCable(page, { moduleShort: '2-In', jackType: 'output', connectorIdx: 0 }, { moduleShort: '2-Out', jackType: 'input', connectorIdx: 0 });
 		await expect(traces).toHaveCount(2);
+		await expect(traces.first()).toContainText(/^2-In\d* \[L\]/);
+		await expect(page.getByTestId('meter-graph-group')).toHaveCount(1);
+		await expect(page.getByTestId('meter-graph-group')).toContainText(/^Voice:/);
+		await expect(traces.first().getByTestId('meter-graph-vu')).toBeVisible();
+		await createCable(page, { moduleShort: '2-In', jackType: 'output', connectorIdx: 1 }, { moduleShort: '2-Out', jackType: 'input', connectorIdx: 1 });
+		await expect(traces).toHaveCount(4);
 
-		await openContextMenu(page, meters.nth(0));
-		await clickContextMenuItem(page, 'Remove from Meter Graph');
-		await expect(traces).toHaveCount(1);
-		await expect(traces.first()).toContainText('Meter 2');
+		// No way to add or remove meters
+		await expect(graph.getByRole('button', { name: 'Add all VU' })).toHaveCount(0);
+		await expect(graph.getByRole('button', { name: 'Remove all' })).toHaveCount(0);
+		await expect(traces.first().getByRole('button')).toHaveCount(0);
 
 		// Clicking a chip hides its line (chip dimmed), clicking again shows it
 		await traces.first().click();
@@ -36,11 +37,21 @@ test.describe('Meter Graph', () => {
 		await traces.first().click();
 		await expect(traces.first()).not.toHaveClass(/opacity-40/);
 
+		// Hovering a chip frames its module, hovering a module highlights its chips
+		const highlight = page.locator('[data-testid="meter-graph-module-highlight"]');
+		await traces.first().hover();
+		await expect(highlight).toHaveCount(1);
+		await expect(page.locator('[data-testid="canvas-va"] [data-module-short="2-In"] [data-testid="meter-graph-module-highlight"]')).toHaveCount(1);
+		await page.locator('[data-testid="canvas-va"] [data-module-short="2-Out"] [data-testid="vu-meter"]').first().hover();
+		await expect(highlight).toHaveCount(1);
+		await expect(traces.nth(2)).toHaveClass(/bg-surface-3/);
+		await expect(traces.nth(0)).not.toHaveClass(/bg-surface-3/);
+
 		// Menu toggle hides and shows it again, traces kept
 		await sendMenuAction('toggle-meter-graph');
 		await expect(graph).toHaveCount(0);
 		await sendMenuAction('toggle-meter-graph');
-		await expect(traces).toHaveCount(1);
+		await expect(traces).toHaveCount(4);
 	});
 
 	test('dragging the top edge resizes the graph, double-click resets it', async ({ page, sendMenuAction }) => {
@@ -74,50 +85,5 @@ test.describe('Meter Graph', () => {
 		const i = tools!.findIndex((t) => t.label === 'Meter Graph');
 		expect(tools![i - 1].label).toBe('Bank Organizer');
 		expect(tools![i].accelerator).toBe('CommandOrControl+4');
-	});
-
-	test('the graphed meters are saved in the patch notes and restored on load', async ({ app, page, sendMenuAction, mockSaveDialog }) => {
-		await sendMenuAction('new-patch');
-		await dropModuleOnCanvas(page, MOD.Out2, 0, 0);
-		await sendMenuAction('toggle-text-panel');
-		const notes = page.getByPlaceholder('Patch notes…');
-		await notes.fill('my notes');
-
-		const meters = page.locator('[data-testid="canvas-va"] [data-module-short="2-Out"] [data-testid="vu-meter"]');
-		for (const i of [0, 1]) {
-			await openContextMenu(page, meters.nth(i));
-			await clickContextMenuItem(page, 'Show in Meter Graph');
-		}
-		const traces = page.getByTestId('meter-graph-trace');
-		await traces.nth(1).click(); // hide meter 2
-
-		// The tag goes on top; the user's notes are kept below it
-		await expect(notes).toHaveValue(/^\[metergraph: V\d+\.1 V\d+\.2-\]\nmy notes$/);
-
-		const savedPath = await mockSaveDialog();
-		await sendMenuAction('save-as');
-		await expect.poll(() => fs.existsSync(savedPath) && fs.statSync(savedPath).size).toBeGreaterThan(0);
-
-		// Another patch: no meters. Close the panel, then open the saved file.
-		await sendMenuAction('new-patch');
-		await expect(traces).toHaveCount(0);
-		await page.getByTestId('meter-graph').getByRole('button', { name: '×', exact: true }).click();
-		const data = Array.from(fs.readFileSync(savedPath));
-		await evaluateWithRetry(
-			app,
-			({ ipcMain }, args) => {
-				ipcMain.removeHandler('patch:open-dialog');
-				ipcMain.handle('patch:open-dialog', async () => ({ success: true, filepath: args.savedPath, data: args.data }));
-			},
-			{ savedPath, data },
-		);
-		await sendMenuAction('open');
-		await expect(notes).toHaveValue(/^\[metergraph: V\d+\.1 V\d+\.2-\]\nmy notes$/);
-
-		// Restored, but the panel stays closed until shown
-		await expect(page.getByTestId('meter-graph')).toHaveCount(0);
-		await sendMenuAction('toggle-meter-graph');
-		await expect(traces).toHaveCount(2);
-		await expect(traces.nth(1)).toHaveClass(/opacity-40/);
 	});
 });

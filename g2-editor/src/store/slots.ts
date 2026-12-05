@@ -77,7 +77,6 @@ import { isAllowedCC } from '@/composables/useMidiCC';
 import { bankDownloadReloadingNames, waitForNamesReload } from '@/composables/useBankDownloadDialog';
 import { convertedNote } from '@/parser/currentFormatFile';
 import { FILE_VERSION_OLDEST } from '@/parser/fileVersion';
-import { withMeterLine } from '@/utils/meterGraphNotes';
 
 // Per-memory-type load in %, keyed as in the official CPatchLoad getters (GetPmem, GetXmem, ...)
 export type MemoryUsage = { pmem: number; xmem: number; ymem: number; zpmem: number; ram: number; qmem: number; rmem: number };
@@ -2359,7 +2358,7 @@ export const useSlotsStore = defineStore('slots', {
 			return ok;
 		},
 
-		// Notes edited locally (typed, or the Meter Graph tag) reach the G2 only with a full re-upload.
+		// Notes edited locally (typed) reach the G2 only with a full re-upload.
 		// Every save pushes them first, so the G2 has them too, and a save that reads the patch back
 		// from the G2 (store in synth, hardware performance) doesn't lose them. False if a needed
 		// upload failed (already reported with a toast).
@@ -2850,23 +2849,6 @@ export const useSlotsStore = defineStore('slots', {
 			patch.text = text;
 			this._markSlotDirty(slot);
 			entry.textDirty = true;
-		},
-
-		// The Meter Graph's generated first line of the notes (meterGraphNotes.ts). Only our own tag line
-		// is replaced; the user's text is shifted down, never changed or cut. No undo record: graphing
-		// a meter is not a patch edit. Reaches the G2 like typed notes do (textDirty, see setPatchText).
-		// Returns false when the new tag didn't fit the text pad (the notes, old tag included, stay as they were).
-		setMeterGraphLine(slot: SlotLabel, line: string): boolean {
-			const entry = this.slots[slot];
-			const patch = entry?.patch;
-			if (!patch) return true;
-			const { text, fits } = withMeterLine(patch.text ?? '', line);
-			if (text !== (patch.text ?? '')) {
-				patch.text = text;
-				this._markSlotDirty(slot);
-				entry.textDirty = true;
-			}
-			return fits;
 		},
 
 		setMorphParam(variation: number, morphIdx: number, field: 'dial' | 'mode', value: number, slot: SlotLabel = useUiStore().slotInFocus): void {
