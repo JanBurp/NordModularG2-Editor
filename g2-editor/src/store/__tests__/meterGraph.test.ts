@@ -97,7 +97,7 @@ describe('meterGraph store', () => {
 
 	it('follows patching: a new cable adds traces, existing ones keep colour, hidden state and samples', async () => {
 		const { slots, store } = await setup();
-		store.toggleHidden(meter(0, 1));
+		store.toggleHidden([meter(0, 1)]);
 		store.record('A', 1);
 		const before = Object.fromEntries(store.traces.map((t) => [t.id, t.color]));
 		slots.slots.A.patch!.areas[1].cableList.push(cable(1, 1));
@@ -153,13 +153,23 @@ describe('meterGraph store', () => {
 		expect(store.traces).toHaveLength(2);
 	});
 
+	it('toggleHidden on a group: hides all when any is shown, else shows all', async () => {
+		const { store } = await setup([0, 1]);
+		const all = [...store.traces];
+		store.toggleHidden([all[0]]);
+		store.toggleHidden(all);
+		expect(store.traces.map((t) => t.hidden)).toEqual([true, true, true, true]);
+		store.toggleHidden(all);
+		expect(store.traces.map((t) => t.hidden)).toEqual([false, false, false, false]);
+	});
+
 	it('toggleHidden hides without dropping samples', async () => {
 		const { store } = await setup();
-		store.toggleHidden(meter(0, 2));
+		store.toggleHidden([meter(0, 2)]);
 		expect(store.traces[1].hidden).toBe(true);
 		store.record('A', 1);
 		expect(store.buffers.get(store.traces[1].id)!.count).toBe(1);
-		store.toggleHidden(meter(0, 2));
+		store.toggleHidden([meter(0, 2)]);
 		expect(store.traces[1].hidden).toBe(false);
 	});
 });

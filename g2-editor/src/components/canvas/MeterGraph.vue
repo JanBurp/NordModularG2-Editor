@@ -15,7 +15,13 @@
 		<div class="flex flex-wrap items-center gap-1 px-2 py-1 border-b border-line-subtle shrink-0">
 			<span v-if="traces.length === 0" class="text-content-muted italic">No connected VU meters in this patch</span>
 			<div v-for="g in groups" :key="g.name" class="flex flex-wrap items-center gap-1 mr-3" data-testid="meter-graph-group">
-				<span class="text-content-muted">{{ g.name }}:</span>
+				<span
+					class="text-content-muted cursor-pointer select-none hover:text-content-primary"
+					:title="g.traces.some((t) => !t.hidden) ? 'Hide all in graph' : 'Show all in graph'"
+					data-testid="meter-graph-group-label"
+					@click="store.toggleHidden(g.traces)"
+					>{{ g.name }}:</span
+				>
 				<span
 					v-for="t in g.traces"
 					:key="t.id"
@@ -26,7 +32,7 @@
 					]"
 					:title="t.hidden ? 'Show in graph' : 'Hide from graph'"
 					data-testid="meter-graph-trace"
-					@click="store.toggleHidden(t)"
+					@click="store.toggleHidden([t])"
 					@mouseenter="store.hovered = t"
 					@mouseleave="store.hovered = null"
 				>

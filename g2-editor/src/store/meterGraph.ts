@@ -115,9 +115,11 @@ export const useMeterGraphStore = defineStore('meterGraph', () => {
 		{ immediate: true },
 	);
 
-	function toggleHidden(m: MeterId) {
-		const id = meterKey(m);
-		traces.value = traces.value.map((t) => (t.id === id ? { ...t, hidden: !t.hidden } : t));
+	// Hides the meters if any of them is shown, else shows them all (one chip, or a whole area group)
+	function toggleHidden(meters: MeterId[]) {
+		const ids = new Set(meters.map(meterKey));
+		const hide = traces.value.some((t) => ids.has(t.id) && !t.hidden);
+		traces.value = traces.value.map((t) => (ids.has(t.id) ? { ...t, hidden: hide } : t));
 	}
 
 	function clear() {

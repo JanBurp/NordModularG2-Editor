@@ -37,6 +37,13 @@ test.describe('Meter Graph', () => {
 		await traces.first().click();
 		await expect(traces.first()).not.toHaveClass(/opacity-40/);
 
+		// Clicking the area label hides the whole group, clicking again shows it
+		const voice = page.getByTestId('meter-graph-group-label').first();
+		await voice.click();
+		for (let i = 0; i < 4; i++) await expect(traces.nth(i)).toHaveClass(/opacity-40/);
+		await voice.click();
+		for (let i = 0; i < 4; i++) await expect(traces.nth(i)).not.toHaveClass(/opacity-40/);
+
 		// Hovering a chip frames its module, hovering a module highlights its chips
 		const highlight = page.locator('[data-testid="meter-graph-module-highlight"]');
 		await traces.first().hover();

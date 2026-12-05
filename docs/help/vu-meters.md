@@ -13,6 +13,6 @@ Right-click a VU meter on a module → **Assign to Page** → page → knob. On 
 
 ## Meter Graph
 
-⌘/Ctrl 4 (**Tools → Meter Graph**) follows the level of every connected VU meter of the focused patch over time. The chips are grouped by Voice and FX area, in patch order. Each chip has a live meter and turns red when its meter clipped within the shown time span. Hover a chip to find its module, or a module to find its chips. Click a chip to hide its line. The buttons set the time span (10 s – 5 min) and clear the graph.
+⌘/Ctrl 4 (**Tools → Meter Graph**) follows the level of every connected VU meter of the focused patch over time. The chips are grouped by Voice and FX area, in patch order. Each chip has a live meter and turns red when its meter clipped within the shown time span. Hover a chip to find its module, or a module to find its chips. Click a chip to hide its line, or **Voice:** / **FX:** to hide or show the whole group. The buttons set the time span (10 s – 5 min) and clear the graph.
 
 <Shot name="meter-graph" alt="Meter Graph" />
