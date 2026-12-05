@@ -33,9 +33,9 @@ export interface SampleBuffer {
 	count: number;
 }
 
-export const WINDOW_OPTIONS = [10, 30, 60, 300] as const;
+export const WINDOW_OPTIONS = [10, 30, 60] as const;
 export type WindowSec = (typeof WINDOW_OPTIONS)[number];
-export const BUFFER_CAPACITY = 20000; // 5 min at up to ~65 samples/s
+export const BUFFER_CAPACITY = 4000; // 1 min at up to ~65 samples/s
 
 const meterKey = (m: MeterId): string => `${m.slot}-${m.location}-${m.moduleIndex}-${m.ledNo}`;
 

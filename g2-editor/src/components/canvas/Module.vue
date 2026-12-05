@@ -429,9 +429,6 @@
 		slotsStore.setMutationLock(ids, !instance.value.mutaLock, props.areaLabel === 'va' ? 'voice' : 'fx');
 	}
 
-	// Right-click on a level meter: assign it to a Parameter Page knob (isLed=1). The LED number the
-	// hardware expects is the meter's GroupId in the original panel data; in every module that has
-	// meters, GroupId rises with the meter's x position (e.g. 4-In: x153..231 = 0..3).
 	// Meter Graph: hovering a module with meters highlights its chips, hovering a chip frames the module
 	const meterGraph = useMeterGraphStore();
 	const meterGraphModule = computed(() => ({ slot: uiStore.slotInFocus, location: morphLocation.value, moduleIndex: moduleIdx.value }));
@@ -444,6 +441,9 @@
 	}
 	onUnmounted(onModuleHoverLeave); // deleted under the mouse: no mouseleave
 
+	// Right-click on a level meter: assign it to a Parameter Page knob (isLed=1). The LED number the
+	// hardware expects is the meter's GroupId in the original panel data; in every module that has
+	// meters, GroupId rises with the meter's x position (e.g. 4-In: x153..231 = 0..3).
 	function onVuContextMenu(e: MouseEvent, ve: VisualElement) {
 		const slot = uiStore.slotInFocus;
 		const location = props.areaLabel === 'va' ? 1 : 0;
