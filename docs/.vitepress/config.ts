@@ -51,7 +51,7 @@ export default defineConfig({
 				name: TITLE,
 				description: DESCRIPTION,
 				url: SITE,
-				softwareVersion: '0.8.3',
+				softwareVersion: '0.9.0',
 				downloadUrl: `${SITE}getting-started/`,
 				operatingSystem: 'macOS, Windows, Linux',
 				applicationCategory: 'MultimediaApplication',

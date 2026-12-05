@@ -8,6 +8,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-05
+
 ### New
 - Drag 'n Drop between Voice/FX area
 - VU Meter Graph
@@ -16,12 +18,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - MIDI note over USB: Editor sends MIDI note (from midi controller, mono, fixed velocity) over USB.
 - Polling for played notes on G2 shows all played and/or stored notes.
 - Mini Mutator in Patch Toolbar (with keycommands)
-- Copy param(s) to all/other Variations (in ContextMenu's and Edit menu)
 - Find & Replace improvements: More search types, filter on param values as shown (Hz, dB, Saw…) and edit them, numbering {n}, combine searches & (same module), | (either), ! (not), use type: and name:
 - Editable Toolbars and some new components (PatchAdjuster, Meter versions)
 - Sequencer Adjuster: Euclidean events (Length, Pulses, Density), Rotate, and values/notes (Wave, Spread, Quantize) for the selected Seq modules; linked sequencers count as one sequence
-- Windows: Improved & automatically installing usb driver
-- Linux build added
+- Windows: the editor installs the G2's USB driver (WinUSB) itself, in one click; replaces the UsbDk helper from 0.8.1
 - New website: follows light/dark theme, with search
 - Help → Online Help…: compact, visual help for everything the original editor doesn't have
 - Added option to show an (estimated) time cursor in LFO, Env and Operator graphs
@@ -35,6 +35,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Hidden modules now in Filter category (saves space in toolbar)
 - A lot of (sometimes very) small UX improvements: Tighter, Better responsive, Less clutter, Faster workflow
 - USB: Morph commands now in batches, follows original editor, with ack
+- Smaller builds
+- Bank Organizer shown/hidden in sync across multiple devices
 
 ### Fixed
 - Sequencer Loop/Once button showed the wrong picture (loop when set to Once and vice versa)
@@ -45,6 +47,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - cli fix: `select-perf` without the daemon made the G2 hang until power-off
 - cli fix: the daemon's `select-patch` swallowed the G2's reply instead of passing it on as a `patch_version` event
 - fix: BankOrganizer delete did not work when 'undo' folder was not created
+- fix: a module drag released over a jack did not move the module; an edit during saving patch notes could break the upload
 
 ## [0.8.3] - 2026-11-19
 
