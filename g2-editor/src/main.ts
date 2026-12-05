@@ -4,10 +4,11 @@
 import './style.css';
 
 import App from './App.vue';
-import { createApp } from 'vue';
+import { createApp, watch } from 'vue';
 import { createPinia } from 'pinia';
 import piniaPluginPersistedstate from 'pinia-plugin-persistedstate';
 import { useSettingsStore } from './store/settings';
+import { useUiStore } from './store/ui';
 import { useMidiStore } from './store/midi';
 
 const app = createApp(App);
@@ -23,5 +24,21 @@ window.addEventListener('storage', (e) => {
 	if (e.key === settings.$id) settings.$hydrate({ runHooks: true });
 	if (e.key === midi.$id) midi.$hydrate();
 });
+
+// The Bank Organizer is open in every device view or in none; not saved, so it starts closed.
+// null = a view that just started asks; a view with it open answers. The echo of a received
+// value changes nothing in the sender, so it stops there.
+const ui = useUiStore();
+const organizer = new BroadcastChannel('bank-organizer');
+organizer.onmessage = (e) => {
+	if (e.data === null) {
+		if (ui.showBankOrganizer) organizer.postMessage(true);
+	} else ui.showBankOrganizer = e.data;
+};
+watch(
+	() => ui.showBankOrganizer,
+	(open) => organizer.postMessage(open),
+);
+organizer.postMessage(null);
 
 app.mount('#app');

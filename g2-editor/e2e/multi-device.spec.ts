@@ -175,6 +175,21 @@ test.describe('multi-device — one window, a device group per connected G2', ()
 		}
 	});
 
+	test('the Bank Organizer opens and closes in every device view', async ({ userDataDir }) => {
+		const { app, page } = await launchWithOneDevice(userDataDir);
+		try {
+			const second = await addSecondDevice(app, page);
+			await settle(page);
+			await settle(second);
+			await sendMenuActionTo(app, 'toggle-bank-organizer');
+			for (const p of [page, second]) await expect(p.getByTestId('bank-organizer')).toBeVisible();
+			await sendMenuActionTo(app, 'toggle-bank-organizer');
+			for (const p of [page, second]) await expect(p.getByTestId('bank-organizer')).toBeHidden();
+		} finally {
+			await app.close();
+		}
+	});
+
 	// Two views are two independent renderer processes with their own Pinia state, so a copy in
 	// one is invisible to the other unless routed through the real OS clipboard (see
 	// usePatchClipboard.ts / electron/main.ts's clipboard:write/read).

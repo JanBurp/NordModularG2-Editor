@@ -57,6 +57,7 @@ const allGlobals = {
   DOMPoint: 'readonly',
   SVGPoint: 'readonly',
   ResizeObserver: 'readonly',
+  BroadcastChannel: 'readonly',
   IntersectionObserver: 'readonly',
   WheelEvent: 'readonly',
   DataTransfer: 'readonly',
