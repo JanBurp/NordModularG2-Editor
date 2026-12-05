@@ -1,11 +1,17 @@
 ---
 title: Video Tutorials
-description: "Video walkthroughs of the Nord Modular G2 Editor: Patch Adjuster, Patch Mutator, Morph Groups, Parameter Pages, Bank Organizer and more."
+description: "Video walkthroughs of the Nord Modular G2 Editor: MIDI control, Sequence Adjuster, Patch Adjuster, Patch Mutator, Morph Groups, Parameter Pages, Bank Organizer and more."
 ---
 
 # Videos
 
 Video walkthroughs of the editor.
+
+## Version v0.9.0 (December 2026)
+
+[Editor MIDI control](help/editor-midi-control), [Sequence Adjuster](help/sequence-adjuster), [Find & Replace](help/find-replace), [Editable Toolbars](help/toolbars), [VU Meters](help/vu-meters), etc.
+
+[![Nord Modular G2 Editor v0.9.0 video walkthrough: Editor MIDI control, Sequence Adjuster, Find & Replace, Toolbars, VU Meters](https://img.youtube.com/vi/040O0uF7OLo/maxresdefault.jpg)](https://youtu.be/040O0uF7OLo)
 
 ## Version v0.8.0 (November 2026)
 
