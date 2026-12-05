@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress';
+import { osKeys } from './osKeys';
 
 const REPO = 'https://github.com/JanBurp/NordModularG2-Editor';
 const DONATE = 'https://www.paypal.com/donate/?hosted_button_id=UZE943PYKY5S6';
@@ -25,6 +26,8 @@ export default defineConfig({
 	sitemap: { hostname: SITE },
 	head: [
 		['link', { rel: 'icon', href: '/NordModularG2-Editor/favicon.png' }],
+		// Show the key commands of the reader's OS (see osKeys.ts); set before the first paint.
+		['script', {}, "document.documentElement.classList.add(/Mac|iPhone|iPad/.test(navigator.platform) ? 'os-mac' : 'os-pc');"],
 		[
 			'meta',
 			{
@@ -70,6 +73,7 @@ export default defineConfig({
 			['meta', { property: 'og:description', content: page.frontmatter.description ?? DESCRIPTION }],
 		);
 	},
+	markdown: { config: osKeys },
 	// IPv4: Vite's default "localhost" binds to ::1 only on macOS, which Firefox may not reach.
 	vite: { server: { host: '127.0.0.1', port: 5173 } },
 

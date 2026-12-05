@@ -212,3 +212,22 @@ html:not(.dark) .shot-dark {
     display: block !important;
   }
 }
+
+/* Key commands: Mac or PC variant (osKeys.ts); PC when the OS is unknown. */
+.vp-doc kbd {
+  padding: 0 0.35em;
+  border: 1px solid var(--vp-c-divider);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--vp-c-bg-soft);
+  font-family: var(--vp-font-family-base);
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+.key-mac,
+html.os-mac .key-pc {
+  display: none;
+}
+html.os-mac .key-mac {
+  display: inline;
+}
