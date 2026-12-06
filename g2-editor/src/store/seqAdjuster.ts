@@ -52,6 +52,7 @@ export const useSeqAdjusterStore = defineStore('seqAdjuster', {
 		seed: 0,
 		generation: 0, // bumped by commit(): undo of a move from an older snapshot only restores the params
 		lastWritten: {} as Record<string, number>,
+		frozen: {} as Record<string, number>, // steps of the rows switched off (and Length with no row on), by key()
 	}),
 	getters: {
 		hasTargets: (s) => s.chains.length > 0,
@@ -80,6 +81,7 @@ export const useSeqAdjusterStore = defineStore('seqAdjuster', {
 			);
 			this.knobs = neutralKnobs();
 			this.lastWritten = {};
+			this.frozen = {};
 			this.seed = Math.floor(Math.random() * 2 ** 32);
 			this.generation++;
 		},
@@ -90,28 +92,30 @@ export const useSeqAdjusterStore = defineStore('seqAdjuster', {
 			this._write(`seqAdjuster:${knob}`, from, value, (v) => (this.knobs[knob] = v));
 		},
 
-		// A row switched off keeps what the knobs made of it: those values become its snapshot, and the lengths too
-		// when no row is left on (Length then does nothing). Undo/redo puts the snapshot back too, so every toggle is
-		// its own undo step.
+		// A row switched off keeps what the knobs made of it, and the lengths too when no row is left on (Length then
+		// does nothing); switched back on it follows the knobs from the snapshot again. Undo/redo puts the frozen steps
+		// back too, so every toggle is its own undo step.
 		setRows(rows: number) {
 			const from = this.rows;
-			const off = from & ~rows;
-			const modules = this.chains.flat();
-			const before = modules.map((m) => [...m.params]);
-			for (const m of modules) {
-				for (let i = 0; i < 32; i++) {
-					const v = this.lastWritten[`${m.area}:${m.id}:${i}`];
-					if (off & (i < 16 ? SEQ_ROW1 : SEQ_ROW2) && v !== undefined) m.params[i] = v;
-				}
-				const len = this.lastWritten[`${m.area}:${m.id}:${LENGTH_PARAM}`];
-				if (!rows && len !== undefined) m.params[LENGTH_PARAM] = len;
+			const before = { ...this.frozen };
+			const after = { ...this.frozen };
+			for (const m of this.chains.flat()) {
+				for (let i = 0; i < 32; i++) this._freeze(after, m, i, i < 16 ? SEQ_ROW1 : SEQ_ROW2, from, rows);
+				this._freeze(after, m, LENGTH_PARAM, SEQ_ROW1 | SEQ_ROW2, from, rows);
 			}
-			const after = modules.map((m) => [...m.params]);
 			this.rows = rows;
+			this.frozen = after;
 			this._write(`seqAdjuster:rows:${++rowToggles}`, from, rows, (v) => {
 				this.rows = v;
-				modules.forEach((m, i) => (m.params = [...(v === from ? before : after)[i]]));
+				this.frozen = v === from ? before : after;
 			});
+		},
+
+		// Freezes param i when all of its `bits` go off, unfreezes it when one comes back on.
+		_freeze(frozen: Record<string, number>, m: SeqModule, i: number, bits: number, from: number, to: number) {
+			const k = key({ area: m.area, moduleId: m.id, paramIdx: i });
+			if (from & bits && !(to & bits) && this.lastWritten[k] !== undefined) frozen[k] = this.lastWritten[k];
+			if (to & bits && !(from & bits)) delete frozen[k];
 		},
 
 		// Writes every target step for the current knobs; one undo entry per drag. Undo/redo puts the control back too.
@@ -128,7 +132,7 @@ export const useSeqAdjusterStore = defineStore('seqAdjuster', {
 		},
 
 		_compute(): ParamChange[] {
-			const changes = computeSeqChanges(this.chains, this.knobs, this.rows, this.seed);
+			const changes = computeSeqChanges(this.chains, this.knobs, this.rows, this.seed).map((c) => ({ ...c, value: this.frozen[key(c)] ?? c.value }));
 			this.lastWritten = Object.fromEntries(changes.map((c) => [key(c), c.value]));
 			return changes;
 		},

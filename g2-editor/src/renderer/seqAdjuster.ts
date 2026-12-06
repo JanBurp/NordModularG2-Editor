@@ -1,6 +1,6 @@
 // Sequencer Adjuster: knobs that reshape the steps of the Seq modules, always computed from a snapshot
 // (like the Patch Adjuster), so moves never compound and every knob in its neutral position leaves the snapshot alone.
-// Linked sequencers (Link output → next module's Rst input) are treated as one long sequence.
+// Linked sequencers (Link output → next module's Rst or Loop input) are treated as one long sequence.
 
 import type { Cable } from '../types';
 import type { ParamChange } from '../store/slotHelpers';

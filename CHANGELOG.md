@@ -9,7 +9,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
-- Improved Sequencer Adjuster
+- Sequencer Adjuster Improved
 
 ## [0.9.0] - 2026-12-05
 

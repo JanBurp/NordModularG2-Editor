@@ -129,6 +129,34 @@ describe('Sequencer Adjuster store', () => {
 		expect(voice()[3].slice(0, 4)).toEqual([60, 61, 62, 63]);
 	});
 
+	it('switching a row back on keeps its steps and follows the knobs from the snapshot again', async () => {
+		const { slots, seq, voice } = setup();
+		seq.setKnob('rotate', 64 + 2);
+		seq.setRows(2);
+		seq.setRows(3);
+		expect(voice()[3].slice(0, 4)).toEqual([63, 60, 61, 62]); // not rotated twice
+		expect(seq.drift).toBe(false);
+		await slots.undo(); // row 1 off again, frozen
+		expect(seq.rows).toBe(2);
+		expect(voice()[3].slice(0, 4)).toEqual([63, 60, 61, 62]);
+		await slots.redo();
+		expect(seq.rows).toBe(3);
+		expect(voice()[3].slice(0, 4)).toEqual([63, 60, 61, 62]);
+		seq.setKnob('rotate', 64);
+		expect(voice()[3].slice(0, 4)).toEqual([60, 61, 62, 63]);
+	});
+
+	it('Length is not applied twice when a row comes back on', () => {
+		const { seq, voice } = setup();
+		seq.setKnob('length', 32); // shorter
+		const len = voice()[3][33];
+		expect(len).toBeLessThan(3);
+		seq.setRows(0);
+		seq.setRows(3);
+		expect(voice()[3][33]).toBe(len);
+		expect(seq.drift).toBe(false);
+	});
+
 	it('a Row checkbox is an undoable step too', async () => {
 		const { slots, seq } = setup();
 		seq.setRows(1);
