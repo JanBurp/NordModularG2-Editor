@@ -40,7 +40,6 @@
 					</button>
 
 					<div class="w-full border-t border-line-default pt-3 flex flex-col gap-2 text-left">
-						<p class="text-xs italic text-center">Use this editor at your own risk.</p>
 						<p class="text-xs text-center">
 							Thanks to the Nord G2 community at
 							<button
