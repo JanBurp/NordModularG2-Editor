@@ -1,5 +1,5 @@
 <template>
-	<!-- Events (which SeqEvent rows, Length, Pulses, Density) | Rotate (events and values alike) and
+	<!-- Rows the knobs act on, Events (Length, Pulses, Density) | Rotate (events and values alike) and
 	     Values/Notes (Wave, Spread, Quantize). Dimmed without Seq modules. -->
 	<AdjusterKnobs
 		:groups="groups"
@@ -9,7 +9,11 @@
 		@change="(knob, v) => seq.setKnob(knob as SeqKnob, v)"
 	>
 		<template #control>
-			<div class="flex flex-col gap-0.5 leading-none" title="Event rows of the Seq Event modules" data-testid="seq-adjuster-rows">
+			<div
+				class="flex flex-col gap-0.5 leading-none"
+				title="Rows the knobs act on: 1 = values/notes (events on Seq Event), 2 = events"
+				data-testid="seq-adjuster-rows"
+			>
 				<label v-for="(bit, i) in [SEQ_ROW1, SEQ_ROW2]" :key="bit" class="flex items-center gap-1">
 					<CheckBox :model-value="(seq.rows & bit) !== 0" class="w-3! h-3!" @update:model-value="seq.setRows(seq.rows ^ bit)" />
 					{{ i + 1 }}

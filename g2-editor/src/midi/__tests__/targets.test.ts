@@ -81,9 +81,9 @@ describe('Sequencer Adjuster targets', () => {
 		const seq = useSeqAdjusterStore();
 		const spy = vi.spyOn(seq, 'setRows').mockImplementation((r) => void (seq.rows = r));
 		const row2 = groupTargets('Sequencer Adjuster').find((t) => t.id === 'seqAdjuster:row2') as Extract<MidiTarget, { kind: 'button' }>;
-		expect(row2.on!()).toBe(false);
+		expect(row2.on!()).toBe(true); // both rows by default
 		row2.press(true);
-		expect(spy).toHaveBeenCalledWith(3);
-		expect(row2.on!()).toBe(true);
+		expect(spy).toHaveBeenCalledWith(1);
+		expect(row2.on!()).toBe(false);
 	});
 });

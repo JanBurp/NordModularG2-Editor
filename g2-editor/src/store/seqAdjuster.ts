@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import {
 	LENGTH_PARAM,
 	SEQ_ROW1,
+	SEQ_ROW2,
 	SEQ_TYPES,
 	computeSeqChanges,
 	findSeqChains,
@@ -20,9 +21,11 @@ import type { SlotLabel } from '../types';
 // some other way (`drift`), since these knobs can't be inverted like the Patch Adjuster's.
 
 const key = (c: { area: string; moduleId: number; paramIdx: number }) => `${c.area}:${c.moduleId}:${c.paramIdx}`;
+let rowToggles = 0; // unique undo key per Row toggle (see setRows)
 
-// The selected Seq modules, or every Seq module of the focused slot when none is selected; live params.
-function liveTargets(): { area: 'voice' | 'fx'; modules: SeqModule[] }[] {
+// The Seq modules of the focused slot per area (live params) and the selected ones (null = none selected: every
+// chain is a target). Only the selection's area when it has selected Seq modules.
+function liveTargets(): { area: 'voice' | 'fx'; modules: SeqModule[]; selected: Set<number> | null }[] {
 	const slotsStore = useSlotsStore();
 	const ui = useUiStore();
 	const entry = slotsStore.slots[ui.slotInFocus];
@@ -35,17 +38,16 @@ function liveTargets(): { area: 'voice' | 'fx'; modules: SeqModule[] }[] {
 			.map((m) => ({ area, id: m.index, type: m.type, params: vState[area][m.index] })),
 	}));
 	const selArea = ui.selectedModulesArea === 'va' ? 'voice' : ui.selectedModulesArea;
-	const selected = perArea
-		.filter((a) => a.area === selArea)
-		.map((a) => ({ area: a.area, modules: a.modules.filter((m) => ui.selectedModules.includes(m.id)) }))
-		.filter((a) => a.modules.length);
-	return selected.length ? selected : perArea.filter((a) => a.modules.length);
+	const sel = perArea.find((a) => a.area === selArea);
+	const selected = new Set(sel?.modules.filter((m) => ui.selectedModules.includes(m.id)).map((m) => m.id));
+	if (sel && selected.size) return [{ ...sel, selected }];
+	return perArea.filter((a) => a.modules.length).map((a) => ({ ...a, selected: null }));
 }
 
 export const useSeqAdjusterStore = defineStore('seqAdjuster', {
 	state: () => ({
 		knobs: neutralKnobs(),
-		rows: SEQ_ROW1, // SeqEvent rows the event knobs act on (SEQ_ROW1 | SEQ_ROW2)
+		rows: SEQ_ROW1 | SEQ_ROW2, // rows the knobs act on
 		chains: [] as SeqModule[][], // snapshot
 		seed: 0,
 		generation: 0, // bumped by commit(): undo of a move from an older snapshot only restores the params
@@ -53,7 +55,7 @@ export const useSeqAdjusterStore = defineStore('seqAdjuster', {
 	}),
 	getters: {
 		hasTargets: (s) => s.chains.length > 0,
-		settings: (s) => seqSettings(s.knobs, Math.max(16, ...s.chains.map((c) => c.length * 16))),
+		settings: (s) => seqSettings(s.knobs, Math.max(16, ...s.chains.map((c) => c.length * 16)), s.rows),
 		// A target step differs from what the snapshot and the knobs say it should be (edited elsewhere).
 		drift(s): boolean {
 			const live = new Map(liveTargets().flatMap((a) => a.modules.map((m) => [`${a.area}:${m.id}`, m.params])));
@@ -69,11 +71,12 @@ export const useSeqAdjusterStore = defineStore('seqAdjuster', {
 		commit() {
 			const slotsStore = useSlotsStore();
 			const entry = slotsStore.slots[useUiStore().slotInFocus];
-			this.chains = liveTargets().flatMap(({ area, modules }) =>
+			// a selected module brings the modules linked to it
+			this.chains = liveTargets().flatMap(({ area, modules, selected }) =>
 				findSeqChains(
 					modules.map((m) => ({ ...m, params: [...m.params] })),
 					entry?.patch?.areas[areaConfig(area).areaIdx]?.cableList ?? [],
-				),
+				).filter((c) => !selected || c.some((m) => selected.has(m.id))),
 			);
 			this.knobs = neutralKnobs();
 			this.lastWritten = {};
@@ -87,10 +90,28 @@ export const useSeqAdjusterStore = defineStore('seqAdjuster', {
 			this._write(`seqAdjuster:${knob}`, from, value, (v) => (this.knobs[knob] = v));
 		},
 
+		// A row switched off keeps what the knobs made of it: those values become its snapshot, and the lengths too
+		// when no row is left on (Length then does nothing). Undo/redo puts the snapshot back too, so every toggle is
+		// its own undo step.
 		setRows(rows: number) {
 			const from = this.rows;
+			const off = from & ~rows;
+			const modules = this.chains.flat();
+			const before = modules.map((m) => [...m.params]);
+			for (const m of modules) {
+				for (let i = 0; i < 32; i++) {
+					const v = this.lastWritten[`${m.area}:${m.id}:${i}`];
+					if (off & (i < 16 ? SEQ_ROW1 : SEQ_ROW2) && v !== undefined) m.params[i] = v;
+				}
+				const len = this.lastWritten[`${m.area}:${m.id}:${LENGTH_PARAM}`];
+				if (!rows && len !== undefined) m.params[LENGTH_PARAM] = len;
+			}
+			const after = modules.map((m) => [...m.params]);
 			this.rows = rows;
-			this._write('seqAdjuster:rows', from, rows, (v) => (this.rows = v));
+			this._write(`seqAdjuster:rows:${++rowToggles}`, from, rows, (v) => {
+				this.rows = v;
+				modules.forEach((m, i) => (m.params = [...(v === from ? before : after)[i]]));
+			});
 		},
 
 		// Writes every target step for the current knobs; one undo entry per drag. Undo/redo puts the control back too.

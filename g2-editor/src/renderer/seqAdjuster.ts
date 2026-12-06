@@ -20,6 +20,7 @@ const ROW2 = 16; // params 16–31: second row (events on every Seq module)
 export const LENGTH_PARAM = 33; // SeqLen 0..15 = 1..16 steps
 const LINK_OUT = 0;
 const RST_IN = 1;
+const LOOP_IN = 2;
 const VALUE_MAX = 127; // LevBipUni and FreqCoarse
 
 export type SeqKnob = 'length' | 'pulses' | 'density' | 'rotate' | 'wave' | 'spread' | 'quantize';
@@ -38,7 +39,7 @@ export const SEQ_KNOBS: { knob: SeqKnob; label: string; centred: boolean }[] = [
 export type SeqKnobs = Record<SeqKnob, number>;
 export const neutralKnobs = (): SeqKnobs => Object.fromEntries(SEQ_KNOBS.map((k) => [k.knob, k.centred ? 64 : 0])) as SeqKnobs;
 
-// Event rows of SeqEvent the event knobs act on (bit mask). The other Seq modules have one event row (params 16–31).
+// Rows the knobs act on (bit mask). Row 1 = params 0–15: values/notes/levels, events on SeqEvent; row 2 = params 16–31: events.
 export const SEQ_ROW1 = 1;
 export const SEQ_ROW2 = 2;
 
@@ -72,16 +73,24 @@ export function applyDensity(seq: number[], d: number, order: number[]): number[
 	return out;
 }
 
-export const WAVES = ['Sin', 'Tri', 'Saw', 'Sqr'] as const;
-const WAVE_CYCLES = 4;
+// Anchors of the Wave morph, t = 0..5.
+export const WAVES = ['Sin', 'Tri', 'Saw', 'InvSaw', 'Sqr', 'Pulse'] as const;
 
-// One of WAVES at phase p (in cycles), -1..+1.
-export function waveAt(shape: number, p: number): number {
-	const f = p - Math.floor(p);
-	if (shape === 0) return Math.sin(2 * Math.PI * f);
-	if (shape === 1) return 1 - 4 * Math.abs(((f + 0.25) % 1) - 0.5);
-	if (shape === 2) return 2 * f - 1;
-	return f < 0.5 ? 1 : -1;
+// -1 at f = 0 up to +1 at f = p, back down to -1: p = 0.5 Tri, 0 Saw (falling), 1 InvSaw (rising).
+const skew = (f: number, p: number) => (f < p ? -1 + (2 * f) / p : 1 - (2 * (f - p)) / (1 - p));
+// Low, then high for the last `width` (0..1) of the cycle, counted in whole steps of n from the end.
+const square = (f: number, n: number, width: number) => (n - 1 - Math.round(f * n) < width * n - 1e-9 ? 1 : -1);
+
+// The Wave morph at t (0..5) and phase f (0..1) over n steps, -1..+1: Sin → Tri → Saw (the left values rise, the
+// centre drops) → InvSaw (moving the peak) → Sqr (low first, like InvSaw) → a pulse that narrows to the last step.
+export function waveMorph(t: number, f: number, n: number): number {
+	const seg = Math.min(4, Math.floor(t));
+	const x = t - seg;
+	if (seg === 0) return (1 - x) * -Math.cos(2 * Math.PI * f) + x * skew(f, 0.5);
+	if (seg === 1) return (1 - x) * skew(f, 0.5) + x * skew(f, 0);
+	if (seg === 2) return skew(f, x);
+	if (seg === 3) return (1 - x) * skew(f, 1) + x * square(f, n, 0.5);
+	return square(f, n, 0.5 + x * (1 / n - 0.5));
 }
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / (xs.length || 1);
@@ -144,26 +153,36 @@ export const knobZone = (v: number, n: number): number | null => (v === 0 ? null
 // Centred knobs: 64 = 0, fully left = -1, fully right = +1.
 const knobOffset = (v: number) => (v - 64) / (v < 64 ? 64 : 63);
 
+// Wave knob 1..127 → morph position: each anchor but the last holds for WAVE_SNAP knob values, then morphs on.
+const WAVE_SNAP = 6;
+function waveKnobToMorph(v: number): number {
+	const segs = WAVES.length - 1;
+	const u = ((v - 1) / 126) * segs;
+	const a = Math.min(segs - 1, Math.floor(u));
+	const hold = (WAVE_SNAP * segs) / 126; // in segment units
+	return u - a < hold ? a : a + (u - a - hold) / (1 - hold);
+}
+
 export interface SeqSettings {
 	length: number; // -1..+1: shorter / longer than the snapshot (see chainLengths)
 	pulses: number | null;
 	rotate: number;
 	density: number; // -1..+1
-	wave: { shape: number; cycles: number } | null;
+	wave: number | null; // morph position 0..WAVES.length-1
 	spread: number; // factor 0..3
 	quantize: number | null; // index into VALUE_LEVELS / SCALES
 }
 
 // `longest` = steps of the longest possible chain (16 × its modules): the range of Pulses and Rotate.
-export function seqSettings(k: SeqKnobs, longest: number): SeqSettings {
-	const wave = knobZone(k.wave, WAVES.length * WAVE_CYCLES);
+// With no row on (`rows` 0) Length keeps the lengths too.
+export function seqSettings(k: SeqKnobs, longest: number, rows = SEQ_ROW1 | SEQ_ROW2): SeqSettings {
 	const spreadK = knobOffset(k.spread);
 	return {
-		length: knobOffset(k.length),
+		length: rows ? knobOffset(k.length) : 0,
 		pulses: k.pulses === 0 ? null : Math.round(((k.pulses - 1) / 126) * longest),
 		rotate: Math.round(knobOffset(k.rotate) * longest),
 		density: knobOffset(k.density),
-		wave: wave === null ? null : { shape: Math.floor(wave / WAVE_CYCLES), cycles: (wave % WAVE_CYCLES) + 1 },
+		wave: k.wave === 0 ? null : waveKnobToMorph(k.wave),
 		spread: spreadK < 0 ? 1 + spreadK : 1 + 2 * spreadK,
 		quantize: knobZone(k.quantize, VALUE_LEVELS.length),
 	};
@@ -185,7 +204,8 @@ export function seqKnobDisplay(knob: SeqKnob, s: SeqSettings, chains: SeqModule[
 		case 'spread':
 			return `×${s.spread.toFixed(1)}`;
 		case 'wave':
-			return s.wave === null ? 'off' : `${WAVES[s.wave.shape]}×${s.wave.cycles}`;
+			if (s.wave === null) return 'off';
+			return Number.isInteger(s.wave) ? WAVES[s.wave] : `${WAVES[Math.floor(s.wave)]}›${WAVES[Math.floor(s.wave) + 1]}`;
 		case 'quantize':
 			if (s.quantize === null) return 'off';
 			return chains.some((c) => c.some((m) => m.type === SEQ_NOTE)) ? SCALES[s.quantize].name : `${VALUE_LEVELS[s.quantize]} lev`;
@@ -194,19 +214,24 @@ export function seqKnobDisplay(knob: SeqKnob, s: SeqSettings, chains: SeqModule[
 
 // ── chains ──────────────────────────────────────────────────────────────────────
 
-// The modules of one area in play order: a module whose Rst input is driven by another target's Link output
-// follows it. A module linked from several others stays with the first; the rest start their own chain.
+// The modules of one area in play order: a module whose Rst input, or else its Loop input, is driven by another
+// target's Link output follows it. A module linked from several others stays with the first; the rest start their
+// own chain. A closed ring starts at a module reached through its Loop input (the last Link → the first Loop).
 export function findSeqChains(modules: SeqModule[], cables: Cable[]): SeqModule[][] {
 	const byId = new Map(modules.map((m) => [m.id, m]));
 	const next = new Map<number, SeqModule>();
 	const linked = new Set<number>();
-	for (const m of modules) {
-		if (!CHAINABLE.has(m.type)) continue;
-		const c = findDrivingOutputCable(cables, m.id, RST_IN);
-		const prev = c && c.scon === LINK_OUT ? byId.get(c.smod) : undefined;
-		if (!prev || !CHAINABLE.has(prev.type) || prev === m || next.has(prev.id)) continue;
-		next.set(prev.id, m);
-		linked.add(m.id);
+	const viaLoop = new Set<number>();
+	for (const input of [RST_IN, LOOP_IN]) {
+		for (const m of modules) {
+			if (!CHAINABLE.has(m.type) || linked.has(m.id)) continue;
+			const c = findDrivingOutputCable(cables, m.id, input);
+			const prev = c && c.scon === LINK_OUT ? byId.get(c.smod) : undefined;
+			if (!prev || !CHAINABLE.has(prev.type) || prev === m || next.has(prev.id)) continue;
+			next.set(prev.id, m);
+			linked.add(m.id);
+			if (input === LOOP_IN) viaLoop.add(m.id);
+		}
 	}
 	const chains: SeqModule[][] = [];
 	const seen = new Set<number>();
@@ -216,29 +241,32 @@ export function findSeqChains(modules: SeqModule[], cables: Cable[]): SeqModule[
 			seen.add(m.id);
 			chain.push(m);
 		}
-		chains.push(chain);
+		if (chain.length) chains.push(chain);
 	};
 	modules.filter((m) => !linked.has(m.id)).forEach(walk);
-	modules.filter((m) => !seen.has(m.id)).forEach(walk); // closed rings (no head)
+	modules.filter((m) => !seen.has(m.id) && viaLoop.has(m.id)).forEach(walk); // closed rings (no head)
+	modules.filter((m) => !seen.has(m.id)).forEach(walk);
 	return chains;
 }
 
 const moduleLength = (m: SeqModule) => (m.type === SEQ_CTR ? STEPS : m.params[LENGTH_PARAM] + 1);
 
-// Total `total` over n modules as evenly as possible, at least 1 each (19 over 2 → 10 + 9).
-export function splitLength(total: number, n: number): number[] {
-	const t = Math.min(STEPS * n, Math.max(n, total));
-	return Array.from({ length: n }, (_, i) => Math.floor(t / n) + (i < t % n ? 1 : 0));
-}
-
 // Step count of each module of a chain for the Length offset k: 0 = the snapshot's; otherwise the chain's total
-// moves toward n (k = -1) or 16·n (k = +1) and is divided evenly. SeqCtr always has 16 steps.
+// moves toward n (k = -1) or 16·n (k = +1). Shorter takes steps off the last module until it has 1, then the one
+// before it; longer fills the first module that isn't full yet. SeqCtr always has 16 steps.
 export function chainLengths(chain: SeqModule[], k: number): number[] {
 	const lengths = chain.map(moduleLength);
 	if (k === 0 || chain[0].type === SEQ_CTR) return lengths;
 	const n = chain.length;
 	const base = lengths.reduce((a, b) => a + b, 0);
-	return splitLength(k < 0 ? base - Math.round(-k * (base - n)) : base + Math.round(k * (STEPS * n - base)), n);
+	let left = k < 0 ? Math.round(-k * (base - n)) : Math.round(k * (STEPS * n - base));
+	const order = k < 0 ? [...lengths.keys()].reverse() : [...lengths.keys()];
+	for (const i of order) {
+		const d = Math.min(left, k < 0 ? lengths[i] - 1 : STEPS - lengths[i]);
+		lengths[i] += k < 0 ? -d : d;
+		left -= d;
+	}
+	return lengths;
 }
 
 // ── the whole computation ───────────────────────────────────────────────────────
@@ -247,7 +275,7 @@ type Pos = { m: SeqModule; idx: number };
 
 export function computeSeqChanges(chains: SeqModule[][], knobs: SeqKnobs, rows: number, seed: number): ParamChange[] {
 	const longest = Math.max(STEPS, ...chains.map((c) => c.length * STEPS));
-	const s = seqSettings(knobs, longest);
+	const s = seqSettings(knobs, longest, rows);
 	const values = new Map<SeqModule, number[]>(chains.flat().map((m) => [m, [...m.params]]));
 	const set = (p: Pos, v: number) => (values.get(p.m)![p.idx] = v);
 
@@ -255,7 +283,8 @@ export function computeSeqChanges(chains: SeqModule[][], knobs: SeqKnobs, rows: 
 		const lengths = chainLengths(chain, s.length);
 		chain.forEach((m, i) => m.type !== SEQ_CTR && (values.get(m)![LENGTH_PARAM] = lengths[i] - 1));
 
-		// The active steps of the chain that have a param at `offset(m)` (undefined = module has no such row).
+		// The playing steps of the chain (its new lengths) that have a param at `offset(m)` (undefined = module has no
+		// such row). Every knob works on these only; the silent steps past the Length are left alone.
 		const lane = (offset: (m: SeqModule) => number | undefined): Pos[] =>
 			chain.flatMap((m, i) => {
 				const o = offset(m);
@@ -263,8 +292,7 @@ export function computeSeqChanges(chains: SeqModule[][], knobs: SeqKnobs, rows: 
 			});
 
 		// Events: baseline → Euclid → Density → Rotate
-		const eventRows = (m: SeqModule): number[] =>
-			m.type !== SEQ_EVENT ? [ROW2] : [rows & SEQ_ROW1 ? 0 : -1, rows & SEQ_ROW2 ? ROW2 : -1].filter((o) => o >= 0);
+		const eventRows = (m: SeqModule): number[] => [m.type === SEQ_EVENT && rows & SEQ_ROW1 ? 0 : -1, rows & SEQ_ROW2 ? ROW2 : -1].filter((o) => o >= 0);
 		[0, 1].forEach((li) => {
 			const pos = lane((m) => eventRows(m)[li]);
 			if (!pos.length) return;
@@ -275,14 +303,14 @@ export function computeSeqChanges(chains: SeqModule[][], knobs: SeqKnobs, rows: 
 		});
 
 		// Values/notes: baseline → Wave → Rotate → Spread → Quantize
-		const pos = lane((m) => (m.type === SEQ_EVENT ? undefined : 0));
+		const pos = lane((m) => (m.type === SEQ_EVENT || !(rows & SEQ_ROW1) ? undefined : 0));
 		if (!pos.length) return;
 		let seq = pos.map((p) => p.m.params[p.idx]);
-		if (s.wave) {
-			const { shape, cycles } = s.wave;
+		if (s.wave !== null) {
+			const t = s.wave;
 			const m = mean(seq);
 			seq = pos.map((p, i) => {
-				const w = waveAt(shape, (i / pos.length) * cycles);
+				const w = waveMorph(t, i / pos.length, pos.length);
 				return p.m.type === SEQ_NOTE ? m + 12 * w : (VALUE_MAX / 2) * (1 + w);
 			});
 		}

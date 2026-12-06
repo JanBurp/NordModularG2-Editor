@@ -58,6 +58,13 @@ describe('Sequencer Adjuster store', () => {
 		expect(seq.chains.map((c) => c.map((m) => m.id))).toEqual([[3]]);
 	});
 
+	it('a selected module brings the modules linked to it', () => {
+		const { seq } = setup();
+		useUiStore().selectModules([2], 'va');
+		seq.commit();
+		expect(seq.chains.map((c) => c.map((m) => m.id))).toEqual([[1, 2]]);
+	});
+
 	it('a knob writes the steps and centre/off gives the snapshot back', () => {
 		const { seq, voice } = setup();
 		seq.setKnob('rotate', 64 + 2); // +1 of 32 steps
@@ -84,11 +91,49 @@ describe('Sequencer Adjuster store', () => {
 		expect(seq.drift).toBe(false);
 	});
 
+	it('switching a row off keeps its values, also when the knobs move on', () => {
+		const { seq, voice } = setup();
+		seq.setKnob('rotate', 64 + 2); // +1 of 32 steps
+		expect(voice()[3].slice(0, 4)).toEqual([63, 60, 61, 62]);
+		seq.setRows(2); // row 1 (the SeqNote values) off
+		expect(voice()[3].slice(0, 4)).toEqual([63, 60, 61, 62]);
+		seq.setKnob('rotate', 64);
+		expect(voice()[3].slice(0, 4)).toEqual([63, 60, 61, 62]);
+		expect(seq.drift).toBe(false);
+	});
+
+	it('with no row on Length does nothing and the lengths stay as they were', () => {
+		const { seq, voice } = setup();
+		seq.setKnob('length', 0); // every module to 1 step
+		expect(voice()[3][33]).toBe(0);
+		seq.setRows(0);
+		expect(voice()[3][33]).toBe(0);
+		seq.setKnob('length', 64);
+		expect(voice()[3][33]).toBe(0);
+		expect(seq.drift).toBe(false);
+	});
+
+	it('undo of switching a row off puts its snapshot back', async () => {
+		const { slots, seq, voice } = setup();
+		seq.setKnob('rotate', 64 + 2);
+		seq.setRows(2);
+		await slots.undo();
+		expect(seq.rows).toBe(3);
+		expect(voice()[3].slice(0, 4)).toEqual([63, 60, 61, 62]);
+		expect(seq.drift).toBe(false);
+		await slots.redo(); // row 1 off again, its rotated values kept
+		expect(seq.rows).toBe(2);
+		expect(voice()[3].slice(0, 4)).toEqual([63, 60, 61, 62]);
+		await slots.undo();
+		seq.setKnob('rotate', 64); // row 1 is back under the knobs: centre = the original
+		expect(voice()[3].slice(0, 4)).toEqual([60, 61, 62, 63]);
+	});
+
 	it('a Row checkbox is an undoable step too', async () => {
 		const { slots, seq } = setup();
-		seq.setRows(3);
+		seq.setRows(1);
 		await slots.undo();
-		expect(seq.rows).toBe(1);
+		expect(seq.rows).toBe(3);
 	});
 
 	it('a step edited elsewhere is drift (the composable then commits a new snapshot)', () => {
