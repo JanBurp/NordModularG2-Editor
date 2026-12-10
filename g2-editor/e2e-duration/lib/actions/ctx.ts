@@ -193,36 +193,32 @@ export async function hitPoint(target: Locator): Promise<{ x: number; y: number 
 	return p;
 }
 
-/** Right-clicks `target` (see hitPoint) and waits for the menu. */
+/**
+ * Opens `target`'s context menu at its hit point (see hitPoint) and waits for the menu. Dispatched, not a real
+ * right-click: the pointer would stay at the click point, and when the menu is clamped into the viewport a submenu
+ * item can land under it and open, so the deepest-menu lookups (menuItem, menuLabels) see the submenu.
+ */
 export async function openMenu(page: Page, target: Locator): Promise<void> {
 	const r = await hitPoint(target);
-	await page.mouse.click(r.x, r.y, { button: 'right' });
-	await menus(page).first().waitFor({ state: 'visible', timeout: UI_TIMEOUT_MS });
-}
-
-/** Opens a module's context menu by dispatching `contextmenu` on its title: a real right-click's mousedown would start a module drag. */
-export async function openModuleMenu(page: Page, m: OwnModule): Promise<void> {
-	const title = moduleLocator(page, m).locator('[data-drag-handle]');
-	await title.scrollIntoViewIfNeeded({ timeout: UI_TIMEOUT_MS });
-	// The real pointer, left wherever the last action put it, could rest on a submenu item of the new menu and open
-	// it, and the items are looked up in the deepest menu (e.g. "Replace Module" open, "Rename…" not found).
 	await page.mouse.move(1, 1);
-	await title.evaluate(
-		(el) => {
-			const b = el.getBoundingClientRect();
-			el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: b.left + b.width / 3, clientY: b.top + b.height / 2 }));
+	await target.evaluate(
+		(_, { x, y }) => {
+			document.elementFromPoint(x, y)?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: x, clientY: y }));
 		},
-		undefined,
+		r,
 		{ timeout: UI_TIMEOUT_MS },
 	);
 	await menus(page).first().waitFor({ state: 'visible', timeout: UI_TIMEOUT_MS });
 }
 
-/** A menu item in the deepest open (sub)menu. */
+/** Opens a module's context menu on its title (dispatched, so no mousedown starts a module drag). */
+export const openModuleMenu = (page: Page, m: OwnModule): Promise<void> => openMenu(page, moduleLocator(page, m).locator('[data-drag-handle]'));
+
 /** Whether a menu item is shown disabled (ContextMenu.vue: class cursor-not-allowed). */
 export const itemDisabled = async (page: Page, label: string): Promise<boolean> =>
 	((await menuItem(page, label).getAttribute('class', { timeout: UI_TIMEOUT_MS })) ?? '').includes('cursor-not-allowed');
 
+/** A menu item in the deepest open (sub)menu. */
 export const menuItem = (page: Page, label: string | RegExp): Locator =>
 	menus(page)
 		.last()
