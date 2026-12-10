@@ -1,5 +1,5 @@
 ---
-description: "Editor options of the Nord Modular G2 Editor: theme, knob and mouse-wheel control, cable rendering and connecting, hidden modules."
+description: "Editor options of the Nord Modular G2 Editor: theme, canvas background, module and control style, knob and mouse-wheel control, cable rendering and connecting, hidden modules."
 ---
 
 # Editor options
@@ -10,7 +10,13 @@ description: "Editor options of the Nord Modular G2 Editor: theme, knob and mous
 
 | Option | Does |
 |---|---|
+| **Styling** | |
 | Theme | System, Light or Dark |
+| Canvas Background | The theme colour, a preset or your own colour, or a tiled image: a preset (such as the original Clavia background, module grid, rack rails or wood) or your own image file. Also in the patch area: right-click an empty spot → **Background** |
+| Module edge size | Width of the modules' bevelled edge; 0 = flat modules |
+| Module corners | Corner rounding of the modules; 0 = square corners |
+| Module graphics | Show the lines and symbols on the module panels |
+| Control Style | Look of knobs, buttons, switches and mode selectors: Classic, Indented, Flat or Dot |
 | **Knob control** | |
 | Knob Mode | Vertical, horizontal or circular dragging |
 | Sensitivity | How fast a knob follows the mouse |
