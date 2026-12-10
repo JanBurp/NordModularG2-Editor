@@ -54,8 +54,8 @@
 		<!-- Visual elements from ve array -->
 		<template v-for="entry in visualElementsGroupedLeds" :key="entry.key">
 			<ModuleVeText v-if="entry.ve.type === 'text'" :ve="entry.ve"></ModuleVeText>
-			<ModuleVeLine v-else-if="entry.ve.type === 'line'" :ve="entry.ve"></ModuleVeLine>
-			<ModuleVePaths v-else-if="entry.ve.type === 'path'" :ve="entry.ve"></ModuleVePaths>
+			<ModuleVeLine v-else-if="entry.ve.type === 'line' && settingsStore.showModuleGraphics" :ve="entry.ve"></ModuleVeLine>
+			<ModuleVePaths v-else-if="entry.ve.type === 'path' && settingsStore.showModuleGraphics" :ve="entry.ve"></ModuleVePaths>
 			<DrumSynthPresetSelector
 				v-else-if="entry.ve.type === 'graph' && instance.type === 58"
 				:ve="entry.ve"
@@ -82,7 +82,7 @@
 				:led-on="ledStateMap[entry.key]?.on ?? false"
 				:active-step="ledStateMap[entry.key]?.step ?? 255"
 			></ModuleVeLed>
-			<ModuleBitmap v-else-if="entry.ve.type === 'bmp'" :ve="entry.ve"></ModuleBitmap>
+			<ModuleBitmap v-else-if="entry.ve.type === 'bmp' && settingsStore.showModuleGraphics" :ve="entry.ve"></ModuleBitmap>
 			<g
 				v-else-if="entry.ve.type === 'vu'"
 				data-testid="vu-meter"

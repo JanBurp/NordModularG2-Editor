@@ -7,6 +7,7 @@ import { DEFAULT_TOOLBAR_LAYOUTS, validLayout, type ToolbarLayoutKey } from '@/c
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type PaneTab = 'browser' | 'modules' | 'library' | 'midicc' | 'morph' | 'overview' | 'mutator' | 'text' | 'settings' | '';
 export type KnobMode = 'vertical' | 'horizontal' | 'circular';
+export type ControlStyle = 'classic' | 'indented' | 'flat' | 'dot';
 type ToolbarMode = 'hidden' | 'classic' | 'compact';
 export type SettingsSection = 'Patch Settings' | 'Performance Settings' | 'Synth Settings' | 'Editor Settings' | 'MIDI Settings';
 export type CableConnectMode = 'drag' | 'click';
@@ -20,6 +21,8 @@ export const WIDE_PANE_TABS: PaneTab[] = ['overview', 'morph', 'mutator', 'setti
 export const DEFAULT_WIDE_PANE_WIDTH = 600;
 export const MIN_WIDE_PANE_WIDTH = 300; // the Mutator's narrow layout
 export const DEFAULT_METER_GRAPH_HEIGHT = 180; // px
+export const DEFAULT_MODULE_BEVEL = 4; // px, the module's edge gradient bars
+export const MAX_MODULE_CORNER_RADIUS = 12; // px
 
 export const useSettingsStore = defineStore('settings', {
 	state: () => ({
@@ -65,6 +68,7 @@ export const useSettingsStore = defineStore('settings', {
 		browserView: 'patches' as 'disk' | 'patches' | 'performances',
 		browserCollapsedBanks: [] as number[],
 		knobMode: 'vertical' as KnobMode,
+		controlStyle: 'classic' as ControlStyle, // look of knobs (KnobFace.vue) and buttons, switches, mode selectors, spinners (ControlBox.vue)
 		knobSensitivity: 1 as number,
 		knobReturnCursor: false as boolean, // knob drag hides the cursor (Pointer Lock); it reappears where the drag started
 		wheelReverse: false as boolean,
@@ -75,6 +79,9 @@ export const useSettingsStore = defineStore('settings', {
 		canvasBackground: 'default' as string, // 'default' (theme colour), a CANVAS_BACKGROUNDS id, 'color' or 'custom'
 		canvasBackgroundColor: '' as string, // the user's own colour, for 'color'
 		canvasBackgroundImage: '' as string, // the user's own image (data URL), for 'custom'
+		moduleBevel: DEFAULT_MODULE_BEVEL as number, // 0 = flat modules
+		moduleCornerRadius: 0 as number, // px, 0 = square corners
+		showModuleGraphics: true as boolean, // module panel lines, paths and symbols (not those of controls)
 		recentFiles: [] as RecentFile[],
 		bankFolder: '' as string,
 		storageFolder: '' as string, // Bank Organizer's Temporary Storage; '' = userData/bank-storage
@@ -215,6 +222,9 @@ export const useSettingsStore = defineStore('settings', {
 		setKnobMode(value: KnobMode) {
 			this.knobMode = value;
 		},
+		setControlStyle(value: ControlStyle) {
+			this.controlStyle = value;
+		},
 		setKnobSensitivity(value: number) {
 			this.knobSensitivity = clamp(value, 0.1, 4);
 		},
@@ -250,6 +260,15 @@ export const useSettingsStore = defineStore('settings', {
 			if (value === undefined) return;
 			if (id === 'color') this.canvasBackgroundColor = value;
 			else if (id === 'custom') this.canvasBackgroundImage = value;
+		},
+		setModuleBevel(value: number) {
+			this.moduleBevel = clamp(value, 0, DEFAULT_MODULE_BEVEL * 3);
+		},
+		setModuleCornerRadius(value: number) {
+			this.moduleCornerRadius = clamp(value, 0, MAX_MODULE_CORNER_RADIUS);
+		},
+		setShowModuleGraphics(value: boolean) {
+			this.showModuleGraphics = value;
 		},
 		resetCanvasZoom() {
 			this.canvasZoom = 1;

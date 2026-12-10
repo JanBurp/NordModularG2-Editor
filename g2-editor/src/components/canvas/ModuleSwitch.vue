@@ -6,7 +6,7 @@
 	>
 		<!-- Output type (Pos/Neg/Bip, LFOs & Envs): green behind the active half (or whole), light strips on both sides -->
 		<svg v-if="param.n === 'levelshift' && hasBitmap" :width="width" height="11" class="switch-bitmap" @click="onCycleValue">
-			<rect x="0" y="0" :width="width" height="11" :fill="btnFill(true, CONTROL.single)" :stroke="PANEL.line" />
+			<ControlBox :width="width" :height="11" :fill="btnFill(true, CONTROL.single)" />
 			<rect x="2.5" y="0.5" :width="width - 5" height="10" :fill="CONTROL.levelShiftBg" />
 			<rect v-if="levelShiftHalf !== 'bottom'" x="2.5" y="0.5" :width="width - 5" height="4.5" :fill="GRAPH_COLORS.dxLine" />
 			<rect v-if="levelShiftHalf !== 'top'" x="2.5" y="6" :width="width - 5" height="4.5" :fill="GRAPH_COLORS.dxLine" />
@@ -25,7 +25,7 @@
 				class="switch-bitmap"
 				v-bind="isTrigger ? { onMousedown: onTriggerDown, onMouseup: onTriggerUp, onMouseleave: onTriggerUp } : { onClick: onCycleValue }"
 			>
-				<rect x="0" y="0" :width="width" :height="height" :fill="btnFill(activeIndex === 1)" :stroke="PANEL.line" />
+				<ControlBox :width="width" :height="height" :fill="btnFill(activeIndex === 1)" :on="activeIndex === 1" />
 				<use :href="`#Bitmap${bmp}`" :clip-path="`url(#clip-${param.n}-0)`" />
 			</svg>
 
@@ -39,7 +39,7 @@
 				class="switch-bitmap"
 				v-bind="isTrigger ? { onMousedown: onTriggerDown, onMouseup: onTriggerUp, onMouseleave: onTriggerUp } : { onClick: onCycleValue }"
 			>
-				<rect x="0" y="0" :width="width" height="11" :fill="btnFill(true, CONTROL.single)" :stroke="PANEL.line" />
+				<ControlBox :width="width" :height="11" :fill="btnFill(true, CONTROL.single)" />
 				<use :href="`#Bitmap${bmp}`" :transform="`translate(0,${-(activeIndex * maskh)})`" :clip-path="`url(#clip-${param.n}-0)`" />
 			</svg>
 
@@ -58,7 +58,7 @@
 				@mouseleave="onButtonLeave"
 				@contextmenu.stop.prevent="emit('paramContextMenu', props.paramIndex, $event, index)"
 			>
-				<rect x="0" y="0" :width="width" height="11" :fill="btnFill(index === activeIndex)" :stroke="PANEL.line" />
+				<ControlBox :width="width" :height="11" :fill="btnFill(index === activeIndex)" :on="index === activeIndex" />
 				<use :href="`#Bitmap${bmp}`" :transform="`translate(${-(index * width)}, 0)`" :clip-path="`url(#clip-${param.n}-${index})`" />
 			</svg>
 		</template>
@@ -71,7 +71,7 @@
 				class="switch-button"
 				v-bind="isTrigger ? { onMousedown: onTriggerDown, onMouseup: onTriggerUp, onMouseleave: onTriggerUp } : { onClick: onCycleValue }"
 			>
-				<rect :x="0" :y="0" :width="width" height="11" :stroke="PANEL.line" :fill="btnFill(activeIndex === 1)" />
+				<ControlBox :width="width" :height="11" :fill="btnFill(activeIndex === 1)" :on="activeIndex === 1" />
 				<text :x="width / 2" :y="9" :fill="textFill(activeIndex === 1)" font-size="8" text-anchor="middle" pointer-events="none">
 					{{ activeOptionName }}
 				</text>
@@ -83,7 +83,7 @@
 				class="switch-button"
 				v-bind="isTrigger ? { onMousedown: onTriggerDown, onMouseup: onTriggerUp, onMouseleave: onTriggerUp } : { onClick: onCycleValue }"
 			>
-				<rect :x="0" :y="0" :width="width" height="11" :stroke="PANEL.line" :fill="btnFill(true, CONTROL.single)" />
+				<ControlBox :width="width" :height="11" :fill="btnFill(true, CONTROL.single)" />
 				<text :x="width / 2" :y="9" :fill="textFill(true)" font-size="8" text-anchor="middle" pointer-events="none">
 					{{ activeOptionName }}
 				</text>
@@ -100,7 +100,14 @@
 				@mouseleave="onButtonLeave"
 				@contextmenu.stop.prevent="emit('paramContextMenu', props.paramIndex, $event, index)"
 			>
-				<rect :x="getButtonX(index)" :y="getButtonY(index)" :width="width" height="11" :fill="btnFill(index === activeIndex)" :stroke="PANEL.line" />
+				<ControlBox
+					:x="getButtonX(index)"
+					:y="getButtonY(index)"
+					:width="width"
+					:height="11"
+					:fill="btnFill(index === activeIndex)"
+					:on="index === activeIndex"
+				/>
 				<text
 					:x="getButtonX(index) + width / 2"
 					:y="getButtonY(index) + 9"
@@ -133,6 +140,7 @@
 </template>
 <script setup lang="ts">
 	import ParamHighlight from './ParamHighlight.vue';
+	import ControlBox from './ControlBox.vue';
 	import { CONTROL, GRAPH_COLORS, PANEL } from '@/constants/colors';
 	import { computed, toRef } from 'vue';
 	import type { ModuleParam, ParamLabel } from '../../types';
@@ -236,12 +244,12 @@
 		cursor: pointer;
 	}
 
-	.switch-button:hover rect {
+	.switch-button:hover :deep(rect) {
 		stroke: v-bind('PANEL.hover');
 		stroke-width: 1;
 	}
 
-	.switch-button.active rect {
+	.switch-button.active :deep(rect:not(.flat)) {
 		stroke: v-bind('PANEL.line');
 		stroke-width: 1;
 	}

@@ -206,3 +206,11 @@ export const CABLE_COLORS: CableColor[] = [
 	{ name: 'purple', label: 'Purple', hex: CABLE_SVG_COLORS[5] },
 	{ name: 'white', label: 'White', hex: CABLE_SVG_COLORS[6] },
 ];
+
+/** Control styles other than Classic (Settings → Control Style): knobs (KnobFace.vue, SvgGradientDefs knob* gradients) and buttons (ControlBox.vue). */
+export const CONTROL_STYLE = {
+	light: '#F4F4F4', // Indented: lit side
+	shadow: '#555', // Indented: shaded side
+	flat: '#BBB', // Flat: body
+	face: '#DDD', // Dot body
+} as const;

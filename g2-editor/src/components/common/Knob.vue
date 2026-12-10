@@ -12,39 +12,17 @@
 			@mouseenter="onMouseEnter"
 			@mouseleave="onMouseLeave"
 		>
-			<defs>
-				<!-- Local copy of the g120 radial gradient (avoids dependency on canvas SVG defs) -->
-				<radialGradient id="knob-gradient" gradientUnits="objectBoundingBox" cx="50%" cy="50%" r="70%">
-					<stop :stop-color="PANEL.white" offset="0" />
-					<stop :stop-color="PANEL.white" offset="0.5" />
-					<stop :stop-color="PANEL.ink" offset="1" />
-				</radialGradient>
-			</defs>
 			<!-- Offset group: matches ModuleKnob coordinate space, shifted by (1,4) for padding -->
 			<g>
-				<circle :r="radius + 4" :cx="radius + 2" :cy="radius + 2" fill="transparent" />
-				<circle
-					ref="knobCircle"
-					:r="radius"
-					:cx="radius + 2"
-					:cy="radius + 2"
-					fill="url(#knob-gradient)"
-					:stroke="PANEL.line"
-					stroke-width="0.5"
-					:class="{ dragging: isDragging }"
-				/>
-				<!-- Mirrors ModuleKnob.vue's canvas equivalent; shared markup lives in MorphKnobOverlay.vue -->
-				<MorphKnobOverlay :radius="radius" :value="value" :color="colorVariant" :morph-range="morphRange" :max="max" />
-				<line x1="0.5" :y1="radius + 9.5" x2="2.5" :y2="radius + 7.5" :stroke="PANEL.line" />
-				<line :x1="radius * 2 + 3.5" :y1="radius + 9.5" :x2="radius * 2 + 1.5" :y2="radius + 7.5" :stroke="PANEL.line" />
-				<line
-					:x1="radius + 2"
-					:y1="radius + 2"
-					:x2="radius + 2"
-					:y2="2"
-					:stroke="PANEL.ink"
-					stroke-width="2"
-					:transform="`rotate(${angle} ${radius + 2} ${radius + 2})`"
+				<KnobFace
+					ref="face"
+					:radius="radius"
+					:angle="angle"
+					:value="value"
+					:max="max ?? 127"
+					:dragging="isDragging"
+					:morph-color="colorVariant"
+					:morph-range="morphRange"
 				/>
 				<KnobResetMarker v-if="isReset" :radius="radius" :value="value" @reset="resetToCenter()" />
 				<!-- Increment/decrement spinner, also the arrow-key target indicator (selected, or hovered with settings.hoverKeyTarget) -->
@@ -64,13 +42,12 @@
 	</div>
 </template>
 <script setup lang="ts">
-	import { PANEL } from '@/constants/colors';
 	import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 	import { clamp } from '@/utils/math';
 	import { blurFocusedControl } from '@/utils/focus';
 	import { useKnob } from '../../composables/useKnob';
 	import { useSpinnerHoldInteraction } from '../../composables/useSpinnerHoldInteraction';
-	import MorphKnobOverlay from './MorphKnobOverlay.vue';
+	import KnobFace from './KnobFace.vue';
 	import KnobResetMarker from './KnobResetMarker.vue';
 	import { useSettingsStore } from '../../store/settings';
 	import { useUiStore } from '../../store/ui';
@@ -92,7 +69,8 @@
 	const SPIN_OFFSET_Y = 0;
 	const ALT_STEP = 16; // same big step as ALT+ArrowUp/Down in useModuleKeyboard
 
-	const knobCircle = ref<Element | null>(null);
+	const face = ref<InstanceType<typeof KnobFace> | null>(null);
+	const knobCircle = computed(() => face.value?.circle ?? null);
 	const wrapperEl = ref<HTMLElement | null>(null);
 	const svgEl = ref<SVGSVGElement | null>(null);
 	const selected = ref(false);
@@ -205,10 +183,5 @@
 
 	.knob-spin-v {
 		cursor: pointer;
-	}
-
-	.knob-svg circle.dragging {
-		stroke: v-bind('PANEL.dragging');
-		stroke-width: 1.5;
 	}
 </style>

@@ -10,6 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### New
 - User can pick canvas background color or image
+- User can pick different styles for controls (Knobs, Sliders, etc)
 
 ### Fixed
 - Copy/Paste in text input fields did not work (used by patch)

@@ -38,6 +38,16 @@
 					<stop :stop-color="PANEL.ink" offset="1" />
 				</radialGradient>
 
+				<!-- Knob styles (Settings → Control Style, KnobFace.vue) -->
+				<linearGradient id="knobConvex" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="100%">
+					<stop :stop-color="CONTROL_STYLE.light" offset="0" />
+					<stop :stop-color="CONTROL_STYLE.shadow" offset="1" />
+				</linearGradient>
+				<linearGradient id="knobConcave" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="100%" y2="100%">
+					<stop :stop-color="CONTROL_STYLE.shadow" offset="0" />
+					<stop :stop-color="CONTROL_STYLE.light" offset="1" />
+				</linearGradient>
+
 				<!-- Slider linear gradient -->
 				<linearGradient id="g121" gradientUnits="objectBoundingBox" x1="0%" y1="0%" x2="0%" y2="100%">
 					<stop :stop-color="PANEL.line" offset="0" />
@@ -148,20 +158,24 @@
 					<rect :stroke="PANEL.symbol" :fill="CONTROL.off" x="0" y="-0.5" width="14" height="12" />
 					<rect stroke="none" :fill="CONTROL.levelShiftSymbol" x="2.5" y="0" width="9" height="11" />
 				</g>
-				<g id="KnobSlider" :stroke="PANEL.line">
-					<path :fill="CONTROL.off" d="M0,0 l10,0 0,62 -10,0 0,-62 M0,46 l10,0 M0,54 l10,0" />
+				<g id="KnobSlider">
+					<ControlBox :width="10" :height="62" :fill="CONTROL.off" />
+					<path :stroke="PANEL.line" d="M0,46 l10,0 M0,54 l10,0" />
 					<path stroke="none" :fill="PANEL.line" d="M2.5,51 l5,0 -2.5,-3 z M2.5,57 l5,0 -2.5,3 z" />
 				</g>
-				<g id="KnobSpin" :stroke="PANEL.line">
-					<path :fill="CONTROL.off" d="M0,0 l10,0 0,10 -10,0z M0,20 l10,0 0,-10 -10,0z" />
+				<g id="KnobSpin">
+					<ControlBox :width="10" :height="10" :fill="CONTROL.off" />
+					<ControlBox :y="10" :width="10" :height="10" :fill="CONTROL.off" />
 					<path stroke="none" :fill="PANEL.line" d="M2.5,6.5 l5,0 -2.5,-3 z M2.5,14 l5,0 -2.5,3 z" />
 				</g>
-				<g id="KnobSpinH" :stroke="PANEL.line">
-					<path :fill="CONTROL.off" d="M0,0 l10,0 0,10 -10,0z M10,10 l10,0 0,-10 -10,0z" />
+				<g id="KnobSpinH">
+					<ControlBox :width="10" :height="10" :fill="CONTROL.off" />
+					<ControlBox :x="10" :width="10" :height="10" :fill="CONTROL.off" />
 					<path stroke="none" :fill="PANEL.line" d="M6,2.5 l0,5 -2.5,-2.5 z M14,2.5 l0,5 2.5,-2.5 z" />
 				</g>
-				<g id="KnobSpinV" :stroke="PANEL.line">
-					<path :fill="CONTROL.off" d="M0,0 l10,0 0,10 -10,0z M10,10 l10,0 0,-10 -10,0z" />
+				<g id="KnobSpinV">
+					<ControlBox :width="10" :height="10" :fill="CONTROL.off" />
+					<ControlBox :x="10" :width="10" :height="10" :fill="CONTROL.off" />
 					<path stroke="none" :fill="PANEL.line" d="M2.5,4 l5,0 -2.5,3 z M12.5,6.5 l5,0 -2.5,-3 z" />
 				</g>
 				<g id="KnobSmall" :stroke="PANEL.line">
@@ -192,7 +206,8 @@
 
 <script setup lang="ts">
 	import { bitmapPaths } from '@/renderer/bitmapPaths';
-	import { CONTROL, GRAPH_COLORS, KNOB_RESET, PANEL, PANEL_SHADE } from '@/constants/colors';
+	import ControlBox from './ControlBox.vue';
+	import { CONTROL, GRAPH_COLORS, KNOB_RESET, CONTROL_STYLE, PANEL, PANEL_SHADE } from '@/constants/colors';
 </script>
 
 <style scoped>

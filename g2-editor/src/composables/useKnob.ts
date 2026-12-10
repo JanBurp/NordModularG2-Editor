@@ -49,7 +49,7 @@ export function useKnob(
 	value: Ref<number> | ComputedRef<number>,
 	knobType: Ref<string> | ComputedRef<string>,
 	emitChange: (value: number) => void,
-	elementRef?: Ref<Element | null>,
+	elementRef?: Readonly<Ref<Element | null>>,
 	max?: Ref<number> | ComputedRef<number>, // param's own range (parammap `high`), default 0..127
 	getDefault: () => number = () => 64,
 ) {

@@ -20,13 +20,11 @@
 				:aria-selected="i - 1 === value"
 				@click="onSelect(i - 1)"
 			>
-				<rect
-					x="0"
-					y="0"
+				<ControlBox
 					:width="rowWidth"
 					:height="rowHeight"
 					:fill="i - 1 === value && !isGraph ? CONTROL.selectedRow : CONTROL.off"
-					:stroke="PANEL.line"
+					:on="i - 1 === value"
 				/>
 				<ModuleGraph v-if="isGraph" :ve="graphVe" :lv="lv" :modes="[i - 1]" :module-id="moduleId" />
 				<use v-else :href="`#${paramDef.img}`" :transform="`translate(${imgShift[0]}, ${(i - 1) * itemHeight + imgShift[1]})`" />
@@ -48,6 +46,7 @@
 <script setup lang="ts">
 	import { CONTROL, PANEL } from '@/constants/colors';
 	import { computed } from 'vue';
+	import ControlBox from './ControlBox.vue';
 	import { useSettingsStore } from '../../store/settings';
 	import { useViewportClampedPopup } from '../../composables/useViewportClampedPopup';
 	import ModuleGraph from './ModuleGraph.vue';

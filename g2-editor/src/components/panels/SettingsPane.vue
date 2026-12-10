@@ -2,6 +2,7 @@
 	<div class="flex flex-col gap-1" data-hint-bounds>
 		<Collapsible title="Editor Options" :model-value="isOpen('Editor Settings')" @update:model-value="onToggle('Editor Settings', $event)">
 			<div class="flex flex-col gap-1">
+				<p class="settings-subheader">Styling:</p>
 				<SettingsRow :label="L.editorTheme">
 					<BtnGroup
 						:model-value="settings.theme"
@@ -17,6 +18,35 @@
 							Choose…
 						</Button>
 					</div>
+				</SettingsRow>
+				<SettingsRow :label="L.moduleBevel">
+					<Slider
+						:model-value="settings.moduleBevel"
+						:min="0"
+						:max="DEFAULT_MODULE_BEVEL * 3"
+						:step="1"
+						@update:model-value="settings.setModuleBevel($event)"
+					/>
+				</SettingsRow>
+				<SettingsRow :label="L.moduleCornerRadius">
+					<Slider
+						:model-value="settings.moduleCornerRadius"
+						:min="0"
+						:max="MAX_MODULE_CORNER_RADIUS"
+						:step="1"
+						@update:model-value="settings.setModuleCornerRadius($event)"
+					/>
+				</SettingsRow>
+				<SettingsRow :label="L.showModuleGraphics">
+					<CheckBox :model-value="settings.showModuleGraphics" @update:model-value="settings.setShowModuleGraphics($event)" />
+					<span class="text-xs text-content-secondary">Lines and symbols</span>
+				</SettingsRow>
+				<SettingsRow label="Control Style">
+					<Select
+						:model-value="settings.controlStyle"
+						:options="CONTROL_STYLE_OPTIONS"
+						@update:model-value="settings.setControlStyle($event as ControlStyle)"
+					/>
 				</SettingsRow>
 
 				<p class="settings-subheader">Knob control:</p>
@@ -428,7 +458,17 @@
 	import { useBrowserStore } from '@/store/browser';
 	import { useLibrary } from '@/composables/useLibrary';
 	import { useDeviceStore } from '@/store/device';
-	import { useSettingsStore, type ThemeMode, type KnobMode, type SettingsSection, type CableConnectMode, type CableStyle } from '@/store/settings';
+	import {
+		useSettingsStore,
+		DEFAULT_MODULE_BEVEL,
+		MAX_MODULE_CORNER_RADIUS,
+		type ThemeMode,
+		type KnobMode,
+		type ControlStyle,
+		type SettingsSection,
+		type CableConnectMode,
+		type CableStyle,
+	} from '@/store/settings';
 	import { useSlotsStore } from '@/store/slots';
 	import { useUiStore } from '@/store/ui';
 	import { SLOT_LABELS, SETTINGS_LABELS, SOUND_CATEGORIES as soundCategories } from '@/constants';
@@ -611,6 +651,13 @@
 		{ label: 'System', value: 'system' },
 		{ label: 'Light', value: 'light' },
 		{ label: 'Dark', value: 'dark' },
+	];
+
+	const CONTROL_STYLE_OPTIONS = [
+		{ name: 'Classic', id: 'classic' },
+		{ name: 'Indented', id: 'indented' },
+		{ name: 'Flat', id: 'flat' },
+		{ name: 'Dot', id: 'dot' },
 	];
 
 	const KNOB_MODE_OPTIONS = [

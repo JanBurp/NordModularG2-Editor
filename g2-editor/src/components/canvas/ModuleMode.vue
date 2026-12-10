@@ -1,6 +1,6 @@
 <template>
 	<svg :x="x" :y="y" :width="totalWidth" :height="height" :viewBox="`0 0 ${totalWidth} ${height}`" class="overflow-hidden! cursor-pointer" @click="onClick">
-		<rect x="0" y="0" :width="iconWidth" :height="height" :fill="CONTROL.off" :stroke="PANEL.line" />
+		<ControlBox :width="iconWidth" :height="height" :fill="CONTROL.off" />
 		<ModuleGraph v-if="isGraph" :ve="graphVe" :lv="lv" :modes="[value]" :module-id="moduleId" />
 		<use v-else-if="bitmapId" :href="`#${bitmapId}`" :transform="`translate(${imgShift[0]}, ${offset + imgShift[1]})`" />
 		<text
@@ -18,7 +18,7 @@
 			{{ valueName }}
 		</text>
 		<template v-if="hasPopup">
-			<rect :x="iconWidth" y="0" :width="chevronColWidth" :height="height" :fill="CONTROL.off" :stroke="PANEL.line" />
+			<ControlBox :x="iconWidth" :width="chevronColWidth" :height="height" :fill="CONTROL.off" />
 			<polygon :points="chevronPoints" :fill="CONTROL.arrow" />
 		</template>
 	</svg>
@@ -26,6 +26,7 @@
 <script setup lang="ts">
 	import { CONTROL, PANEL } from '@/constants/colors';
 	import { computed } from 'vue';
+	import ControlBox from './ControlBox.vue';
 	import { getParam } from '../../renderer/parammap';
 	import { useModeDropdown } from '../../composables/useModeDropdown';
 	import ModuleGraph from './ModuleGraph.vue';
