@@ -31,4 +31,4 @@ See the [Changelog](https://github.com/JanBurp/NordModularG2-Editor/blob/main/CH
 
 ---
 
-Made by Jan den Besten. [About the project](about) · [♥ Donate](https://www.paypal.com/donate/?hosted_button_id=UZE943PYKY5S6)
+Made by Jan den Besten. [About the project](about) · [Code signing policy](getting-started/#code-signing-policy) · [Privacy](getting-started/#privacy) · [♥ Donate](https://www.paypal.com/donate/?hosted_button_id=UZE943PYKY5S6)
