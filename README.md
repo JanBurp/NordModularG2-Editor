@@ -2,8 +2,6 @@
 
 For user documentation see: https://janburp.github.io/NordModularG2-Editor/
 
-Code signing policy and privacy: see [Download & Install](https://janburp.github.io/NordModularG2-Editor/getting-started/#code-signing-policy).
-
 ## Support
 
 This editor is free and built in spare time. If it's useful to you, please consider a [donation](https://www.paypal.com/donate/?hosted_button_id=UZE943PYKY5S6).

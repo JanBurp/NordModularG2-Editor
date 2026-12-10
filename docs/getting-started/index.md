@@ -23,16 +23,6 @@ description: Download the free Nord Modular G2 Editor for macOS (Apple Silicon a
 
 > The editor is free. If it's useful to you, a [donation](https://www.paypal.com/donate/?hosted_button_id=UZE943PYKY5S6) helps keep it going.
 
-### Code signing policy
-
-Free code signing will be provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org) (application in progress). Until then the Windows installer is not code-signed, which is why Windows may warn about it (see [Install: Windows](#install-windows)).
-
-All release files are built by GitHub Actions directly from the [public source code](https://github.com/JanBurp/NordModularG2-Editor), and each file's SHA-256 is shown on the [release page](https://github.com/JanBurp/NordModularG2-Editor/releases/latest).
-
-Team roles:
-- Committers and reviewers: [Jan den Besten](https://github.com/JanBurp) (sole maintainer; outside contributions are reviewed before merging)
-- Approvers: [Jan den Besten](https://github.com/JanBurp)
-
 ### Privacy
 
 The editor collects no data: no accounts, no analytics, no telemetry. It talks only to your G2 over USB and to MIDI devices you enable. The one exception is that opening the **About** dialog asks GitHub which version is the latest, to tell you whether an update is available.
