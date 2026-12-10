@@ -529,6 +529,10 @@ export const useSlotsStore = defineStore('slots', {
 	getters: {
 		isPerformanceMode: (state) => !!state.performanceName,
 
+		// The performance's current name as a file name to suggest: the G2's name (shown top left) when known —
+		// after a synth select performanceName is only the placeholder "Bank x / y" — else performanceName.
+		perfSaveName: (state): string => useDeviceStore().device?.performance?.name.trim() || state.performanceName,
+
 		getPatchForSlot: (state) => (slot: SlotLabel) => state.slots[slot]?.patch ?? null,
 
 		getPatchName: (state) => (slot: SlotLabel) => state.slots[slot]?.name ?? '',
@@ -2202,7 +2206,7 @@ export const useSlotsStore = defineStore('slots', {
 				let hwPath = filepath || this.performanceFilePath;
 				if (!hwPath) {
 					//@ts-ignore
-					const result = await window.electronAPI.showSavePerfDialog(this.performanceName || device.device?.performance?.name);
+					const result = await window.electronAPI.showSavePerfDialog(this.perfSaveName);
 					if (!result.success || !result.filepath) return;
 					hwPath = result.filepath;
 				}
@@ -2221,7 +2225,7 @@ export const useSlotsStore = defineStore('slots', {
 			let path = filepath || this.performanceFilePath;
 			if (!path) {
 				//@ts-ignore
-				const result = await window.electronAPI.showSavePerfDialog(this.performanceName);
+				const result = await window.electronAPI.showSavePerfDialog(this.perfSaveName);
 				if (!result.success || !result.filepath) return;
 				path = result.filepath;
 			}

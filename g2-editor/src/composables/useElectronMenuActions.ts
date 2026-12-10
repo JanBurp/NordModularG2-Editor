@@ -148,7 +148,7 @@ export function useElectronMenuActions(options: MenuActionOptions): { runMenuAct
 			case 'save-as': {
 				const folder = useSettingsStore().path || undefined;
 				if (slotsStore.isPerformanceMode || deviceStore.isHardwarePerformanceMode) {
-					const result = await window.electronAPI.showSavePerfDialog(slotsStore.performanceName, folder);
+					const result = await window.electronAPI.showSavePerfDialog(slotsStore.perfSaveName, folder);
 					if (result.success && result.filepath) await slotsStore.savePerformance(result.filepath);
 				} else {
 					if (!slotsStore.slots[uiStore.slotInFocus]?.templateRawHex) break;

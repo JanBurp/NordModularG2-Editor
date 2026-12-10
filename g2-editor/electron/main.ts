@@ -14,6 +14,7 @@ import { loadWindowState, trackWindowState } from './windowState';
 import type { ConnectedDeviceInfo, DeviceAction, DeviceSummary, MenuState, NativeEditCommand } from '../src/types/index';
 import type { DeviceStatus } from '../src/store/device';
 import { confirmedNewDevices } from '../src/utils/deviceScan';
+import { safeFileName } from '../src/utils/path';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -1153,7 +1154,7 @@ ipcMain.handle('patch:save', async (_, filepath: string, data: number[]) => {
 
 ipcMain.handle('patch:save-dialog', async (event, defaultName?: string, folder?: string) => {
 	const browserWin = hostWindow(event.sender);
-	const filename = defaultName ? `${defaultName}.pch2` : 'patch.pch2';
+	const filename = `${safeFileName(defaultName ?? '', 'patch')}.pch2`;
 	const result = await dialog.showSaveDialog(browserWin!, {
 		filters: [{ name: 'Patch Files', extensions: ['pch2'] }],
 		defaultPath: folder ? path.join(folder, filename) : filename,
@@ -1164,7 +1165,7 @@ ipcMain.handle('patch:save-dialog', async (event, defaultName?: string, folder?:
 
 ipcMain.handle('perf:save-dialog', async (event, defaultName?: string, folder?: string) => {
 	const browserWin = hostWindow(event.sender);
-	const filename = defaultName ? `${defaultName}.prf2` : 'performance.prf2';
+	const filename = `${safeFileName(defaultName ?? '', 'performance')}.prf2`;
 	const result = await dialog.showSaveDialog(browserWin!, {
 		filters: [{ name: 'Performance Files', extensions: ['prf2'] }],
 		defaultPath: folder ? path.join(folder, filename) : filename,
@@ -1188,7 +1189,7 @@ ipcMain.handle('midi:export-profile', async (event, name: string, json: string) 
 	if (typeof name !== 'string' || typeof json !== 'string') throw new Error('Invalid profile');
 	const result = await dialog.showSaveDialog(hostWindow(event.sender)!, {
 		filters: [{ name: 'MIDI Controller Profiles', extensions: ['g2midi'] }],
-		defaultPath: `${name.replace(/[/\\:*?"<>|]/g, '-') || 'Controller'}.g2midi`,
+		defaultPath: `${safeFileName(name, 'Controller')}.g2midi`,
 	});
 	if (result.canceled || !result.filePath) return { success: false };
 	fs.writeFileSync(result.filePath, json);

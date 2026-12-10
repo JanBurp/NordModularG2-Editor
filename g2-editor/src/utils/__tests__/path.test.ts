@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { baseName, parentDir } from '../path';
+import { baseName, parentDir, safeFileName } from '../path';
 
 describe('baseName', () => {
 	it('handles both separator styles', () => {
@@ -21,5 +21,18 @@ describe('parentDir', () => {
 		['', null],
 	])('%s → %s', (dir, parent) => {
 		expect(parentDir(dir)).toBe(parent);
+	});
+});
+
+describe('safeFileName', () => {
+	it.each([
+		['06-012-009', '06-012-009'],
+		['My Perf', 'My Perf'],
+		['Bank 6 / 12', 'Bank 6 - 12'],
+		['a:b\\c', 'a-b-c'],
+		['', 'patch'],
+		['  ', 'patch'],
+	])('%j → %j', (name, expected) => {
+		expect(safeFileName(name, 'patch')).toBe(expected);
 	});
 });

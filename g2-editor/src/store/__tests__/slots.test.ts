@@ -554,6 +554,36 @@ describe('edited flag', () => {
 	});
 });
 
+describe('perfSaveName — Save As suggests the performance name', () => {
+	it('uses the G2\'s name over the "Bank x / y" placeholder of a synth select', () => {
+		const store = useSlotsStore();
+		store.performanceName = 'Bank 6 / 12';
+		useDeviceStore().device = { mode: 'Performance', performance: { name: '06-012-009 ' } } as any;
+		expect(store.perfSaveName).toBe('06-012-009');
+	});
+
+	it('falls back to performanceName without a device', () => {
+		const store = useSlotsStore();
+		store.performanceName = 'My Perf';
+		expect(store.perfSaveName).toBe('My Perf');
+	});
+
+	it('savePerformance without a path offers the G2 name in the save dialog', async () => {
+		const store = useSlotsStore();
+		store.performanceName = 'Bank 2 / 1';
+		store.performanceRawHex = null;
+		const device = useDeviceStore();
+		device.status = DeviceStatus.Connected;
+		device.device = { mode: 'Performance', performance: { name: 'Big Pad' } } as any;
+		const showSavePerfDialog = vi.fn().mockResolvedValue({ success: false });
+		(globalThis as any).window.electronAPI = { showSavePerfDialog };
+
+		await store.savePerformance();
+
+		expect(showSavePerfDialog).toHaveBeenCalledWith('Big Pad');
+	});
+});
+
 describe('setMorphGroupLabel', () => {
 	// The device's morph label block is fixed-size: all 8 groups (params 8-15), unnamed ones at their defaults.
 	const morphCmd = (labels: string[]) => ['set-module-labels', 'A', 'patch', '1', ...labels.flatMap((l, i) => [String(8 + i), '1', l])];
