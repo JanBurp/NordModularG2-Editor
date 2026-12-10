@@ -2,6 +2,8 @@ import type { DeviceStatus } from '../store/device';
 
 export type SlotLabel = 'A' | 'B' | 'C' | 'D';
 
+export type NativeEditCommand = 'cut' | 'copy' | 'paste' | 'selectAll' | 'delete' | 'undo' | 'redo';
+
 export type MenuAction =
 	| 'new-patch'
 	| 'new-performance'

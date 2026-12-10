@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { ConnectedDeviceInfo, DeviceAction, DeviceSummary, MenuAction, MenuState } from '../src/types/index';
+import type { ConnectedDeviceInfo, DeviceAction, DeviceSummary, MenuAction, MenuState, NativeEditCommand } from '../src/types/index';
 
 function now(): string {
 	const d = new Date();
@@ -111,6 +111,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 		write: (entry: unknown) => ipcRenderer.invoke('clipboard:write', entry),
 		read: () => ipcRenderer.invoke('clipboard:read'),
 	},
+	nativeEdit: (cmd: NativeEditCommand) => ipcRenderer.send('edit:native', cmd),
 	drag: {
 		move: (screenX: number, screenY: number, entry: unknown) => ipcRenderer.send('drag:move', screenX, screenY, entry),
 		leave: () => ipcRenderer.send('drag:leave'),

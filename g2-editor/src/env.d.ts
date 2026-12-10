@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import type { ConnectedDeviceInfo, DeviceAction, DeviceSummary, MenuAction, MenuState } from './types/index';
+import type { ConnectedDeviceInfo, DeviceAction, DeviceSummary, MenuAction, MenuState, NativeEditCommand } from './types/index';
 import type { CliService } from './types/cli';
 import type { ClipboardEntry } from './types/patch';
 
@@ -88,6 +88,7 @@ declare global {
 				write: (entry: unknown) => Promise<void>;
 				read: () => Promise<unknown | null>;
 			};
+			nativeEdit: (cmd: NativeEditCommand) => void;
 			// Module drag out of this window into another G2's window (routed by the main process).
 			drag: {
 				move: (screenX: number, screenY: number, entry: ClipboardEntry) => void;

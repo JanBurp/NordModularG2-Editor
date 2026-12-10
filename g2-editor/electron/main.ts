@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import { format } from 'node:util';
 import { spawn, type ChildProcess } from 'child_process';
 import { loadWindowState, trackWindowState } from './windowState';
-import type { ConnectedDeviceInfo, DeviceAction, DeviceSummary, MenuState } from '../src/types/index';
+import type { ConnectedDeviceInfo, DeviceAction, DeviceSummary, MenuState, NativeEditCommand } from '../src/types/index';
 import type { DeviceStatus } from '../src/store/device';
 import { confirmedNewDevices } from '../src/utils/deviceScan';
 
@@ -891,6 +891,13 @@ ipcMain.handle('clipboard:read', () => {
 		// clipboard holds non-JSON or non-G2 text — not ours to paste
 	}
 	return null;
+});
+
+// Edit-menu accelerators swallow Cmd-C/V/X/A/Z; the renderer sends them back here when a
+// text field has focus, so the native editing command runs on that field.
+const NATIVE_EDIT_COMMANDS: NativeEditCommand[] = ['cut', 'copy', 'paste', 'selectAll', 'delete', 'undo', 'redo'];
+ipcMain.on('edit:native', (event, cmd: NativeEditCommand) => {
+	if (NATIVE_EDIT_COMMANDS.includes(cmd)) event.sender[cmd]();
 });
 
 // --- Module drag between device windows: the source renderer keeps the mouse while the

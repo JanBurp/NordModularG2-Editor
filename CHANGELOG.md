@@ -8,6 +8,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Copy/Past in text input fields did not work (used by patch)
+
 ## [0.9.1] - 2026-12-06
 
 ### Changed

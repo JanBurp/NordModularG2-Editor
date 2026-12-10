@@ -1,5 +1,5 @@
 import type { ComputedRef } from 'vue';
-import { computed, onMounted, onUnmounted, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 
 import { SLOT_LABELS } from '@/constants';
 import type { SlotLabel } from '@/types';
@@ -51,13 +51,23 @@ export function useElectronMenuActions(options: MenuActionOptions): { runMenuAct
 	const bankUploadDialog = useBankUploadDialog();
 	const bankDownloadDialog = useBankDownloadDialog();
 
+	// While a text field has focus the Edit items must stay enabled: a disabled menu item
+	// swallows its accelerator, and the native edit is then routed back to the field.
+	const inputFocused = ref(isInputFocused());
+	const onFocusIn = (): void => {
+		inputFocused.value = isInputFocused();
+	};
+	const onFocusOut = (): void => {
+		inputFocused.value = false;
+	};
+
 	const menuState = computed(() => ({
 		connected: deviceStore.connected,
-		canUndo: undoTarget.canUndo.value,
-		canRedo: undoTarget.canRedo.value,
+		canUndo: inputFocused.value || undoTarget.canUndo.value,
+		canRedo: inputFocused.value || undoTarget.canRedo.value,
 		hasSelection: uiStore.selectedModules.length > 0,
 		canCopyToVariations: uiStore.selectedModules.length > 0 && canCopyFrom(uiStore.variation),
-		hasClipboard: hasClipboard.value,
+		hasClipboard: inputFocused.value || hasClipboard.value,
 		canPasteParams: canPasteParams(
 			uiStore.clipboardTypes,
 			uiStore.selectedModules,
@@ -162,20 +172,26 @@ export function useElectronMenuActions(options: MenuActionOptions): { runMenuAct
 				break;
 			}
 			case 'copy': {
-				if (isInputFocused()) break;
+				if (isInputFocused()) {
+					window.electronAPI.nativeEdit('copy');
+					break;
+				}
 				copySelection();
 				break;
 			}
 			case 'cut': {
 				if (isInputFocused()) {
-					document.execCommand('cut');
+					window.electronAPI.nativeEdit('cut');
 					break;
 				}
 				await cutSelection();
 				break;
 			}
 			case 'paste': {
-				if (isInputFocused()) break;
+				if (isInputFocused()) {
+					window.electronAPI.nativeEdit('paste');
+					break;
+				}
 				await pasteClipboard();
 				break;
 			}
@@ -186,7 +202,7 @@ export function useElectronMenuActions(options: MenuActionOptions): { runMenuAct
 			}
 			case 'delete': {
 				if (isInputFocused()) {
-					document.execCommand('delete');
+					window.electronAPI.nativeEdit('delete');
 					break;
 				}
 				if (isMutatorFocused() || uiStore.showBankOrganizer) break; // the organizer handles its own Delete
@@ -208,7 +224,7 @@ export function useElectronMenuActions(options: MenuActionOptions): { runMenuAct
 			}
 			case 'select-all': {
 				if (isInputFocused()) {
-					(document.activeElement as HTMLInputElement).select();
+					window.electronAPI.nativeEdit('selectAll');
 					break;
 				}
 				if (uiStore.showBankOrganizer) break; // the organizer handles its own Cmd-A
@@ -364,10 +380,12 @@ export function useElectronMenuActions(options: MenuActionOptions): { runMenuAct
 				useSettingsStore().resetCanvasZoom();
 				break;
 			case 'undo':
-				await undoTarget.undo();
+				if (isInputFocused()) window.electronAPI.nativeEdit('undo');
+				else await undoTarget.undo();
 				break;
 			case 'redo':
-				await undoTarget.redo();
+				if (isInputFocused()) window.electronAPI.nativeEdit('redo');
+				else await undoTarget.redo();
 				break;
 			case 'show-about':
 				options.showAbout?.();
@@ -407,6 +425,8 @@ export function useElectronMenuActions(options: MenuActionOptions): { runMenuAct
 	}
 
 	onMounted(() => {
+		document.addEventListener('focusin', onFocusIn);
+		document.addEventListener('focusout', onFocusOut);
 		// Cold-start hydration: the persisted recent-files list lives in the renderer
 		// (pinia-plugin-persistedstate), so the native menu (built empty at startup) needs it once.
 		// IPC uses structured clone, which chokes on Pinia's reactive Proxy — send plain objects.
@@ -425,6 +445,8 @@ export function useElectronMenuActions(options: MenuActionOptions): { runMenuAct
 	});
 
 	onUnmounted(() => {
+		document.removeEventListener('focusin', onFocusIn);
+		document.removeEventListener('focusout', onFocusOut);
 		window.electronAPI?.offOpenFile();
 		window.electronAPI?.offMenuAction();
 	});
