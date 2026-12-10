@@ -11,6 +11,9 @@ This project incorporates work from:
   https://electro-music.com/forum/post-455577.html#455577
   No license specified; used with attribution
 
+- The "Clavia (original)" canvas background tile (g2-editor/src/assets/backgrounds/clavia-g2.jpg)
+  is taken from the Nord Modular G2 Editor v1.41 by Clavia DMI AB; used with attribution
+
 The Windows build bundles:
 
 - wdi-simple from libwdi by Pete Batard, used to install the WinUSB driver

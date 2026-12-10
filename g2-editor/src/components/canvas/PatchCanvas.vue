@@ -17,7 +17,7 @@
 			:height="canvasHeight * zoom"
 			:viewBox="`0 0 ${canvasWidth} ${canvasHeight}`"
 			preserveAspectRatio="xMinYMin meet"
-			style="min-width: 100%"
+			:style="{ minWidth: '100%', backgroundColor: background.color }"
 			xmlns="http://www.w3.org/2000/svg"
 			@mousedown="onCanvasMousedown"
 			@mousemove="handleSvgMouseMove"
@@ -32,6 +32,20 @@
 			<text :font-size="160" :x="labelCenter.x / zoom" :y="labelCenter.y / zoom" width="100%" height="100%" text-anchor="middle" :fill="CANVAS.areaLabel">
 				{{ getAreaByShort(area) }}
 			</text>
+			<!-- Background image: over the area label (it shows through transparent parts only), under everything else -->
+			<g
+				v-if="background.grid"
+				pointer-events="none"
+				v-html="background.grid(Math.ceil(canvasWidth / MODULE_WIDTH), Math.ceil(canvasHeight / MODULE_ROW_HEIGHT))"
+			/>
+			<template v-else-if="background.tile">
+				<defs>
+					<pattern :id="`canvas-bg-${area}`" patternUnits="userSpaceOnUse" :width="background.tile.width" :height="background.tile.height">
+						<image :href="background.tile.href" :width="background.tile.width" :height="background.tile.height" />
+					</pattern>
+				</defs>
+				<rect width="100%" height="100%" :fill="`url(#canvas-bg-${area})`" pointer-events="none" />
+			</template>
 
 			<Module
 				v-for="mod in props.modules as any[]"
@@ -137,6 +151,7 @@
 	import { useJackPatching } from '../../composables/useJackPatching';
 	import { useGhostCable } from '../../composables/useGhostCable';
 	import { useModuleGraphics } from '../../composables/useModuleGraphics';
+	import { useCanvasBackground } from '../../composables/useCanvasBackground';
 	import { getAreaByShort, MODULE_WIDTH, MODULE_ROW_HEIGHT } from '../../constants/ui';
 	import { svgClientToGrid } from '../../renderer/svgUtils';
 	import { createDoubleClickDetector } from '../../utils/doubleClick';
@@ -336,6 +351,7 @@
 	const { graphics } = useModuleGraphics();
 	const { clearArmed } = useJackPatching();
 	const { clearGhostCable, confirmGhostCable } = useGhostCable();
+	const { background, menuItems: backgroundMenuItems } = useCanvasBackground();
 
 	const ghostCableForArea = computed(() => {
 		const areaIdx = props.area === 'va' ? 1 : 0;
@@ -387,6 +403,7 @@
 				action: () => addModuleAt(m.id, col, row, area),
 			})),
 		}));
+		items.push({ type: 'separator' }, { label: 'Background', children: backgroundMenuItems() });
 
 		openContextMenu(e, items);
 	}

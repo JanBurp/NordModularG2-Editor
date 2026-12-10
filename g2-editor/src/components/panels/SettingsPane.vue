@@ -10,6 +10,14 @@
 						@update:model-value="settings.setTheme($event as ThemeMode)"
 					/>
 				</SettingsRow>
+				<SettingsRow :label="L.canvasBackground">
+					<div class="flex items-center gap-1">
+						<div class="w-6 h-6 border border-line-default rounded" :style="bgPreviewStyle" />
+						<Button variant="default" size="xs" title="Choose the patch canvas background" @click="openContextMenu($event, backgroundMenuItems())">
+							Choose…
+						</Button>
+					</div>
+				</SettingsRow>
 
 				<p class="settings-subheader">Knob control:</p>
 				<SettingsRow label="Knob Mode">
@@ -428,6 +436,7 @@
 	import { PATCH_PARAM_KEYS, type PatchParamVariation } from '@/types/patch';
 	import { TOOLBAR_HINT, useToolbarValueHint } from '@/composables/useValueHint';
 	import { useContextMenu } from '@/composables/useContextMenu';
+	import { useCanvasBackground } from '@/composables/useCanvasBackground';
 	import { buildCopyToVariationsItem } from '@/composables/useCopyToVariations';
 	import { copyPatchParams } from '@/store/slotHelpers';
 	import { baseName } from '@/utils/path';
@@ -443,6 +452,7 @@
 	const device = useDeviceStore();
 	const settings = useSettingsStore();
 	const browser = useBrowserStore();
+	const { previewStyle: bgPreviewStyle, menuItems: backgroundMenuItems } = useCanvasBackground();
 
 	// Bank Organizer's Temporary Storage folder: the default (app data) or a chosen one.
 	const storageFolderName = computed(() => (settings.storageFolder ? baseName(settings.storageFolder) : 'Default (app data)'));

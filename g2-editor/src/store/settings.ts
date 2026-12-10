@@ -72,6 +72,9 @@ export const useSettingsStore = defineStore('settings', {
 		wheelPreventScroll: false as boolean,
 		hoverKeyTarget: false as boolean, // arrow keys change the hovered param instead of the selected one
 		canvasZoom: 1 as number,
+		canvasBackground: 'default' as string, // 'default' (theme colour), a CANVAS_BACKGROUNDS id, 'color' or 'custom'
+		canvasBackgroundColor: '' as string, // the user's own colour, for 'color'
+		canvasBackgroundImage: '' as string, // the user's own image (data URL), for 'custom'
 		recentFiles: [] as RecentFile[],
 		bankFolder: '' as string,
 		storageFolder: '' as string, // Bank Organizer's Temporary Storage; '' = userData/bank-storage
@@ -241,6 +244,12 @@ export const useSettingsStore = defineStore('settings', {
 		},
 		setWidePaneWidth(px: number) {
 			this.widePaneWidth = Math.max(MIN_WIDE_PANE_WIDTH, Math.round(px));
+		},
+		setCanvasBackground(id: string, value?: string) {
+			this.canvasBackground = id;
+			if (value === undefined) return;
+			if (id === 'color') this.canvasBackgroundColor = value;
+			else if (id === 'custom') this.canvasBackgroundImage = value;
 		},
 		resetCanvasZoom() {
 			this.canvasZoom = 1;

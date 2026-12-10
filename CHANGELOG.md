@@ -8,6 +8,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### New
+- User can pick canvas background color or image
+
 ### Fixed
 - Copy/Paste in text input fields did not work (used by patch)
 - Saving performance now suggest name instead of bank number

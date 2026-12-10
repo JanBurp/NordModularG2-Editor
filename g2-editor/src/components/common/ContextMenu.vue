@@ -15,15 +15,20 @@
 			<template v-for="(item, idx) in items" :key="idx">
 				<li v-if="item.type === 'separator'" class="border-t border-line-default my-1 mx-2" />
 
+				<li v-else-if="item.type === 'header'" class="px-3 pt-1.5 pb-0.5 text-xs text-content-muted select-none">{{ item.label }}</li>
+
 				<li v-else-if="item.type === 'swatches'" class="grid grid-cols-4">
 					<button
 						v-for="(sw, si) in item.swatches"
 						:key="si"
 						class="h-8 border border-line-default hover:border-2 hover:border-content-primary cursor-pointer"
 						:class="sw.fullWidth ? 'col-span-4 w-full' : 'w-10'"
-						:style="{ backgroundColor: sw.color }"
+						:style="{ backgroundColor: sw.color, backgroundImage: sw.image ? `url(&quot;${sw.image}&quot;)` : undefined }"
+						:title="sw.title"
 						@click.stop="onSwatchClick(sw)"
-					/>
+					>
+						<span v-if="sw.label" class="text-xs text-content-primary">{{ sw.label }}</span>
+					</button>
 				</li>
 
 				<li

@@ -1205,6 +1205,22 @@ ipcMain.handle('midi:import-profiles', async (event) => {
 	return result.filePaths.map((f) => ({ name: path.basename(f, path.extname(f)), json: fs.readFileSync(f, 'utf-8') }));
 });
 
+// Patch canvas background image: returned as a data URL, kept in the (localStorage) settings, hence the size limit.
+const CANVAS_BG_MAX_BYTES = 1024 * 1024;
+const IMAGE_MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' };
+ipcMain.handle('canvas:choose-background', async (event) => {
+	const result = await dialog.showOpenDialog(hostWindow(event.sender)!, {
+		filters: [{ name: 'Images', extensions: Object.keys(IMAGE_MIME) }],
+		properties: ['openFile'],
+	});
+	if (result.canceled || !result.filePaths[0]) return { success: false };
+	const file = result.filePaths[0];
+	const mime = IMAGE_MIME[path.extname(file).slice(1).toLowerCase()];
+	if (!mime) return { success: false, error: 'Not a supported image file' };
+	if (fs.statSync(file).size > CANVAS_BG_MAX_BYTES) return { success: false, error: 'Image too large (max 1 MB): use a small tile, it is repeated' };
+	return { success: true, dataUrl: `data:${mime};base64,${fs.readFileSync(file).toString('base64')}` };
+});
+
 ipcMain.handle('bank:select-pchlist', async (event) => {
 	const browserWin = hostWindow(event.sender);
 	const result = await dialog.showOpenDialog(browserWin!, {

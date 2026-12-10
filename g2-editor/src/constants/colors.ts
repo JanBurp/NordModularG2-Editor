@@ -122,6 +122,18 @@ export const CANVAS = {
 	snapRing: '#000', // jack snap ring while dragging a cable
 } as const;
 
+/** Canvas background presets (canvasBackgrounds.ts); clavia = average of the official editor's background tile. */
+export const CANVAS_BACKGROUND_COLORS = {
+	clavia: '#80808b',
+	lightGrey: '#d4d4d4',
+	midGrey: '#9a9a9a',
+	beige: '#e6dcc6',
+	slate: '#3a4048',
+	navy: '#1f2a44',
+	darkGreen: '#2f3b2f',
+	black: '#161616',
+} as const;
+
 /** Module panel colours by colour id (0-24). */
 export const MODULE_COLORS: Record<number, string> = {
 	0: '#c0c0c0', // Default gray

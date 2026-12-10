@@ -47,6 +47,7 @@ export const SETTINGS_LABELS = {
 	editorDimUnusedModules: 'Dim unused modules',
 	editorShowGraphCursor: 'Graph time cursor',
 	editorTheme: 'Theme',
+	canvasBackground: 'Canvas Background',
 	cableGravity: 'Curved',
 	cableOpacity: 'Opacity',
 	cableThickness: 'Thickness',

@@ -221,12 +221,15 @@ export type { CliService } from './cli';
 
 export interface ContextMenuSwatch {
 	color: string;
+	image?: string; // drawn over the colour, tiled at its own size
+	label?: string; // text inside the swatch
+	title?: string; // tooltip
 	action: () => void;
 	fullWidth?: boolean;
 }
 
 export interface ContextMenuItem {
-	type?: 'item' | 'separator' | 'swatches';
+	type?: 'item' | 'separator' | 'swatches' | 'header'; // header: a muted section title
 	label?: string;
 	hint?: string; // dimmed text after the label
 	icon?: string;
