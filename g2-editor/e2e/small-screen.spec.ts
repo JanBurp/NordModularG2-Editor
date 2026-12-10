@@ -103,6 +103,36 @@ test.describe('Small screen (800×480)', () => {
 		expect(oneRow).toBe(true);
 	});
 
+	test('Undo column and labels hide only when their bar is full, not below a fixed width', async ({ app, page }) => {
+		const bar = page.locator('[data-toolbar]').nth(1);
+		const patchBar = page.locator('[data-toolbar]').nth(2);
+		// without the Mini Mutator a 1470px window (MacBook Air, larger text) leaves room for everything
+		await bar.click({ button: 'right', position: { x: 2, y: 2 } });
+		await page.getByRole('menuitem', { name: 'Edit Toolbar…' }).click();
+		await page.getByTestId('toolbar-item-miniMutator').getByRole('checkbox').click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+		const resize = (w: number) => evaluateWithRetry(app, ({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setContentSize(size, 900), w);
+		await resize(1470);
+		await expect(bar.getByRole('button', { name: 'Init 1', exact: true })).toBeVisible();
+		await expect(patchBar.getByText('Patch Level:')).toBeVisible();
+		await expect(patchBar.getByText('Voice Mode:')).toBeVisible();
+		await resize(WIDTH); // full: both make room
+		await expect(bar.getByRole('button', { name: 'Init 1', exact: true })).toBeHidden();
+		await expect(patchBar.getByText('Patch Level:')).toBeHidden();
+	});
+
+	test('load meter stays when the bar wraps anyway (default layout with the Mini Mutator)', async ({ app, page }) => {
+		const bar = page.locator('[data-toolbar]').nth(1);
+		await evaluateWithRetry(app, ({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(950, 900));
+		await expect(bar.getByRole('button', { name: 'New', exact: true })).toBeHidden(); // full: the first step did happen
+		const rows = () =>
+			bar.evaluate(
+				(b) => new Set([...b.children].filter((c) => c.getBoundingClientRect().width > 0).map((c) => Math.round(c.getBoundingClientRect().top))).size,
+			);
+		await expect.poll(rows).toBeGreaterThan(1);
+		await expect(bar.getByTestId('load-meter')).toBeVisible();
+	});
+
 	test('short window gets the slim ExtendedToolBar (category dropdown, no morph source buttons)', async ({ page }) => {
 		await expect(page.getByTitle('Module category')).toBeVisible();
 		await expect(page.locator('[data-morph-group] .btn-xs')).toHaveCount(0);

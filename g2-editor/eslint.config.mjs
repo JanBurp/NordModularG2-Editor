@@ -59,6 +59,7 @@ const allGlobals = {
   ResizeObserver: 'readonly',
   BroadcastChannel: 'readonly',
   IntersectionObserver: 'readonly',
+  MutationObserver: 'readonly',
   WheelEvent: 'readonly',
   DataTransfer: 'readonly',
   localStorage: 'readonly',

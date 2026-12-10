@@ -1,5 +1,5 @@
 <template>
-	<span class="text-xs/3 hidden @min-[1489px]/toolbar:inline">
+	<span class="text-xs/3 inline group-data-tight/toolbar:hidden">
 		<slot></slot>
 	</span>
 </template>

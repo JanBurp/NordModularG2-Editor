@@ -1,6 +1,6 @@
 <template>
-	<!-- hides below 980px (steps: ExtendedToolBar.vue); short window: the mini meter -->
-	<div class="@max-[980px]/toolbar:hidden" :class="short ? 'self-center' : 'self-stretch'">
+	<!-- hides when that keeps the bar on one row with the picker shrunk (steps: ExtendedToolBar.vue); short window: the mini meter -->
+	<div class="group-data-tighter/toolbar:hidden" :class="short ? 'self-center' : 'self-stretch'">
 		<CPU :mini="short" :bars="bars" />
 	</div>
 </template>

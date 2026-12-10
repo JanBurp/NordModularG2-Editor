@@ -1,7 +1,7 @@
 <template>
 	<ToolBarLabel v-if="!compact">Param<br />Pages:</ToolBarLabel>
-	<!-- narrower toolbar (@container in ToolBar): tighter cells, no page names -->
-	<div class="flex items-center gap-2 @5xl:gap-4" :class="{ 'gap-2!': compact }">
+	<!-- full toolbar (data-tight, useToolbarTight): tighter cells, no page names -->
+	<div class="flex items-center gap-4 group-data-tight/toolbar:gap-2" :class="{ 'gap-2!': compact }">
 		<div
 			v-for="cell in cells"
 			:key="cell.slotIndex"
@@ -105,7 +105,7 @@
 			class="w-8"
 		/>
 		<!-- one name per page button, centred on it (same flex-1 split as the stretched buttons) -->
-		<div v-if="!compact" class="hidden @5xl:flex flex-col text-content-muted">
+		<div v-if="!compact" class="flex group-data-tight/toolbar:hidden flex-col text-content-muted">
 			<div v-for="name in PAGE_NAMES" :key="name" class="flex-1 flex items-center">{{ name }}</div>
 		</div>
 	</div>

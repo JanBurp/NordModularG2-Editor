@@ -1,6 +1,6 @@
 <template>
-	<!-- hides below 1550px (steps: ExtendedToolBar.vue); short window: a 2×2 grid -->
-	<div class="gap-1.5 -ml-1 @max-[1550px]/toolbar:hidden" :class="short ? 'grid grid-cols-2' : 'flex flex-col'">
+	<!-- hides first when the bar is full (steps: ExtendedToolBar.vue); short window: a 2×2 grid -->
+	<div class="gap-1.5 -ml-1 group-data-tight/toolbar:hidden" :class="short ? 'grid grid-cols-2' : 'flex flex-col'">
 		<UndoRedo />
 		<Button variant="default" size="xs" hint="newPatch" @click="patchFile.newPatch()">New</Button>
 		<Button variant="default" size="xs" hint="initPatch" @click="patchFile.loadInitPatch(1)">Init 1</Button>
