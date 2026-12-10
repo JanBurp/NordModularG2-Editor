@@ -12,6 +12,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Copy/Paste in text input fields did not work (used by patch)
 - Saving performance now suggest name instead of bank number
 - Better responsive Toolbars
+- Nicer aligned mon and lines on several modules
 
 ## [0.9.1] - 2026-12-06
 

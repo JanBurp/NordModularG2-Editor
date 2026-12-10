@@ -107,6 +107,7 @@ const parammap: Record<string, ParamDefinition> = {
 	MixInvert: { names: ['Inv'], width: 17, low: 0, high: 1, def: 0, defin: ['0 ~ Normal, 1 ~ Inverted'], comments: '' },
 	MixLevel: { low: 0, high: 127, def: 0, defin: ['0 ~ 0, 64 ~ 50, 127 ~ 100', '0 ~ 0, 64 ~ 50, 127 ~ 100', '0 ~ -{00}, 64 ~ -17.6, 127 ~ -0'], comments: 'Lin, Exp, dB' },
 	ModAmtInvert: { width: 29, low: 0, high: 1, def: 0, defin: ['0 ~ m, 1 ~ 1-m'], comments: '' },
+	Monitor: { names: ['Mon'], width: 19, low: 0, high: 1, def: 0, defin: ['0 ~ Off, 1 ~ On'], comments: '' },
 	MonoKeyMode: { mode: 'HR', names: ['Last', 'Lo', 'Hi'], width: 24, low: 0, high: 2, def: 0, defin: ['0 ~ Last, 1 ~ Lo, 2 ~ Hi'], comments: '' },
 	NoiseColor: { low: 0, high: 127, def: 0, defin: ['0 ~ 0 =White), 64 ~ 50, 127 ~ 100 =Colored)'], comments: '' },
 	NoiseGateAttack: { low: 0, high: 127, def: 0, defin: ['0 ~ 0.2 m, 64 ~ 28.0 m, 127 ~ 100 m'], comments: '' },
