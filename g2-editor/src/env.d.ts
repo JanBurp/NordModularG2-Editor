@@ -66,7 +66,8 @@ declare global {
 			selectPchListFile: () => Promise<{ success: boolean; filepath?: string }>;
 			exportMidiProfile: (name: string, json: string) => Promise<{ success: boolean }>;
 			importMidiProfiles: () => Promise<{ name: string; json: string }[]>;
-			chooseCanvasBackground: () => Promise<{ success: boolean; dataUrl?: string; error?: string }>;
+			chooseCanvasBackground: () => Promise<{ success: boolean; name?: string; error?: string }>;
+			readCanvasBackground: (name: string) => Promise<string | null>;
 			devices: {
 				list: () => Promise<{ bus: number; device: number; id: string; alreadyConnected: boolean }[]>;
 				connect: (bus: number, device: number) => Promise<{ id: string }>;

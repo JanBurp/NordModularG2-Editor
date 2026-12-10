@@ -7,9 +7,10 @@
 		<ToolBar class="items-start!">
 			<template v-if="device">
 				<div class="flex items-center gap-2 shrink-0">
-					<ToolBarLabel class="w-10">Perf:</ToolBarLabel>
+					<!-- this bar wraps inside its device groups, so it never gets data-tight: its labels hide by width -->
+					<ToolBarLabel class="w-10 @max-[1489px]/toolbar:hidden">Perf:</ToolBarLabel>
 					<ToolBarText class="w-36 cursor-pointer" hint="renamePerf" @click="openPerfNameDialog">{{ device.perfName }}</ToolBarText>
-					<ToolBarLabel>Clk:</ToolBarLabel>
+					<ToolBarLabel class="@max-[1489px]/toolbar:hidden">Clk:</ToolBarLabel>
 					<ToolBarText class="w-13 cursor-pointer hover:text-input" hint="setBpm" @click="openBpmDialog">{{ device.bpm }}</ToolBarText>
 					<Button variant="toggle" :active="device.clockRunning" hint="clockRun" @click="device.setClockRunning(!device.clockRunning)">Run</Button>
 				</div>

@@ -78,7 +78,7 @@ export const useSettingsStore = defineStore('settings', {
 		canvasZoom: 1 as number,
 		canvasBackground: 'default' as string, // 'default' (theme colour), a CANVAS_BACKGROUNDS id, 'color' or 'custom'
 		canvasBackgroundColor: '' as string, // the user's own colour, for 'color'
-		canvasBackgroundImage: '' as string, // the user's own image (data URL), for 'custom'
+		canvasBackgroundImage: '' as string, // the user's own image (its copy's file name in userData), for 'custom'
 		moduleBevel: DEFAULT_MODULE_BEVEL as number, // 0 = flat modules
 		moduleCornerRadius: 0 as number, // px, 0 = square corners
 		showModuleGraphics: true as boolean, // module panel lines, paths and symbols (not those of controls)

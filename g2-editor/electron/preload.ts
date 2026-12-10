@@ -83,6 +83,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
 	exportMidiProfile: (name: string, json: string) => ipcRenderer.invoke('midi:export-profile', name, json),
 	importMidiProfiles: () => ipcRenderer.invoke('midi:import-profiles'),
 	chooseCanvasBackground: () => ipcRenderer.invoke('canvas:choose-background'),
+	readCanvasBackground: (name: string) => ipcRenderer.invoke('canvas:read-background', name),
 	getAppInfo: () => ipcRenderer.invoke('app:info'),
 	getLatestVersion: () => ipcRenderer.invoke('app:latestVersion'),
 	claimStartupSplash: () => ipcRenderer.invoke('app:claim-startup-splash'),

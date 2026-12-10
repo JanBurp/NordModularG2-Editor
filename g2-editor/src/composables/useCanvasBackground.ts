@@ -41,21 +41,24 @@ function openColorPicker(current: string, onPick: (hex: string) => void) {
 
 export function useCanvasBackground() {
 	const settings = useSettingsStore();
-	const setting = computed(() => ({ id: settings.canvasBackground, color: settings.canvasBackgroundColor, image: settings.canvasBackgroundImage }));
-
-	// Size of the own image, for its tile
+	// The own image (a file in userData, loaded as a data URL) and its size, for its tile
+	const image = ref('');
 	const imageSize = ref<[number, number] | null>(null);
 	watch(
 		() => settings.canvasBackgroundImage,
-		(src) => {
+		async (name) => {
+			image.value = '';
 			imageSize.value = null;
-			if (!src) return;
+			const src = name ? await window.electronAPI.readCanvasBackground(name) : null;
+			if (!src || name !== settings.canvasBackgroundImage) return;
+			image.value = src;
 			const img = document.createElement('img');
 			img.onload = () => (imageSize.value = [img.naturalWidth, img.naturalHeight]);
 			img.src = src;
 		},
 		{ immediate: true },
 	);
+	const setting = computed(() => ({ id: settings.canvasBackground, color: settings.canvasBackgroundColor, image: image.value }));
 
 	const background = computed(() => canvasBackground(setting.value, imageSize.value));
 	// Preview of the current background (Settings row)
@@ -71,7 +74,7 @@ export function useCanvasBackground() {
 
 	async function chooseImage() {
 		const result = await window.electronAPI.chooseCanvasBackground();
-		if (result.success && result.dataUrl) settings.setCanvasBackground('custom', result.dataUrl);
+		if (result.success && result.name) settings.setCanvasBackground('custom', result.name);
 		else if (result.error) showToast(result.error);
 	}
 
@@ -81,8 +84,7 @@ export function useCanvasBackground() {
 		const colors = CANVAS_BACKGROUNDS.filter((b) => b.color).map(swatch);
 		const images = CANVAS_BACKGROUNDS.filter((b) => b.image).map(swatch);
 		if (settings.canvasBackgroundColor) colors.push({ color: settings.canvasBackgroundColor, title: 'Own colour', action: set('color') });
-		if (settings.canvasBackgroundImage)
-			images.push({ color: 'transparent', image: settings.canvasBackgroundImage, title: 'Own image', action: set('custom') });
+		if (image.value) images.push({ color: 'transparent', image: image.value, title: 'Own image', action: set('custom') });
 		return [
 			{
 				type: 'swatches',

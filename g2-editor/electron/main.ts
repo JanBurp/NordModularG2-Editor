@@ -1205,9 +1205,12 @@ ipcMain.handle('midi:import-profiles', async (event) => {
 	return result.filePaths.map((f) => ({ name: path.basename(f, path.extname(f)), json: fs.readFileSync(f, 'utf-8') }));
 });
 
-// Patch canvas background image: returned as a data URL, kept in the (localStorage) settings, hence the size limit.
+// Patch canvas background image: copied into userData (the settings keep only its file name, a new name per
+// choice so every view reloads it) and handed to the renderer as a data URL, hence the size limit.
 const CANVAS_BG_MAX_BYTES = 1024 * 1024;
+const CANVAS_BG_PREFIX = 'canvas-background-';
 const IMAGE_MIME: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' };
+const imageMime = (file: string): string | undefined => IMAGE_MIME[path.extname(file).slice(1).toLowerCase()];
 ipcMain.handle('canvas:choose-background', async (event) => {
 	const result = await dialog.showOpenDialog(hostWindow(event.sender)!, {
 		filters: [{ name: 'Images', extensions: Object.keys(IMAGE_MIME) }],
@@ -1215,10 +1218,20 @@ ipcMain.handle('canvas:choose-background', async (event) => {
 	});
 	if (result.canceled || !result.filePaths[0]) return { success: false };
 	const file = result.filePaths[0];
-	const mime = IMAGE_MIME[path.extname(file).slice(1).toLowerCase()];
-	if (!mime) return { success: false, error: 'Not a supported image file' };
+	if (!imageMime(file)) return { success: false, error: 'Not a supported image file' };
 	if (fs.statSync(file).size > CANVAS_BG_MAX_BYTES) return { success: false, error: 'Image too large (max 1 MB): use a small tile, it is repeated' };
-	return { success: true, dataUrl: `data:${mime};base64,${fs.readFileSync(file).toString('base64')}` };
+	const dir = app.getPath('userData');
+	for (const old of fs.readdirSync(dir).filter((f) => f.startsWith(CANVAS_BG_PREFIX))) fs.rmSync(path.join(dir, old));
+	const name = `${CANVAS_BG_PREFIX}${Date.now()}${path.extname(file).toLowerCase()}`;
+	fs.copyFileSync(file, path.join(dir, name));
+	return { success: true, name };
+});
+// Only the copied background files can be read back (basename + prefix: no other path gets through).
+ipcMain.handle('canvas:read-background', (_, name: string) => {
+	const file = path.join(app.getPath('userData'), path.basename(String(name)));
+	const mime = imageMime(file);
+	if (!path.basename(file).startsWith(CANVAS_BG_PREFIX) || !mime || !fs.existsSync(file)) return null;
+	return `data:${mime};base64,${fs.readFileSync(file).toString('base64')}`;
 });
 
 ipcMain.handle('bank:select-pchlist', async (event) => {

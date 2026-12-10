@@ -531,7 +531,10 @@ export const useSlotsStore = defineStore('slots', {
 
 		// The performance's current name as a file name to suggest: the G2's name (shown top left) when known —
 		// after a synth select performanceName is only the placeholder "Bank x / y" — else performanceName.
-		perfSaveName: (state): string => useDeviceStore().device?.performance?.name.trim() || state.performanceName,
+		perfSaveName: (state): string => {
+			const device = useDeviceStore().device;
+			return (device?.mode === 'Performance' && device.performance?.name.trim()) || state.performanceName;
+		},
 
 		getPatchForSlot: (state) => (slot: SlotLabel) => state.slots[slot]?.patch ?? null,
 

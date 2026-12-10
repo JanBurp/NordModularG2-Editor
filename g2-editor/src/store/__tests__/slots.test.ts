@@ -562,6 +562,13 @@ describe('perfSaveName — Save As suggests the performance name', () => {
 		expect(store.perfSaveName).toBe('06-012-009');
 	});
 
+	it("ignores the G2's performance name while the G2 is in Patch mode", () => {
+		const store = useSlotsStore();
+		store.performanceName = 'From File';
+		useDeviceStore().device = { mode: 'Patch', performance: { name: 'Other Perf' } } as any;
+		expect(store.perfSaveName).toBe('From File');
+	});
+
 	it('falls back to performanceName without a device', () => {
 		const store = useSlotsStore();
 		store.performanceName = 'My Perf';
