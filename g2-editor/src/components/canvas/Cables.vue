@@ -277,12 +277,14 @@
 		handleJackDragEnd(info);
 	}
 
-	// Cmd/Ctrl-mousedown on a jack that already has a cable grabs it for re-routing (mirrors the
-	// original editor's jack-based gesture) instead of starting a brand-new cable drag.
+	// Cmd/Ctrl-mousedown or double-click-hold (drag mode) on a jack that already has a cable grabs it for
+	// re-routing (the original editor's jack-based gestures) instead of starting a brand-new cable drag.
 	function handleJackDragStartOrGrab(info: JackDragInfo, e: MouseEvent) {
-		grabbing = isGrabModifierPressed(e) && handleJackGrabStart(e, info);
+		const dblClick = settings.cableConnectMode === 'drag' && e.detail >= 2;
+		grabbing = (isGrabModifierPressed(e) || dblClick) && handleJackGrabStart(e, info, dblClick);
 		if (!grabbing) handleJackDragStart(info);
 		if (settings.cableConnectMode !== 'drag') return;
+		dblClickGrab = dblClick && grabbing;
 		switchJack = info;
 		lastMouse = e;
 		window.addEventListener('mousemove', onSwitchMouseMove);
@@ -295,10 +297,11 @@
 	// cables, so the modifier state at mouseup decides — not the one at mousedown.
 	let switchJack: JackDragInfo | null = null;
 	let grabbing = false;
+	let dblClickGrab = false; // a double-click grab stays a grab: no modifier is held, so don't switch back
 	let lastMouse: MouseEvent | null = null;
 
 	function syncDragMode(e: MouseEvent | KeyboardEvent) {
-		if (!switchJack || !lastMouse || isGrabModifierPressed(e) === grabbing) return;
+		if (!switchJack || dblClickGrab || !lastMouse || isGrabModifierPressed(e) === grabbing) return;
 		if (grabbing) {
 			cancelGrab();
 			handleJackDragStart(switchJack);
@@ -324,6 +327,7 @@
 		switchJack = null;
 		lastMouse = null;
 		grabbing = false;
+		dblClickGrab = false;
 		window.removeEventListener('mousemove', onSwitchMouseMove);
 		window.removeEventListener('keydown', onSwitchKey);
 		window.removeEventListener('keyup', onSwitchKey);

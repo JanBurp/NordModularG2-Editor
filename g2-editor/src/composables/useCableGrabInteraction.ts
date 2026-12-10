@@ -46,9 +46,11 @@ export function useCableGrabInteraction(
 		return destDist < sourceDist ? destEnd : sourceEnd;
 	}
 
-	// All cables on the grabbed jack move together, narrowed to the selected subset if some of them are already selected.
-	function computeGroup(jack: JackEnd): Cable[] {
+	// All cables on the grabbed jack move together, narrowed to the selected subset if some of them are already selected
+	// (unless ignoreSelection: a double-click's first click has just cycled the selection, so it says nothing).
+	function computeGroup(jack: JackEnd, ignoreSelection = false): Cable[] {
 		const jackCables = getCables().filter((c) => matchesCableJack(c, jack.moduleIndex, jack.connectorIndex, jack.type));
+		if (ignoreSelection) return jackCables;
 		const selectedKeys = new Set(uiStore.selectedCables.map(makeCableKey));
 		const selectedSubset = jackCables.filter((c) => selectedKeys.has(makeCableKey(c)));
 		return selectedSubset.length > 0 ? selectedSubset : jackCables;
@@ -196,11 +198,11 @@ export function useCableGrabInteraction(
 		beginGrab(jack, computeGroup(jack));
 	}
 
-	// Cmd/Ctrl-mousedown directly on a jack that already has cable(s) — mirrors the original editor's
-	// jack-based re-route gesture. Returns false (not consumed) when the jack has no cable, so the
+	// Cmd/Ctrl-mousedown or double-click-hold directly on a jack that already has cable(s) — mirrors the
+	// original editor's jack-based re-route gesture. Returns false (not consumed) when the jack has no cable, so the
 	// caller falls through to starting a brand-new cable drag instead.
-	function handleJackGrabStart(e: MouseEvent, jack: JackEnd): boolean {
-		const jackGroup = computeGroup(jack);
+	function handleJackGrabStart(e: MouseEvent, jack: JackEnd, ignoreSelection = false): boolean {
+		const jackGroup = computeGroup(jack, ignoreSelection);
 		if (jackGroup.length === 0) return false;
 		e.stopPropagation();
 		beginGrab(jack, jackGroup);

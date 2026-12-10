@@ -25,6 +25,7 @@ Drag from one jack to another. Close to a jack, the cable snaps onto it.
 | Do | Result |
 |---|---|
 | ⌘/Ctrl-click a jack, drag | Grab its cable(s) and re-route |
+| Double-click-hold a connected jack, drag <span class="badge-new">new</span> | Same: drop on a jack to re-route, on empty space to disconnect |
 | Click a connected jack | Cycle through its connections |
 | Hover a jack <span class="badge-new">new</span> | Its whole connected nest is highlighted |
 | Right-click a jack → **Set Cable Color** | Colour its cables |

@@ -11,12 +11,14 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### New
 - User can pick canvas background color or image
 - User can pick different styles for controls (Knobs, Sliders, etc)
+- Double-click-hold a connected jack to re-route its cable
 
 ### Fixed
 - Copy/Paste in text input fields did not work (used by patch)
 - Saving performance now suggest name instead of bank number
 - Better responsive Toolbars
 - Nicer aligned mon and lines on several modules
+- Mouse wheel moves a knob exactly one step per notch
 
 ## [0.9.1] - 2026-12-06
 

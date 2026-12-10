@@ -9,7 +9,7 @@ export const SHIFT = isMac ? '⇧' : 'Shift';
 export const STATUS_HINTS = {
 	// Canvas — hidden gestures
 	// Order: plain adjust · fine/faster · Morph · Parameter Page · other · Right-click
-	jackConnectedDrag: `Click: cycle connections · ${MOD}-drag: move · ${MOD}-click: grab to re-route · Backspace: delete`,
+	jackConnectedDrag: `Click: cycle connections · ${MOD}-drag: move · ${MOD}-click or double-click-hold: grab to re-route · Backspace: delete`,
 	jackConnectedClick: `Click: connect/cancel · ${MOD}-drag: move · ${MOD}-click: grab to re-route · Backspace: delete`,
 	jackArm: 'Click: start a cable · Click again: cancel',
 	ghostCable: 'Enter: confirm suggested cable · Space: next suggestion · Escape: dismiss',

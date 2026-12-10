@@ -209,6 +209,66 @@ test.describe('cable editing – break / hover / ctrl-drag', () => {
 		await expect.poll(async () => (await getStatusCounts(page)).voiceCables).toBe(2);
 	});
 
+	// Double-click-hold on FltClassic input-0 (no modifier), then drag to Mix2-1A input-0 or to empty canvas.
+	async function doubleClickHoldDrag(page: import('@playwright/test').Page, toEmpty: boolean): Promise<void> {
+		await page.evaluate((empty) => {
+			const jack = (short: string, data: string) =>
+				document.querySelector(`[data-testid="canvas-va"] [data-module-short="${short}"] [data-jack="${data}"]`)!;
+			const center = (el: Element) => {
+				const r = el.getBoundingClientRect();
+				return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+			};
+			const from = jack('FltClassic', 'input-0');
+			const to = jack('Mix2-1A', 'input-0');
+			const a = center(from);
+			const b = empty ? { clientX: 40, clientY: 500 } : center(to);
+			const mid = { clientX: (a.clientX + b.clientX) / 2, clientY: (a.clientY + b.clientY) / 2 };
+			const btn = (detail: number) => ({ bubbles: true, cancelable: true, button: 0, detail, ...a });
+			from.dispatchEvent(new MouseEvent('mousedown', btn(1)));
+			from.dispatchEvent(new MouseEvent('mouseup', btn(1)));
+			window.dispatchEvent(new MouseEvent('mouseup', btn(1)));
+			from.dispatchEvent(new MouseEvent('mousedown', btn(2)));
+			window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, ...mid }));
+			window.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, ...b }));
+			const up = { bubbles: true, cancelable: true, button: 0, ...b };
+			if (empty) window.dispatchEvent(new MouseEvent('mouseup', up));
+			else to.dispatchEvent(new MouseEvent('mouseup', up));
+		}, toEmpty);
+	}
+
+	test('double-click-hold on a connected jack re-routes its cable', async ({ page, sendMenuAction }) => {
+		await sendMenuAction('new-patch');
+		await dropModuleOnCanvas(page, MOD.OscA, 0, 0);
+		await dropModuleOnCanvas(page, MOD.FltClassic, 1, 0);
+		await dropModuleOnCanvas(page, MOD.Mix21A, 2, 0);
+		await createCable(
+			page,
+			{ moduleShort: 'OscA', jackType: 'output', connectorIdx: 0 },
+			{ moduleShort: 'FltClassic', jackType: 'input', connectorIdx: 0 },
+		);
+
+		await doubleClickHoldDrag(page, false);
+
+		await expect.poll(async () => (await soleCableAttrs(page))?.dmod).toBe(await moduleIdx(page, 'Mix2-1A'));
+		expect((await getStatusCounts(page)).voiceCables).toBe(1);
+	});
+
+	test('double-click-hold on a connected jack, dropped in empty space, disconnects', async ({ page, sendMenuAction }) => {
+		await sendMenuAction('new-patch');
+		await dropModuleOnCanvas(page, MOD.OscA, 0, 0);
+		await dropModuleOnCanvas(page, MOD.FltClassic, 1, 0);
+		await dropModuleOnCanvas(page, MOD.Mix21A, 2, 0);
+		await createCable(
+			page,
+			{ moduleShort: 'OscA', jackType: 'output', connectorIdx: 0 },
+			{ moduleShort: 'FltClassic', jackType: 'input', connectorIdx: 0 },
+		);
+
+		await doubleClickHoldDrag(page, true);
+
+		await expect.poll(async () => (await getStatusCounts(page)).voiceCables).toBe(0);
+	});
+
 	test('Ctrl/Cmd-drag deletes a cable when dropped in empty canvas space', async ({ page, sendMenuAction }) => {
 		await sendMenuAction('new-patch');
 		await dropModuleOnCanvas(page, MOD.OscA, 0, 0);

@@ -152,6 +152,7 @@
 	import { useGhostCable } from '../../composables/useGhostCable';
 	import { useModuleGraphics } from '../../composables/useModuleGraphics';
 	import { useCanvasBackground } from '../../composables/useCanvasBackground';
+	import { isTrackpadWheel } from '../../composables/useWheelInteraction';
 	import { getAreaByShort, MODULE_WIDTH, MODULE_ROW_HEIGHT } from '../../constants/ui';
 	import { svgClientToGrid } from '../../renderer/svgUtils';
 	import { createDoubleClickDetector } from '../../utils/doubleClick';
@@ -231,11 +232,6 @@
 	const slotsStore = useSlotsStore();
 	const zoom = computed(() => settingsStore.canvasZoom);
 
-	// Chromium heuristic: trackpad wheel events report wheelDeltaY === -3 * deltaY; mouse-wheel notches don't.
-	function isTrackpadWheel(e: WheelEvent) {
-		const wheelDeltaY = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
-		return wheelDeltaY !== undefined && wheelDeltaY === -3 * e.deltaY;
-	}
 	// Knob/slider wheel handlers run first (bubbling); this only blocks canvas scrolling by a mouse wheel.
 	function onWrapperWheel(e: WheelEvent) {
 		if (settingsStore.wheelPreventScroll && !isTrackpadWheel(e)) e.preventDefault();
