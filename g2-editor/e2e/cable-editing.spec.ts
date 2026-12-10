@@ -269,6 +269,36 @@ test.describe('cable editing – break / hover / ctrl-drag', () => {
 		await expect.poll(async () => (await getStatusCounts(page)).voiceCables).toBe(0);
 	});
 
+	test('a quick double-click without moving still cycles the jack connections', async ({ page, sendMenuAction }) => {
+		await sendMenuAction('new-patch');
+		await dropModuleOnCanvas(page, MOD.OscA, 0, 0);
+		await dropModuleOnCanvas(page, MOD.FltClassic, 1, 0);
+		await dropModuleOnCanvas(page, MOD.Mix21A, 2, 0);
+		const out = { moduleShort: 'OscA', jackType: 'output' as const, connectorIdx: 0 };
+		await createCable(page, out, { moduleShort: 'FltClassic', jackType: 'input', connectorIdx: 0 });
+		await createCable(page, out, { moduleShort: 'Mix2-1A', jackType: 'input', connectorIdx: 0 });
+
+		const clickOut = (detail: number) =>
+			page.evaluate((d) => {
+				const from = document.querySelector('[data-testid="canvas-va"] [data-module-short="OscA"] [data-jack="output-0"]')!;
+				const r = from.getBoundingClientRect();
+				const btn = { bubbles: true, cancelable: true, button: 0, detail: d, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+				from.dispatchEvent(new MouseEvent('mousedown', btn));
+				from.dispatchEvent(new MouseEvent('mouseup', btn));
+				window.dispatchEvent(new MouseEvent('mouseup', btn));
+			}, detail);
+		const selectedKeys = () =>
+			page.evaluate(() => [...new Set([...document.querySelectorAll('.svgcableborder.selected[data-cable-key]')].map((el) => el.getAttribute('data-cable-key')))]);
+
+		await clickOut(1);
+		const first = await selectedKeys();
+		expect(first).toHaveLength(1);
+		await clickOut(2);
+		await expect.poll(selectedKeys).toHaveLength(1);
+		expect(await selectedKeys()).not.toEqual(first);
+		expect((await getStatusCounts(page)).voiceCables).toBe(2);
+	});
+
 	test('Ctrl/Cmd-drag deletes a cable when dropped in empty canvas space', async ({ page, sendMenuAction }) => {
 		await sendMenuAction('new-patch');
 		await dropModuleOnCanvas(page, MOD.OscA, 0, 0);

@@ -279,12 +279,12 @@
 
 	// Cmd/Ctrl-mousedown or double-click-hold (drag mode) on a jack that already has a cable grabs it for
 	// re-routing (the original editor's jack-based gestures) instead of starting a brand-new cable drag.
+	// A double-click only becomes a grab once the mouse moves, so quick clicks still cycle the connections.
 	function handleJackDragStartOrGrab(info: JackDragInfo, e: MouseEvent) {
-		const dblClick = settings.cableConnectMode === 'drag' && e.detail >= 2;
-		grabbing = (isGrabModifierPressed(e) || dblClick) && handleJackGrabStart(e, info, dblClick);
+		grabbing = isGrabModifierPressed(e) && handleJackGrabStart(e, info);
 		if (!grabbing) handleJackDragStart(info);
 		if (settings.cableConnectMode !== 'drag') return;
-		dblClickGrab = dblClick && grabbing;
+		dblClickHold = e.detail >= 2;
 		switchJack = info;
 		lastMouse = e;
 		window.addEventListener('mousemove', onSwitchMouseMove);
@@ -297,17 +297,17 @@
 	// cables, so the modifier state at mouseup decides — not the one at mousedown.
 	let switchJack: JackDragInfo | null = null;
 	let grabbing = false;
-	let dblClickGrab = false; // a double-click grab stays a grab: no modifier is held, so don't switch back
+	let dblClickHold = false; // double-click-hold acts as a held modifier: grab on move, never switch back
 	let lastMouse: MouseEvent | null = null;
 
 	function syncDragMode(e: MouseEvent | KeyboardEvent) {
-		if (!switchJack || dblClickGrab || !lastMouse || isGrabModifierPressed(e) === grabbing) return;
+		if (!switchJack || !lastMouse || (dblClickHold || isGrabModifierPressed(e)) === grabbing) return;
 		if (grabbing) {
 			cancelGrab();
 			handleJackDragStart(switchJack);
 			previewJackDrag(lastMouse);
 			grabbing = false;
-		} else if (handleJackGrabStart(lastMouse, switchJack)) {
+		} else if (handleJackGrabStart(lastMouse, switchJack, dblClickHold)) {
 			cancelJackDrag();
 			moveGrab(lastMouse);
 			grabbing = true;
@@ -327,7 +327,7 @@
 		switchJack = null;
 		lastMouse = null;
 		grabbing = false;
-		dblClickGrab = false;
+		dblClickHold = false;
 		window.removeEventListener('mousemove', onSwitchMouseMove);
 		window.removeEventListener('keydown', onSwitchKey);
 		window.removeEventListener('keyup', onSwitchKey);

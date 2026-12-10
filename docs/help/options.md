@@ -23,7 +23,7 @@ description: "Editor options of the Nord Modular G2 Editor: theme, canvas backgr
 | Return cursor after drag | The mouse jumps back to where the drag started |
 | Focus on hover | Arrow keys adjust the parameter under the mouse |
 | **Mouse Wheel control** | |
-| Wheel Sensitivity | How much one wheel step changes a knob (a mouse-wheel notch moves 1 step up to 1, more above) |
+| Wheel Sensitivity | How much one wheel step changes a knob (a mouse-wheel notch moves 1 step at sensitivity 1 or lower, the rounded sensitivity above that) |
 | Reverse Wheel | Turn the wheel direction around |
 | Prevent wheel scroll | The mouse wheel doesn't scroll the patch (knobs still respond) |
 | **Cable rendering** | |
