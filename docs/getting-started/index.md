@@ -7,7 +7,7 @@ description: Download the free Nord Modular G2 Editor for macOS (Apple Silicon a
 
 ## Latest version
 
-**v0.9.1** — released 2026-12-06 ([changelog](https://github.com/JanBurp/NordModularG2-Editor/blob/main/CHANGELOG.md))
+**v0.9.2** — released 2026-12-12 ([changelog](https://github.com/JanBurp/NordModularG2-Editor/blob/main/CHANGELOG.md))
 
 ## Download
 

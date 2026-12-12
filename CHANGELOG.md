@@ -8,6 +8,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-12
+
 ### New
 - User can pick canvas background color or image
 - User can pick different styles for controls (Knobs, Sliders, etc)
