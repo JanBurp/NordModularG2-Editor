@@ -8,6 +8,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Some modules reacting wrong on LED changes (ADConv, BinCounter, Compressor)
+
+
 ## [0.9.2] - 2026-12-12
 
 ### New
