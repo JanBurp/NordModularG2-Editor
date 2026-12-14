@@ -12,7 +12,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Some modules reacting wrong on LED changes (ADConv, BinCounter, Compressor)
 - Improved vertical centering module labels
 - OscShpB dropdown width was a bit off
-
+- LfoC dropdown waveforms where vertically centered wrong
 
 ## [0.9.2] - 2026-12-12
 
