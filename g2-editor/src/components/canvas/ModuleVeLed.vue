@@ -7,7 +7,7 @@
 			:y="led.y"
 			:width="ve.w"
 			height="6.5"
-			:fill="activeStep !== 255 && ((ve as any).exclusive ? i === activeStep : i <= activeStep) ? LED.on : LED.off"
+			:fill="ledGroupLit(activeStep, i, (ve.leds as any).length) ? LED.on : LED.off"
 			:stroke="PANEL.ink"
 			pointer-events="none"
 		/>
@@ -20,7 +20,7 @@
 			:y="ve.y"
 			:width="ve.w"
 			height="6.5"
-			:fill="activeStep === i - 1 ? LED.on : LED.off"
+			:fill="ledGroupLit(activeStep, i - 1, Number(ve.cnt) || 1) ? LED.on : LED.off"
 			:stroke="PANEL.ink"
 			pointer-events="none"
 		/>
@@ -30,6 +30,7 @@
 <script setup lang="ts">
 	import { LED, PANEL } from '@/constants/colors';
 	import type { VisualElement } from '../../types';
+	import { ledGroupLit } from '@/store/led';
 	defineProps<{
 		ve: VisualElement;
 		ledOn: boolean;
