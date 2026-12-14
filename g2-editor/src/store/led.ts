@@ -5,6 +5,7 @@ import type { SlotLabel } from '@/store/slots';
 import { useSlotsStore } from '@/store/slots';
 import { useUiStore } from '@/store/ui';
 import { getModule } from '@/renderer/nmg2mods';
+import { moduleLedKeys } from '@/renderer/ledLayout';
 
 export interface LedEntry {
 	area: 'fx' | 'va';
@@ -142,28 +143,9 @@ export const useLedStore = defineStore('led', () => {
 				const modDef = getModule(mod.type);
 				if (!modDef) continue;
 
-				const ves = modDef.ve || [];
-				// In sequencer modules the lone `led` is the Park LED, which the hardware groups with the step
-				// `ledArray` (one strip entry) rather than streaming it as a single `led_data` LED. So a single
-				// `led` only counts in led_data when the module has no step array. (Sequencers are the only
-				// module class with both a `led` and a `ledArray`.)
-				const hasStepArray = ves.some((v: any) => v.type === 'ledArray');
-
-				let ledIdx = 0;
-				let ledArrayIdx = 0;
-				let vuIdx = 0;
-				let ledGroupIdx = 0;
-				for (const ve of ves) {
-					if (ve.type === 'led') {
-						if (!hasStepArray) ledList.push({ area: areaName, moduleIndex: mod.index, key: `led-${ledIdx++}`, moduleType: mod.type });
-					} else if (ve.type === 'ledArray') {
-						stripList.push({ area: areaName, moduleIndex: mod.index, key: `ledArray-${ledArrayIdx++}` });
-					} else if (ve.type === 'vu') {
-						stripList.push({ area: areaName, moduleIndex: mod.index, key: `vu-${vuIdx++}` });
-					} else if (ve.type === 'ledGroup') {
-						stripList.push({ area: areaName, moduleIndex: mod.index, key: `ledGroup-${ledGroupIdx++}` });
-					}
-				}
+				const { leds, strips } = moduleLedKeys(modDef);
+				for (const key of leds) ledList.push({ area: areaName, moduleIndex: mod.index, key, moduleType: mod.type });
+				for (const key of strips) stripList.push({ area: areaName, moduleIndex: mod.index, key });
 			}
 		}
 
