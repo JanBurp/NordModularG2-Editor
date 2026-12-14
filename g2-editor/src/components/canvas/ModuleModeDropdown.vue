@@ -75,9 +75,10 @@
 	const isGraph = computed(() => !!props.paramDef.graph);
 
 	// Graph rows aren't constrained by the module's panel layout the way the closed control is,
-	// so they use a fixed, more legible size instead of the (deliberately compact) paramDef size.
+	// so they use a fixed, more legible size instead of the (deliberately compact) paramDef size,
+	// but never narrower than the closed control.
 	const GRAPH_ROW_SIZE = { width: 32, height: 32 };
-	const rowWidth = computed(() => (isGraph.value ? GRAPH_ROW_SIZE.width : props.paramDef.width || 18));
+	const rowWidth = computed(() => (isGraph.value ? Math.max(GRAPH_ROW_SIZE.width, props.paramDef.width || 0) : props.paramDef.width || 18));
 	const rowHeight = computed(() => (isGraph.value ? GRAPH_ROW_SIZE.height : props.paramDef.height || 21));
 	const graphVe = computed(() => ({
 		type: 'graph',
