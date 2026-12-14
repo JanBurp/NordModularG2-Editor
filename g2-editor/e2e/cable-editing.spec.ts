@@ -288,7 +288,9 @@ test.describe('cable editing – break / hover / ctrl-drag', () => {
 				window.dispatchEvent(new MouseEvent('mouseup', btn));
 			}, detail);
 		const selectedKeys = () =>
-			page.evaluate(() => [...new Set([...document.querySelectorAll('.svgcableborder.selected[data-cable-key]')].map((el) => el.getAttribute('data-cable-key')))]);
+			page.evaluate(() => [
+				...new Set([...document.querySelectorAll('.svgcableborder.selected[data-cable-key]')].map((el) => el.getAttribute('data-cable-key'))),
+			]);
 
 		await clickOut(1);
 		const first = await selectedKeys();
