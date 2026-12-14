@@ -123,7 +123,7 @@ const parammap: Record<string, ParamDefinition> = {
 	OpAmod: { low: 0, high: 7, def: 0, defin: ['0 ~ 0, 7 ~ 7'], comments: '' },
 	OpBrPpoint: { low: 0, high: 99, def: 0, defin: ['0 ~ 0, 99 ~ 99'], comments: '' },
 	OpDepth: { low: 0, high: 99, def: 0, defin: ['0 ~ 0, 99 ~ 99'], comments: '' },
-	OpDepthMode: { width: 24, low: 0, high: 3, def: 0, defin: ['0 ~ 0, 3 ~ 3'], comments: '' },
+	OpDepthMode: { width: 24, names: ['-Lin', '-Exp', '+Exp', '+Lin'], low: 0, high: 3, def: 0, defin: ['0 ~ -Lin, 1 ~ -Exp, 2 ~ +Exp, 3 ~ +Lin'], comments: '' },
 	OpFreqCoarse: { low: 0, high: 31, def: 0, defin: ['0 ~ 0, 31 ~ 31'], comments: '' },
 	OpFreqDetune: { low: 0, high: 14, def: 0, defin: ['0 ~ -7, 7 ~ 0, 14 ~ 7'], comments: '' },
 	OpFreqFine: { low: 0, high: 99, def: 0, defin: ['0 ~ 0, 99 ~ 99'], comments: '' },
