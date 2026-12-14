@@ -26,7 +26,7 @@
 				v-bind="isTrigger ? { onMousedown: onTriggerDown, onMouseup: onTriggerUp, onMouseleave: onTriggerUp } : { onClick: onCycleValue }"
 			>
 				<ControlBox :width="width" :height="height" :fill="btnFill(activeIndex === 1)" :on="activeIndex === 1" />
-				<use :href="`#Bitmap${bmp}`" :clip-path="`url(#clip-${param.n}-0)`" />
+				<use :href="`#Bitmap${bmp}`" transform="translate(0,-0.5)" :clip-path="`url(#clip-${param.n}-0)`" />
 			</svg>
 
 			<!-- Single button mode: show active bitmap without highlight -->
@@ -72,7 +72,7 @@
 				v-bind="isTrigger ? { onMousedown: onTriggerDown, onMouseup: onTriggerUp, onMouseleave: onTriggerUp } : { onClick: onCycleValue }"
 			>
 				<ControlBox :width="width" :height="11" :fill="btnFill(activeIndex === 1)" :on="activeIndex === 1" />
-				<text :x="width / 2" :y="9" :fill="textFill(activeIndex === 1)" font-size="8" text-anchor="middle" pointer-events="none">
+				<text :x="width / 2" :y="8.25" :fill="textFill(activeIndex === 1)" font-size="8" text-anchor="middle" pointer-events="none">
 					{{ activeOptionName }}
 				</text>
 			</g>
@@ -84,7 +84,7 @@
 				v-bind="isTrigger ? { onMousedown: onTriggerDown, onMouseup: onTriggerUp, onMouseleave: onTriggerUp } : { onClick: onCycleValue }"
 			>
 				<ControlBox :width="width" :height="11" :fill="btnFill(true, CONTROL.single)" />
-				<text :x="width / 2" :y="9" :fill="textFill(true)" font-size="8" text-anchor="middle" pointer-events="none">
+				<text :x="width / 2" :y="8.25" :fill="textFill(true)" font-size="8" text-anchor="middle" pointer-events="none">
 					{{ activeOptionName }}
 				</text>
 			</g>
@@ -110,7 +110,7 @@
 				/>
 				<text
 					:x="getButtonX(index) + width / 2"
-					:y="getButtonY(index) + 9"
+					:y="getButtonY(index) + 8.25"
 					:fill="textFill(index === activeIndex)"
 					font-size="8"
 					text-anchor="middle"
