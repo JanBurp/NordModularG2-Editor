@@ -106,13 +106,13 @@ export function useModuleSelecting(
 
 	function onMouseUp(_e: MouseEvent) {
 		window.removeEventListener('mousemove', onMouseMove);
-		window.removeEventListener('mouseup', onMouseUp);
+		window.removeEventListener('mouseup', onMouseUp, true);
 		if (rafId !== null) {
 			cancelAnimationFrame(rafId);
 			rafId = null;
 		}
 		cachedInverseCTM = null;
-		if (svgEl.value) svgEl.value.style.pointerEvents = '';
+		svgEl.value?.classList.remove('rubber-band');
 		if (rectEl.value) rectEl.value.style.display = 'none';
 
 		if (isDragging) {
@@ -142,9 +142,10 @@ export function useModuleSelecting(
 		lastX = coords.x;
 		lastY = coords.y;
 		isDragging = false;
-		if (svgEl.value) svgEl.value.style.pointerEvents = 'none';
+		// No pointer events inside the svg while drawing: jacks would highlight/snap (their hit areas set pointer-events: all).
+		svgEl.value?.classList.add('rubber-band');
 		window.addEventListener('mousemove', onMouseMove);
-		window.addEventListener('mouseup', onMouseUp);
+		window.addEventListener('mouseup', onMouseUp, true); // capture: a jack's own mouseup stops propagation (ModuleJack.vue)
 	}
 
 	function handleModuleClick(index: number, shiftKey: boolean) {

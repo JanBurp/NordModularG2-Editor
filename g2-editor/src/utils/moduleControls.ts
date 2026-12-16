@@ -5,7 +5,7 @@ import type { ModuleDefinition } from '../types';
 import { clamp } from './math';
 
 export function isKnob(n: string): boolean {
-	return ['KnobBig', 'KnobMedium', 'KnobSmall', 'KnobReset'].includes(n);
+	return ['KnobBig', 'KnobMedium', 'KnobSmall', 'KnobReset', 'KnobResetSmall'].includes(n);
 }
 
 export function isSlider(n: string): boolean {

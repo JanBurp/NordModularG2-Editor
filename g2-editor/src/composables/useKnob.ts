@@ -10,7 +10,7 @@ import { knobAngle } from '@/utils/knobArc';
 import knobRotateCursor from '@/assets/cursors/knob-rotate.svg';
 import { createDoubleClickDetector, isPrimaryMouseDown } from '@/utils/doubleClick';
 
-export const RADII: Record<string, number> = { KnobBig: 11, KnobMedium: 10, KnobSmall: 9, KnobReset: 10 };
+export const RADII: Record<string, number> = { KnobBig: 11, KnobMedium: 10, KnobSmall: 9, KnobReset: 10, KnobResetSmall: 9 };
 export const KNOB_RESET_CENTRE = 64; // value KnobReset's centre marker resets to
 const CURSORS: Record<string, string> = {
 	vertical: 'ns-resize',
@@ -57,7 +57,7 @@ export function useKnob(
 	const maxValue = () => max?.value ?? 127;
 	const radius = computed(() => RADII[knobType.value] ?? 10);
 	const angle = computed(() => knobAngle(value.value, maxValue()));
-	const isReset = computed(() => knobType.value === 'KnobReset');
+	const isReset = computed(() => knobType.value.startsWith('KnobReset'));
 	const cursor = computed(() => CURSORS[settings.knobMode] ?? 'ns-resize');
 
 	// Incremental: each move adds its step to `acc`, so changing Shift or the distance mid-drag never jumps.

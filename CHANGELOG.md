@@ -16,7 +16,10 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Improved vertical centering module labels
 - OscShpB dropdown width was a bit off
 - LfoC dropdown waveforms where vertically centered wrong
+- Module layout tweaks
 - Collapsing all module categories leaves modules lists empty
+- Module-replace naming
+- Rubber-band over jacks
 
 ### Changed
 - UX for VirtualKeyboard

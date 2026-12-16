@@ -228,6 +228,12 @@ body {
 	cursor: grabbing !important;
 }
 
+/* Rubber-band selection in progress (useModuleSelecting): nothing inside the canvas svg takes the pointer */
+.rubber-band,
+.rubber-band * {
+	pointer-events: none !important;
+}
+
 .selection-rect {
 	display: none;
 	position: absolute;

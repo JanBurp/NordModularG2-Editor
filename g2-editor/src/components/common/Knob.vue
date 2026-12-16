@@ -54,7 +54,7 @@
 
 	const props = defineProps<{
 		value: number;
-		type?: string; // 'KnobBig' | 'KnobMedium' | 'KnobSmall' | 'KnobReset'
+		type?: string; // 'KnobBig' | 'KnobMedium' | 'KnobSmall' | 'KnobReset' | 'KnobResetSmall'
 		colorVariant?: 'red' | 'blue' | null; // Morph Groups: red = selected group, blue = a different group
 		morphRange?: number; // selected group's morph range, when colorVariant === 'red' (see ModuleKnob.vue)
 		max?: number; // assigned param's own range (parammap `high`), default 0..127

@@ -56,6 +56,7 @@ import {
 	extractVariations,
 	removeModuleFromVariations,
 	newModuleInstance,
+	defaultModuleName,
 	liveModuleLv,
 	snapshotModuleAssignments,
 	computeAssignOne,
@@ -1151,7 +1152,10 @@ export const useSlotsStore = defineStore('slots', {
 					pcnt: newPcnt,
 					lv: newLv,
 					modes: newModes,
-					uname: oldModSnap.uname,
+					// A still-default name ("StChorus1") follows the new type ("Phaser1"); a name the user typed stays.
+					uname: new RegExp(`^${oldDef.short}\\d+$`).test(oldModSnap.uname ?? '')
+						? defaultModuleName(newTypeId, [...patch.areas[0].modules, ...patch.areas[1].modules])
+						: oldModSnap.uname,
 				};
 
 				const { mod, addModuleCmd, setParamCmds, setParamLabelCmds } = buildModuleAddition(

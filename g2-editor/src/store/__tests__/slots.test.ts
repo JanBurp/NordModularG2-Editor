@@ -1133,6 +1133,32 @@ describe('replaceModule', () => {
 		expect(pastDepth()).toBe(1); // one consolidated entry, not one per internal deleteModule/addModule step
 	});
 
+	it('renames a default-named module to the new type default name, and undo restores it', async () => {
+		const store = useSlotsStore();
+		const patch = makePatch();
+		patch.areas[1].modules = [
+			{ ...fltClassicStub(1), uname: 'FltClassic1' },
+			{ index: 2, type: FLT_LP, horiz: 1, vert: 0, colour: 0, uprate: 0, mutaLock: 0, pcnt: 0, lv: [], modes: [], uname: 'FltLP1' },
+		];
+		store.slots['A'].patch = patch;
+
+		await store.replaceModule(1, FLT_LP, 'voice');
+		expect(patch.areas[1].modules.find((m: any) => m.index === 1)!.uname).toBe('FltLP2');
+
+		await store.undo();
+		expect(patch.areas[1].modules.find((m: any) => m.index === 1)!.uname).toBe('FltClassic1');
+	});
+
+	it('keeps a custom module name on replace', async () => {
+		const store = useSlotsStore();
+		const patch = makePatch();
+		patch.areas[1].modules = [{ ...fltClassicStub(1), uname: 'Bass filter' }];
+		store.slots['A'].patch = patch;
+
+		await store.replaceModule(1, FLT_LP, 'voice');
+		expect(patch.areas[1].modules[0].uname).toBe('Bass filter');
+	});
+
 	it('keeps a cable on a jack that exists on the new module, drops one that does not', async () => {
 		const store = useSlotsStore();
 		const patch = makePatch();

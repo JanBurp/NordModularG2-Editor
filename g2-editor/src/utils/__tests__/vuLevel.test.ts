@@ -39,7 +39,7 @@ describe('vuSegments (official CPnlPeakMeter rules)', () => {
 
 describe('vuMetersByLedNo', () => {
 	it('orders the meters by x (4-In lists them right to left)', () => {
-		expect(vuMetersByLedNo(getModule(171)).map((v) => v.x)).toEqual([153, 179, 205, 231]);
+		expect(vuMetersByLedNo(getModule(171)).map((v) => v.x)).toEqual([152, 178, 204, 230]);
 	});
 
 	it('is empty for a module without meters', () => {

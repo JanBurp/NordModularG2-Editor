@@ -164,6 +164,28 @@ test.describe('patch editing – offline', () => {
 		await expect(modEl).not.toHaveAttribute('transform', before!);
 	});
 
+	// Same jack mouseup trap for the rubber band (Dasz, 2026-12-14): the rectangle stayed on screen and nothing got selected.
+	test('a rubber-band selection released over a jack ends and selects the module', async ({ page, sendMenuAction }) => {
+		await sendMenuAction('new-patch');
+		await dropModuleOnCanvas(page, MOD.OscA, 0, 0);
+		const modEl = page.locator('[data-testid="canvas-va"] [data-module-short="OscA"]').first();
+		const box = (await modEl.boundingBox())!;
+		const jackEl = modEl.locator('[data-jack="input-0"]');
+		const jack = (await jackEl.boundingBox())!;
+
+		await page.mouse.move(box.x + box.width + 60, box.y + box.height - 4); // empty canvas right of the module
+		await page.mouse.down();
+		await page.mouse.move(jack.x + jack.width / 2, jack.y + jack.height / 2, { steps: 10 });
+		await expect(page.locator('[data-testid="canvas-va"] .selection-rect')).toBeVisible();
+		// While drawing, jacks take no hover (no highlight or snap)
+		expect(await jackEl.locator('> :first-child').evaluate((el) => window.getComputedStyle(el).pointerEvents)).toBe('none');
+		await page.mouse.up();
+
+		await expect(page.locator('[data-testid="canvas-va"] .selection-rect')).toBeHidden();
+		await expect(modEl).toHaveClass(/\bselected\b/);
+		expect(await jackEl.locator('> :first-child').evaluate((el) => window.getComputedStyle(el).pointerEvents)).toBe('all');
+	});
+
 	test('split view: dragging a module across the split bar moves it to the other area', async ({ page, sendMenuAction }) => {
 		await sendMenuAction('new-patch');
 		await page.getByTitle('Back to the previous split position').click();

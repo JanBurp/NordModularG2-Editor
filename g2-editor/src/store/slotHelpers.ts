@@ -253,16 +253,21 @@ export function extractVariations(patch: Patch): VariationState[] {
 	}));
 }
 
-// A new module with the editor's add-module defaults: default params in every variation, all modes 0, and named
-// "<short><n>" with n one above the highest such suffix among `others`.
-export function newModuleInstance(typeId: number, index: number, col: number, row: number, colour: number, others: ModuleInstance[]): ModuleInstance {
-	const modDef = getModule(typeId);
-	const paramVals = getDefaultParamValues(typeId);
+// "<short><n>" with n one above the highest number suffix among the `others` of the same type.
+export function defaultModuleName(typeId: number, others: ModuleInstance[]): string {
 	let maxSuffix = 0;
 	for (const m of others.filter((o) => o.type === typeId)) {
 		const match = m.uname?.match(/(\d+)$/);
 		if (match) maxSuffix = Math.max(maxSuffix, parseInt(match[1], 10));
 	}
+	return (getModule(typeId)?.short ?? 'Module') + (maxSuffix + 1);
+}
+
+// A new module with the editor's add-module defaults: default params in every variation, all modes 0, and the
+// default name (defaultModuleName).
+export function newModuleInstance(typeId: number, index: number, col: number, row: number, colour: number, others: ModuleInstance[]): ModuleInstance {
+	const modDef = getModule(typeId);
+	const paramVals = getDefaultParamValues(typeId);
 	return {
 		type: typeId,
 		index,
@@ -274,7 +279,7 @@ export function newModuleInstance(typeId: number, index: number, col: number, ro
 		pcnt: paramVals.length,
 		lv: Array.from({ length: NUM_VARIATIONS }, () => paramVals).flat(),
 		modes: Array(modDef?.modes?.length ?? 0).fill(0),
-		uname: (modDef?.short ?? 'Module') + (maxSuffix + 1),
+		uname: defaultModuleName(typeId, others),
 	};
 }
 

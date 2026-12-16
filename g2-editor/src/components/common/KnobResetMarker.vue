@@ -5,7 +5,7 @@
 		:fill="value === KNOB_RESET_CENTRE ? KNOB_RESET.centre : KNOB_RESET.offCentre"
 		:stroke="PANEL.line"
 		stroke-width="0.5"
-		:transform="`translate(${radius + 2}, 0)`"
+		:transform="`translate(${radius + 2}, -1)`"
 		style="cursor: pointer"
 		@mousedown.stop
 		@click.stop="emit('reset')"
