@@ -1,11 +1,11 @@
 <template>
-	<div class="flex select-none" data-testid="virtual-keyboard">
+	<div ref="rootEl" tabindex="-1" class="flex select-none outline-none" data-testid="virtual-keyboard" @pointerdown="focusPanel">
 		<div class="flex flex-col gap-2 px-2 py-2 border-line-subtle shrink-0 justify-between">
 			<div class="flex gap-2 justify-between">
-				<Button class="w-6" variant="default" size="small" hint="keyboardScroll" @click="scrollBy(-12)">&lt;&lt;</Button>
+				<Button class="w-6" variant="default" size="small" hint="keyboardScroll" @click="scrollOctave(-1)">&lt;&lt;</Button>
 				<Button class="w-6" variant="default" size="small" hint="keyboardScroll" @click="scrollBy(-1)">&lt;</Button>
 				<Button class="w-6" variant="default" size="small" hint="keyboardScroll" @click="scrollBy(1)">&gt;</Button>
-				<Button class="w-6" variant="default" size="small" hint="keyboardScroll" @click="scrollBy(12)">&gt;&gt;</Button>
+				<Button class="w-6" variant="default" size="small" hint="keyboardScroll" @click="scrollOctave(1)">&gt;&gt;</Button>
 			</div>
 			<div class="flex gap-1 justify-between">
 				<Button variant="toggle" :active="drone" hint="keyboardDrone" @click="toggleDrone">Drone</Button>
@@ -13,19 +13,7 @@
 			</div>
 		</div>
 
-		<div class="flex flex-col gap-2 px-2 py-2 shrink-0 justify-center">
-			<span class="text-xs">Show notes:</span>
-			<label class="flex items-center gap-2 cursor-pointer" @mouseenter="showHint('keyboardStoredNotes')" @mouseleave="clearHint">
-				<CheckBox v-model="settings.showStoredNotes" />
-				<span class="text-xs text-content-secondary" @click="settings.toggleShowStoredNotes()">Stored</span>
-			</label>
-			<label class="flex items-center gap-2 cursor-pointer" @mouseenter="showHint('keyboardPollNotes')" @mouseleave="clearHint">
-				<CheckBox v-model="settings.pollPlayingNotes" />
-				<span class="text-xs text-content-secondary" @click="settings.togglePollPlayingNotes()">Playing</span>
-			</label>
-		</div>
-
-		<div ref="keysEl" class="relative h-18 flex-1 bg-surface-1 overflow-hidden touch-none">
+		<div ref="keysEl" class="relative flex-1 bg-surface-1 overflow-hidden touch-none" :style="{ height: `${WHITE_H}px` }">
 			<div
 				v-for="k in keys"
 				:key="k.note"
@@ -37,11 +25,38 @@
 				@mouseenter="showHint('keyboardKeys')"
 				@mouseleave="clearHint"
 			>
-				<div v-if="k.note % 12 === 0" class="absolute bottom-4 text-xs leading-none text-neutral-500 pointer-events-none w-full text-center">
+				<div v-if="k.note % 12 === 0" class="absolute bottom-1 text-xs leading-none text-neutral-500 pointer-events-none w-full text-center">
 					{{ midiNoteName(k.note) }}
+				</div>
+				<div
+					v-if="settings.computerKeyboard && keyLabels.has(k.note)"
+					class="absolute top-1 text-center text-[10px] leading-none pointer-events-none"
+					:class="k.black ? 'w-full text-neutral-300' : 'text-neutral-500'"
+					:style="k.black ? undefined : labelGapStyle(k.note)"
+				>
+					{{ keyLabels.get(k.note) }}
 				</div>
 				<span v-if="dotFull(k.note) || lastPlayed.has(k.note)" class="absolute left-1/2 -translate-x-1/2 w-3 h-3 rounded-full" :class="dotClass(k)" />
 			</div>
+		</div>
+		<div class="flex flex-col gap-2 px-2 py-2 shrink-0 justify-center">
+			<label class="flex items-center gap-2 cursor-pointer" @mouseenter="showHint('keyboardStoredNotes')" @mouseleave="clearHint">
+				<CheckBox v-model="settings.showStoredNotes" />
+				<span class="text-xs text-content-secondary" @click="settings.toggleShowStoredNotes()">Show stored</span>
+			</label>
+			<label class="flex items-center gap-2 cursor-pointer" @mouseenter="showHint('keyboardPollNotes')" @mouseleave="clearHint">
+				<CheckBox v-model="settings.pollPlayingNotes" />
+				<span class="text-xs text-content-secondary" @click="settings.togglePollPlayingNotes()">Show played</span>
+			</label>
+			<label class="flex items-center gap-2 cursor-pointer" @mouseenter="showHint('keyboardComputerKeys')" @mouseleave="clearHint">
+				<CheckBox v-model="settings.computerKeyboard" />
+				<span class="text-xs text-content-secondary" @click="settings.toggleComputerKeyboard()">Use Keyboard</span>
+			</label>
+		</div>
+
+		<!-- Velocity reaches only the virtual G2: a G2's play-note always plays 127 -->
+		<div v-if="device.isVirtual" class="flex flex-col py-2 pr-2 shrink-0" @mouseenter="showHint('keyboardVelocity')" @mouseleave="clearHint">
+			<Slider v-model="velocity" vertical :min="1" :max="127" />
 		</div>
 	</div>
 </template>
@@ -50,6 +65,7 @@
 	import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 	import Button from './Button.vue';
 	import CheckBox from '../common/CheckBox.vue';
+	import Slider from '../common/Slider.vue';
 	import { noteSentRecently, useDeviceStore } from '../../store/device';
 	import { useSlotsStore } from '../../store/slots';
 	import { useUiStore } from '../../store/ui';
@@ -60,6 +76,8 @@
 	import { isBlackNote } from '../../renderer/pianoRoll';
 	import { parseCurrentVoices, playedNotes, type CurrentVoice } from '../../parser/nmg2PatchParser';
 	import { useStatusHint } from '../../composables/useStatusHint';
+	import { computerKeyNote, KEY_OFFSETS, US_KEY_LABEL } from '../../midi/computerKeyboard';
+	import { isFormField } from '../../utils/focus';
 
 	const { showHint, clearHint } = useStatusHint();
 
@@ -73,7 +91,7 @@
 	// 23-wide white keys, 13×80 black keys on 120-high whites). Black keys aren't centred on the
 	// white-key boundary: C#/D# lean outward within C–E, F#/G#/A# are spread across F–B.
 	const WHITE_W = 22;
-	const WHITE_H = 86;
+	const WHITE_H = 80; // also the panel's height: just room for the three checkboxes
 	const BLACK_W_FRAC = 13 / 23;
 	const BLACK_H_FRAC = 80 / 120;
 	// Black key's left edge relative to the left edge of the white key just below it, in white-key widths.
@@ -93,10 +111,10 @@
 	const settings = useSettingsStore();
 
 	// Full dot: a note the editor is sounding now (always shown) or, with setting Playing, a key played
-	// on the G2. The Virtual Keyboard's own note follows its Repeat blink; others (e.g. MIDI note
+	// on the G2. The Virtual Keyboard's own notes follow its Repeat blink; others (e.g. MIDI note
 	// forward) come from the device store.
 	function dotFull(note: number): boolean {
-		return note === soundingNote.value ? dotVisible.value : device.heldNotes.includes(note) || g2Held.value.has(note);
+		return sounding.value.has(note) ? dotVisible.value : device.heldNotes.includes(note) || g2Held.value.has(note);
 	}
 
 	function dotClass(k: KeyInfo): string {
@@ -195,13 +213,21 @@
 		return new Set(liveNotes.value ?? (slot ? (slotsStore.getPatchForSlot(slot)?.currentNotes ?? []) : []));
 	});
 
+	// The panel takes the focus when shown or clicked (a key's pointerdown is prevented, so it wouldn't),
+	// so the keys typed next aren't held by e.g. a text field
+	const rootEl = ref<HTMLElement | null>(null);
+	// Not over the velocity slider, which takes the focus itself (for its arrow keys)
+	function focusPanel(e: PointerEvent) {
+		if (!(e.target as Element).closest('[role=slider]')) rootEl.value?.focus();
+	}
 	const keysEl = ref<HTMLElement | null>(null);
 	const containerWidth = ref(600);
 	let resizeObserver: ResizeObserver | null = null;
 
 	const visibleWhiteCount = computed(() => Math.max(7, Math.floor(containerWidth.value / WHITE_W)));
 
-	const firstNote = ref(48); // C3 — default span is roughly C3..the visible width, middle of the range
+	// Opens where the computer keys are (default C3, the middle of the range), so their letters are in view
+	const firstNote = ref(settings.computerKeyboardBase);
 
 	function whiteCountFrom(note: number): number {
 		let count = 0;
@@ -236,64 +262,173 @@
 		return result;
 	});
 
+	// A white key's letter sits at the black keys' level: centred in the white gap between its neighbouring
+	// black keys (positions as in `keys`, in this key's own white-key widths).
+	function labelGapStyle(note: number) {
+		const pc = note % 12;
+		const from = isBlackNote(note - 1) ? BLACK_OFFSET[(pc + 11) % 12] - 1 + BLACK_W_FRAC : 0;
+		const to = isBlackNote(note + 1) ? BLACK_OFFSET[(pc + 1) % 12] : 1;
+		return { left: `${from * WHITE_W}px`, width: `${(to - from) * WHITE_W}px` };
+	}
+
 	function keyStyle(k: KeyInfo) {
 		if (!k.black) return { left: `${k.x}px`, width: `${WHITE_W}px`, height: `${WHITE_H}px`, zIndex: 1 };
 		return { left: `${k.x}px`, width: `${WHITE_W * BLACK_W_FRAC}px`, height: `${WHITE_H * BLACK_H_FRAC}px`, zIndex: 2 };
 	}
 
-	const soundingNote = ref<number | null>(null);
+	// The notes the Virtual Keyboard is sounding now → the velocity they were struck with (undefined:
+	// the default). Several only on the virtual G2: a G2's play-note has one key.
+	const sounding = ref(new Map<number, number | undefined>());
 	const dotVisible = ref(true); // only ever false between Repeat strikes
+	const velocity = ref(100); // of keys played here; reaches only the virtual G2 (a G2 plays 127)
 	const drone = ref(false);
 	const repeat = ref(false);
 	let repeatTimer: ReturnType<typeof setInterval> | null = null;
 
-	function silence() {
-		if (soundingNote.value !== null) {
-			device.playNote(soundingNote.value, false);
-			soundingNote.value = null;
-		}
-		dotVisible.value = true;
+	function noteOn(note: number, velocity?: number) {
+		device.playNote(note, true, velocity);
+		sounding.value = new Map(sounding.value).set(note, velocity);
 	}
 
-	function pressKey(note: number) {
-		if (soundingNote.value === note) {
+	function noteOff(note: number) {
+		device.playNote(note, false);
+		const s = new Map(sounding.value);
+		s.delete(note);
+		sounding.value = s;
+		if (s.size === 0) dotVisible.value = true;
+	}
+
+	function silence() {
+		for (const note of sounding.value.keys()) noteOff(note);
+	}
+
+	// `poly`: add the note to those sounding instead of replacing them.
+	function pressKey(note: number, poly = false, velocity?: number) {
+		if (sounding.value.has(note)) {
 			// With Drone/Repeat a key latches: clicking the sounding key again turns it off.
-			if (drone.value || repeat.value) silence();
+			if (drone.value || repeat.value) noteOff(note);
 			return;
 		}
-		if (soundingNote.value !== null) device.playNote(soundingNote.value, false);
-		device.playNote(note, true);
-		soundingNote.value = note;
+		if (!poly) silence();
+		noteOn(note, velocity);
 		dotVisible.value = true;
 		if (repeat.value) startRepeatTimer(); // fresh press resets the re-strike window, matching the reference
 	}
 
+	// Mirrors the reference: a key release only silences the note when neither Drone nor Repeat
+	// is engaged — that's exactly what those two toggles mean.
+	function releaseNote(note: number) {
+		if (!drone.value && !repeat.value && sounding.value.has(note)) noteOff(note);
+	}
+
 	let pointerHeld = false;
+	let pointerNote: number | null = null; // the note the mouse/touch pointer played
 
 	function pointerDown(e: PointerEvent, note: number) {
 		// Touch implicitly captures the pointer to the first key, which would stop pointerenter firing
 		// on the others — release it so a held finger can glide across keys like the mouse does.
 		(e.target as Element).releasePointerCapture(e.pointerId);
 		pointerHeld = true;
-		pressKey(note);
+		pointerNote = note;
+		pressKey(note, false, velocity.value);
 	}
 
 	// Moving onto another key while the pointer is held plays that key instead.
 	function glideTo(note: number) {
-		if (pointerHeld && soundingNote.value !== note) pressKey(note);
+		if (!pointerHeld || sounding.value.has(note)) return;
+		pointerNote = note;
+		pressKey(note, false, velocity.value);
 	}
 
 	function releaseKey() {
 		pointerHeld = false;
-		// Mirrors the reference: a key release only silences the note when neither Drone nor Repeat
-		// is engaged — that's exactly what those two toggles mean.
-		if (drone.value || repeat.value) return;
-		silence();
+		if (pointerNote !== null) releaseNote(pointerNote);
+		pointerNote = null;
 	}
 
 	function scrollBy(semitones: number) {
-		silence(); // the sounding key may be about to scroll out of view
+		silence(); // the sounding keys may be about to scroll out of view
 		firstNote.value = Math.max(0, Math.min(127, firstNote.value + semitones));
+	}
+
+	// << >>: the computer keys move along by the octave too
+	function scrollOctave(octaves: number) {
+		scrollBy(octaves * 12);
+		settings.setComputerKeyboardBase(settings.computerKeyboardBase + octaves * 12);
+	}
+
+	// Computer keys play the keyboard (Logic "Musical Typing") while Use Keyboard is on; Caps Lock switches it (Bitwig).
+	// Then every key without Cmd/Ctrl/Alt except the arrows is taken, also those that play nothing, so a slip
+	// can't fire a plain-key shortcut. Keys typed into a text field or a dialog are left alone.
+	const VELOCITY_STEP = 10;
+	const COMPUTER_KEY_SPAN = Math.max(...Object.values(KEY_OFFSETS)); // semitones from key A to the last key
+	const typedKeys = new Map<string, number>(); // KeyboardEvent.code held down → the note it played
+
+	// Z/X: the computer keys move along the keyboard; the view follows only when they'd leave it.
+	function shiftTypingOctave(octaves: number) {
+		settings.setComputerKeyboardBase(settings.computerKeyboardBase + octaves * 12);
+		const base = settings.computerKeyboardBase;
+		const lastShown = keys.value[keys.value.length - 1]?.note ?? 127;
+		if (base < renderFirstNote.value || Math.min(127, base + COMPUTER_KEY_SPAN) > lastShown) firstNote.value = base;
+	}
+	const layoutLabels = ref<Record<string, string>>(US_KEY_LABEL); // the user's layout once read
+
+	const keyLabels = computed(() => {
+		const labels = new Map<number, string>();
+		for (const code of Object.keys(KEY_OFFSETS)) {
+			const note = computerKeyNote(code, settings.computerKeyboardBase);
+			if (note !== null) labels.set(note, layoutLabels.value[code].toUpperCase());
+		}
+		return labels;
+	});
+
+	function keysOwnedElsewhere(e: KeyboardEvent): boolean {
+		return (
+			isFormField(document.activeElement) ||
+			isFormField(e.target) ||
+			uiStore.showQuickAdd ||
+			uiStore.showKeyCommandsPage ||
+			!!document.querySelector('[role=dialog], [role=menu]')
+		);
+	}
+
+	function takesKey(e: KeyboardEvent): boolean {
+		// Not while typing into a field, where Caps Lock means capitals
+		if (e.code === 'CapsLock' && !keysOwnedElsewhere(e)) settings.computerKeyboard = e.getModifierState('CapsLock');
+		// The arrows play nothing and stay with the parameter in focus
+		if (!settings.computerKeyboard || e.ctrlKey || e.metaKey || e.altKey || e.key.startsWith('Arrow') || keysOwnedElsewhere(e)) return false;
+		e.preventDefault();
+		e.stopImmediatePropagation();
+		return true;
+	}
+
+	function onTypingKeyDown(e: KeyboardEvent) {
+		if (!takesKey(e) || e.repeat) return;
+		if (e.code === 'KeyZ' || e.code === 'KeyX') shiftTypingOctave(e.code === 'KeyZ' ? -1 : 1);
+		else if (e.code === 'KeyC' || e.code === 'KeyV')
+			velocity.value = Math.max(1, Math.min(127, velocity.value + (e.code === 'KeyC' ? -VELOCITY_STEP : VELOCITY_STEP)));
+		else {
+			const note = computerKeyNote(e.code, settings.computerKeyboardBase);
+			if (note === null) return;
+			typedKeys.set(e.code, note);
+			pressKey(note, device.isVirtual, velocity.value);
+		}
+	}
+
+	// A held key is released even when typing has been switched off meanwhile.
+	function onTypingKeyUp(e: KeyboardEvent) {
+		const note = typedKeys.get(e.code);
+		if (note !== undefined) {
+			typedKeys.delete(e.code);
+			releaseNote(note);
+		}
+		takesKey(e);
+	}
+
+	// The window gets no keyup for keys released while it's in the background.
+	function releaseTypedKeys() {
+		for (const note of typedKeys.values()) releaseNote(note);
+		typedKeys.clear();
 	}
 
 	// The daemon runs commands one at a time, so a strike is skipped while the previous one is still
@@ -302,10 +437,11 @@
 	let strikePending = false;
 
 	function strikeRepeat() {
-		if (soundingNote.value === null || strikePending) return;
+		if (sounding.value.size === 0 || strikePending) return;
 		strikePending = true;
-		device.playNote(soundingNote.value, false);
-		device.playNote(soundingNote.value, true).finally(() => (strikePending = false));
+		const notes = [...sounding.value];
+		for (const [note] of notes) device.playNote(note, false);
+		Promise.all(notes.map(([note, vel]) => device.playNote(note, true, vel))).finally(() => (strikePending = false));
 		dotVisible.value = true; // blink: visible for the first half of each repeat period
 		setTimeout(() => {
 			if (repeat.value) dotVisible.value = false;
@@ -324,8 +460,8 @@
 		}
 	}
 
-	// Drone and Repeat are mutually exclusive. Switching from one to the other keeps the latched note
-	// (now held, or now repeated); switching the active one off silences it.
+	// Drone and Repeat are mutually exclusive. Switching from one to the other keeps the latched notes
+	// (now held, or now repeated); switching the active one off silences them.
 	function toggleDrone() {
 		drone.value = !drone.value;
 		if (drone.value) {
@@ -341,7 +477,7 @@
 		repeat.value = !repeat.value;
 		if (repeat.value) {
 			drone.value = false;
-			// No immediate strike: stay silent until a key is clicked (or re-strike the note Drone was holding).
+			// No immediate strike: stay silent until a key is clicked (or re-strike the notes Drone was holding).
 			startRepeatTimer();
 		} else {
 			stopRepeatTimer();
@@ -352,6 +488,16 @@
 	onMounted(() => {
 		window.addEventListener('pointerup', releaseKey);
 		window.addEventListener('pointercancel', releaseKey);
+		// Capture: ahead of the plain-key shortcuts (App.vue, useModuleKeyboard) on the same window
+		window.addEventListener('keydown', onTypingKeyDown, true);
+		window.addEventListener('keyup', onTypingKeyUp, true);
+		window.addEventListener('blur', releaseTypedKeys);
+		// Keyboard Map API (Chromium): the labels of the user's own layout, e.g. Z on QWERTZ's KeyY
+		(navigator as typeof navigator & { keyboard?: { getLayoutMap(): Promise<Map<string, string>> } }).keyboard
+			?.getLayoutMap()
+			.then((map) => (layoutLabels.value = Object.fromEntries(Object.keys(US_KEY_LABEL).map((code) => [code, map.get(code) ?? US_KEY_LABEL[code]]))))
+			.catch(() => {});
+		rootEl.value?.focus();
 		notePollTimer = setInterval(pollCurrentNotes, CURRENT_NOTE_POLL_MS);
 		if (keysEl.value) {
 			resizeObserver = new ResizeObserver((entries) => {
@@ -364,6 +510,9 @@
 	onUnmounted(() => {
 		window.removeEventListener('pointerup', releaseKey);
 		window.removeEventListener('pointercancel', releaseKey);
+		window.removeEventListener('keydown', onTypingKeyDown, true);
+		window.removeEventListener('keyup', onTypingKeyUp, true);
+		window.removeEventListener('blur', releaseTypedKeys);
 		resizeObserver?.disconnect();
 		if (notePollTimer !== null) clearInterval(notePollTimer);
 		stopRepeatTimer();

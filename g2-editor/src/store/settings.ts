@@ -47,6 +47,8 @@ export const useSettingsStore = defineStore('settings', {
 		showVirtualKeyboard: false as boolean,
 		showStoredNotes: true as boolean, // Virtual Keyboard: grey dots for the G2's stored (last played) notes
 		pollPlayingNotes: true as boolean, // Virtual Keyboard: poll the G2 for keys played on it (black dots)
+		computerKeyboard: false as boolean, // Virtual Keyboard: play notes with the computer keys (Caps Lock switches it)
+		computerKeyboardBase: 48 as number, // Virtual Keyboard: the note computer key A plays, a C (C3); Z/X and << >> move it
 		showMeterGraph: false as boolean,
 		showSearchReplace: false as boolean, // Find & Replace toolbar (Tools → Find & Replace)
 		// Find & Replace options: the scope buttons (in toolbar order, also of the counter), Match case, Regular expression
@@ -121,6 +123,12 @@ export const useSettingsStore = defineStore('settings', {
 		},
 		togglePollPlayingNotes() {
 			this.pollPlayingNotes = !this.pollPlayingNotes;
+		},
+		toggleComputerKeyboard() {
+			this.computerKeyboard = !this.computerKeyboard;
+		},
+		setComputerKeyboardBase(note: number) {
+			this.computerKeyboardBase = clamp(Math.round(note / 12) * 12, 0, 120);
 		},
 		toggleMeterGraph() {
 			this.showMeterGraph = !this.showMeterGraph;
@@ -280,6 +288,7 @@ export const useSettingsStore = defineStore('settings', {
 			store.setCableGravity(store.cableGravity);
 			store.setCableThickness(store.cableThickness);
 			store.setKnobSensitivity(store.knobSensitivity);
+			store.setComputerKeyboardBase(store.computerKeyboardBase);
 			// Renamed from blocksFolder: keep a folder chosen under the old name.
 			const state = store.$state as { blocksFolder?: string };
 			if (state.blocksFolder && !store.libraryFolder) store.setLibraryFolder(state.blocksFolder);

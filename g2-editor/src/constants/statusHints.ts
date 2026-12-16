@@ -117,6 +117,9 @@ export const STATUS_HINTS = {
 	keyboardStoredNotes: 'Click: show the notes the G2 last played (grey dots)',
 	keyboardPollNotes: 'Click: follow keys played on the G2 (black dots); polls the G2 every 100 ms',
 	keyboardKeys: 'Click: play note · Drag: glide across keys',
+	keyboardVelocity: 'Drag: velocity of the notes played here (virtual G2 only) · C/V with Use Keyboard on',
+	keyboardComputerKeys:
+		"Click or Caps Lock: play notes with keys A–' and W–P · Z/X: octave · C/V: velocity · other keys are blocked, except the arrows (shortcuts with a modifier still work)",
 	miniMutate: 'Click/U: mutate the current variation (selected modules, or the whole patch)',
 	miniRandomize: 'Click/N: randomize the current variation (selected modules, or the whole patch)',
 	miniMutateProb: 'Drag/Wheel: mutation probability (Range follows via Link: few big jumps ↔ many small ones)',

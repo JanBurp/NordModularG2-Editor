@@ -130,7 +130,10 @@
 				</div>
 
 				<MeterGraph v-if="settingsStore.showMeterGraph && !uiStore.showBankOrganizer" class="mt-auto" />
-				<VirtualKeyboard v-if="settingsStore.showVirtualKeyboard" class="mt-auto bg-surface-1 border-t border-line-subtle" />
+				<VirtualKeyboard
+					v-if="settingsStore.showVirtualKeyboard && !uiStore.showBankOrganizer"
+					class="mt-auto bg-surface-1 border-t border-line-subtle"
+				/>
 			</div>
 
 			<SidePanel v-if="settingsStore.showRightPane && !uiStore.showBankOrganizer" />
@@ -617,6 +620,7 @@
 	import ConnectionDot from './components/common/ConnectionDot.vue';
 	import { useStatusHint, holdHints, releaseHints } from './composables/useStatusHint';
 	import { isMac } from './utils/platform';
+	import { isFormField } from './utils/focus';
 	import { STATUS_HINTS } from './constants/statusHints';
 
 	import { SLOT_LABELS, BANK_TYPE_OPTIONS, SOURCE_TYPE_OPTIONS } from './constants';
@@ -807,10 +811,9 @@
 		if (uiStore.showQuickAdd) return;
 
 		const el = document.activeElement;
-		const isInput = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
 		const noMod = !e.ctrlKey && !e.metaKey && !e.altKey;
 
-		if (isInput) return;
+		if (isFormField(el)) return;
 
 		if (e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'Tab') {
 			e.preventDefault();

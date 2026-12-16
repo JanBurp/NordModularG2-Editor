@@ -1,5 +1,5 @@
 <template>
-	<div class="flex items-center gap-2 flex-1">
+	<div class="flex items-center gap-2 flex-1" :class="{ 'flex-col-reverse': vertical }">
 		<div
 			ref="trackRef"
 			role="slider"
@@ -7,8 +7,9 @@
 			:aria-valuemin="min"
 			:aria-valuemax="max"
 			:aria-valuenow="modelValue"
-			aria-orientation="horizontal"
-			class="relative flex-1 h-1.5 rounded-xs bg-surface-3 cursor-pointer touch-none select-none focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:ring-offset-1 focus:ring-offset-surface-0"
+			:aria-orientation="vertical ? 'vertical' : 'horizontal'"
+			:class="vertical ? 'w-1.5' : 'h-1.5'"
+			class="relative flex-1 rounded-xs bg-surface-3 cursor-pointer touch-none select-none focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:ring-offset-1 focus:ring-offset-surface-0"
 			@pointerdown="onPointerDown"
 			@pointermove="onPointerMove"
 			@pointerup="onPointerUp"
@@ -20,13 +21,18 @@
 			@keydown.home.prevent="emitValue(min)"
 			@keydown.end.prevent="emitValue(max)"
 		>
-			<div class="absolute inset-y-0 left-0 rounded-xs bg-input pointer-events-none" :style="{ width: percent + '%' }" />
 			<div
-				class="absolute top-1/2 w-3 h-3 -translate-y-1/2 -translate-x-1/2 rounded-full bg-surface-2 border border-line-default shadow-sm pointer-events-none"
-				:style="{ left: percent + '%' }"
+				class="absolute rounded-xs bg-input pointer-events-none"
+				:class="vertical ? 'inset-x-0 bottom-0' : 'inset-y-0 left-0'"
+				:style="vertical ? { height: percent + '%' } : { width: percent + '%' }"
+			/>
+			<div
+				class="absolute w-3 h-3 rounded-full bg-surface-2 border border-line-default shadow-sm pointer-events-none"
+				:class="vertical ? 'left-1/2 -translate-x-1/2 translate-y-1/2' : 'top-1/2 -translate-y-1/2 -translate-x-1/2'"
+				:style="vertical ? { bottom: percent + '%' } : { left: percent + '%' }"
 			/>
 		</div>
-		<span class="text-xs text-content-secondary w-8 text-right shrink-0">{{ modelValue }}</span>
+		<span class="text-xs text-content-secondary shrink-0" :class="vertical ? 'text-center' : 'w-8 text-right'">{{ modelValue }}</span>
 	</div>
 </template>
 
@@ -40,8 +46,9 @@
 			min: number;
 			max: number;
 			step?: number;
+			vertical?: boolean; // track bottom (min) to top (max), value below it
 		}>(),
-		{ step: 1 },
+		{ step: 1, vertical: false },
 	);
 
 	const emit = defineEmits<{
@@ -61,9 +68,9 @@
 		if (next !== props.modelValue) emit('update:modelValue', next);
 	}
 
-	function valueFromPointer(clientX: number): number {
+	function valueFromPointer(event: PointerEvent): number {
 		const rect = trackRef.value!.getBoundingClientRect();
-		const ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
+		const ratio = clamp(props.vertical ? (rect.bottom - event.clientY) / rect.height : (event.clientX - rect.left) / rect.width, 0, 1);
 		return props.min + ratio * (props.max - props.min);
 	}
 
@@ -71,12 +78,12 @@
 		const el = event.currentTarget as HTMLElement;
 		el.setPointerCapture(event.pointerId);
 		el.focus();
-		emitValue(valueFromPointer(event.clientX));
+		emitValue(valueFromPointer(event));
 	}
 
 	function onPointerMove(event: PointerEvent) {
 		if (event.buttons !== 1) return;
-		emitValue(valueFromPointer(event.clientX));
+		emitValue(valueFromPointer(event));
 	}
 
 	function onPointerUp(event: PointerEvent) {

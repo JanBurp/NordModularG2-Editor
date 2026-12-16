@@ -10,10 +10,7 @@ import { useValueHint } from './useValueHint';
 import type { ModuleInstance } from '../types';
 import { clamp } from '@/utils/math';
 import { isGrabModifierPressed } from '@/utils/platform';
-
-function isInput(el: unknown): boolean {
-	return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
-}
+import { isFormField } from '@/utils/focus';
 
 export function useModuleKeyboard() {
 	const uiStore = useUiStore();
@@ -314,7 +311,7 @@ export function useModuleKeyboard() {
 		if (uiStore.showBankOrganizer) return;
 		// Also the event's own target: a popup that closes on Enter (Set Value, Quick Add) can already
 		// have unmounted its input — and moved focus to <body> — before this window listener runs.
-		if (isInput(document.activeElement) || isInput(e.target)) return;
+		if (isFormField(document.activeElement) || isFormField(e.target)) return;
 		// A focused slider/button group already handled this arrow key itself
 		if (e.defaultPrevented || (document.activeElement as HTMLElement | null)?.closest('[role=slider], [role=menu], [role=listbox]')) return;
 

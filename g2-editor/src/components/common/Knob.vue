@@ -44,7 +44,7 @@
 <script setup lang="ts">
 	import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 	import { clamp } from '@/utils/math';
-	import { blurFocusedControl } from '@/utils/focus';
+	import { blurFocusedControl, isFormField } from '@/utils/focus';
 	import { useKnob } from '../../composables/useKnob';
 	import { useSpinnerHoldInteraction } from '../../composables/useSpinnerHoldInteraction';
 	import KnobFace from './KnobFace.vue';
@@ -146,8 +146,7 @@
 	// Capture phase + stopImmediatePropagation so the canvas handler (useModuleKeyboard) doesn't also act on the arrow key.
 	function onWindowKeydown(e: KeyboardEvent) {
 		if (!isKeyTarget.value || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
-		const el = document.activeElement;
-		if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return;
+		if (isFormField(document.activeElement)) return;
 		const delta = (e.key === 'ArrowUp' ? 1 : -1) * (e.altKey ? ALT_STEP : 1);
 		const newValue = clamp(props.value + delta, 0, props.max ?? 127);
 		if (newValue !== props.value) emit('change', newValue);

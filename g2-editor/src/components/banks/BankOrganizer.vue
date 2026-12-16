@@ -203,6 +203,7 @@
 	import { SOUND_CATEGORIES, categorySlugFromName, getCategoryName, getCategoryNameFromSlug } from '@/constants/categories';
 	import { categoryTint } from './categoryTint';
 	import type { PatchSortMode } from '@/utils/sortPatches';
+	import { isFormField } from '@/utils/focus';
 	import { useOrganizerHistoryStore } from '@/store/organizerHistory';
 
 	const SIDES = ['left', 'right'] as const;
@@ -405,8 +406,7 @@
 	// already closed them by now, but they are still in the DOM during this event).
 	function onKeydown(e: KeyboardEvent) {
 		if (document.querySelector('[role="dialog"], [role="menu"]')) return;
-		const t = e.target as HTMLElement;
-		if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return;
+		if (isFormField(e.target)) return;
 		const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 		if (e.key === 'Delete' || e.key === 'Backspace') {
 			if (!org.selection.value.length) return;

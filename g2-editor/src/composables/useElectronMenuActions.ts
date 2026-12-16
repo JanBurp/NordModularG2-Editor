@@ -10,6 +10,7 @@ import { usePatchOperations } from '@/composables/usePatchOperations';
 import { useDeviceStore } from '@/store/device';
 import { useMutatorStore } from '@/store/mutator';
 import { useUndoTarget } from './useUndoTarget';
+import { isFormField } from '@/utils/focus';
 import { useSettingsStore } from '@/store/settings';
 import { useSlotsStore } from '@/store/slots';
 import { useUiStore } from '@/store/ui';
@@ -35,8 +36,7 @@ function isMutatorFocused(): boolean {
 }
 
 function isInputFocused(): boolean {
-	const el = document.activeElement;
-	return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
+	return isFormField(document.activeElement);
 }
 
 export function useElectronMenuActions(options: MenuActionOptions): { runMenuAction: (action: string) => Promise<void> } {

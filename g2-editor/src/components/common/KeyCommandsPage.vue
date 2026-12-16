@@ -160,6 +160,17 @@
 					],
 				},
 				{
+					title: 'Keyboard Pane (Use Keyboard on)',
+					rows: [
+						{ keys: ["A S D F G H J K L ; '"], action: 'White keys, from C' },
+						{ keys: ['W E T Y U O P'], action: 'Black keys' },
+						{ keys: ['Caps Lock'], action: 'Use Keyboard on / off' },
+						{ keys: ['Z', 'X'], action: 'Shift the keys an octave down / up' },
+						{ keys: ['C', 'V'], action: 'Velocity down / up (virtual G2)' },
+						{ keys: ['Other keys'], action: 'Blocked, except the arrows; shortcuts with a modifier still work' },
+					],
+				},
+				{
 					title: 'General',
 					rows: [
 						{ keys: ['/'], action: 'Focus search (Modules / Browser pane)' },
