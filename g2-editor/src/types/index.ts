@@ -142,6 +142,7 @@ export interface PerformanceData {
 
 export interface Device {
 	synthName: string;
+	virtual?: boolean; // the virtual G2 (daemon --virtual): the G2Alike sound engine, no USB
 	mode: string;
 	perfBank: number;
 	perfLoc: number;

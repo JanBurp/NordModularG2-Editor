@@ -71,6 +71,7 @@ export const useDeviceStore = defineStore('device', {
 
 	getters: {
 		connected: (state) => state.status === DeviceStatus.Connected,
+		isVirtual: (state): boolean => state.device?.virtual === true,
 		statusClass: (state): string => STATUS_MAP[state.status]?.textClass ?? 'text-content-secondary',
 		dotClass: (state): string => statusDotClass(state.status),
 		statusLabel: (state): string => STATUS_MAP[state.status]?.label ?? 'unknown',
@@ -257,15 +258,22 @@ export const useDeviceStore = defineStore('device', {
 				window.cli.run(['set-slot-enabled', slot, entry.active ? '1' : '0']).catch((err: unknown) => console.error('set-slot-enabled failed:', err));
 		},
 
-		playNote(note: number, on: boolean): Promise<unknown> {
+		// `velocity` reaches only the virtual G2: a G2's play-note has none (it plays 127)
+		playNote(note: number, on: boolean, velocity?: number): Promise<unknown> {
 			noteSentAt.set(note, Date.now());
 			if (!on) this.heldNotes = this.heldNotes.filter((n) => n !== note); // also when disconnected meanwhile
 			if (this.status !== DeviceStatus.Connected) return Promise.resolve();
 			if (on && !this.heldNotes.includes(note)) this.heldNotes = [...this.heldNotes, note];
+			const cmd = ['play-note', String(note), on ? '1' : '0'];
+			// The virtual G2 plays every key at once, in order with its raw MIDI: no note-off gap, no queue
+			if (this.isVirtual)
+				return window.cli
+					.run(velocity !== undefined ? [...cmd, String(velocity)] : cmd)
+					.catch((err: unknown) => console.error('play-note failed:', err));
 			const send = async () => {
 				const wait = on ? noteOffSentAt + NOTE_OFF_GAP_MS - Date.now() : 0;
 				if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-				await window.cli.run(['play-note', String(note), on ? '1' : '0']).catch((err: unknown) => console.error('play-note failed:', err));
+				await window.cli.run(cmd).catch((err: unknown) => console.error('play-note failed:', err));
 				if (!on) noteOffSentAt = Date.now();
 			};
 			return (noteChain = noteChain.then(send));

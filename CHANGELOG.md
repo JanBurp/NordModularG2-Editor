@@ -21,6 +21,9 @@ Versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 - UX for VirtualKeyboard
 
+### Internal
+- Prepare VirtualKeyboard for Virtual G2 (curious who will read this ;-)
+
 ## [0.9.2] - 2026-12-12
 
 ### New
