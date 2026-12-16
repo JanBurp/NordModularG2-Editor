@@ -101,7 +101,8 @@
 
 	defineExpose({ focusSearch: () => searchRef.value?.focus() });
 
-	const expandedCategories = ref(settings.categoriesExpanded ? getAllCategories() : []);
+	// a copy: getAllCategories() is the shared category list, toggleCategory() splices this one
+	const expandedCategories = ref(settings.categoriesExpanded ? [...getAllCategories()] : []);
 	const preSearchExpandedCategories = ref<string[] | null>(null);
 	const searchQuery = ref('');
 	const selectedModuleId = ref<number | null>(null);

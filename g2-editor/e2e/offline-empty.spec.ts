@@ -73,6 +73,19 @@ test.describe('offline – no patch loaded', () => {
 			expect(parseInt(countText)).toBeLessThan(10);
 		});
 
+		// Regression: collapsing a header removed the category from the shared category list (v0.92)
+		test('collapsing a category keeps its header and expands again', async ({ page }) => {
+			const oscHeader = page.getByText(/^\s*Osc\s*\(\d+\)\s*$/);
+			await oscHeader.click();
+
+			await expect(oscHeader).toBeVisible();
+			await expect(page.locator('[data-testid="module-item-OscA"]')).not.toBeVisible();
+			expect(parseInt(await page.locator('[data-testid="module-count"]').innerText())).toBeGreaterThan(100);
+
+			await oscHeader.click();
+			await expect(page.locator('[data-testid="module-item-OscA"]')).toBeVisible();
+		});
+
 		test('unmatched search shows 0 modules', async ({ page }) => {
 			await page.locator('[data-testid="modules-search"] input').fill('zzznomatch');
 
