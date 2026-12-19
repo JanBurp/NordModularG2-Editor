@@ -10,6 +10,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### New
 - Keyboard keys can be used when VirtualKeyboard is visible
+- New compact view for Parameter Overview Panel on smaller panels
+- Added 'Show Values' on Parameter Overview Panel: shows values, and they can be changed as well
 
 ### Fixed
 - Some modules reacting wrong on LED changes (ADConv, BinCounter, Compressor)

@@ -18,9 +18,13 @@ import { getParam } from '../renderer/parammap';
 import { formatParamDisplay } from '../utils/moduleControls';
 import { clamp } from '../utils/math';
 import { vuStripKey } from '../utils/vuLevel';
+import { applyAssignedParam, type ParamLocation } from '../store/assignedParam';
 import type { ContextMenuItem, GlobalParamPageAssignment, ParamPageAssignment, SlotLabel } from '../types';
 
 export type PageAssignment = ParamPageAssignment | GlobalParamPageAssignment;
+
+// The param a Parameter Overview cell's mouse/keys/MIDI change: the knob's, or the button's under View Buttons
+export type EditTarget = { paramIndex: number; value: number; max: number; defaultValue: number };
 
 export interface Cell {
 	slotIndex: number;
@@ -277,6 +281,12 @@ export function useParamPageCells() {
 		pushParamPage();
 	}
 
+	// A knob's new value (toolbar knob or Overview cell), sent to the assignment's own patch. paramIndex:
+	// the knob's own param, or the button's (an Overview cell under View Buttons).
+	function setCellValue(a: PageAssignment, value: number, paramIndex = a.paramIndex) {
+		applyAssignedParam(assignmentSlot(a), uiStore.variation, a.location as ParamLocation, a.moduleIndex, paramIndex, value);
+	}
+
 	// A press (down) or release of the button below a knob, mirroring useSwitch.ts: a momentary trigger
 	// param (parammap.ts's `trigger: true`) is 1 while held and 0 on release — a single "cycled" value
 	// doesn't match how the device treats it; other params cycle through [low, high] on press.
@@ -394,6 +404,7 @@ export function useParamPageCells() {
 		toggleGlobalPages,
 		selectBank,
 		selectPage,
+		setCellValue,
 		pressCellButton,
 		onCellContextMenu,
 		onKnobDragStart,

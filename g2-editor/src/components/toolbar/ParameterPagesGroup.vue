@@ -56,7 +56,7 @@
 					:morphRange="cell.morphRange"
 					:max="cell.high"
 					:default-value="cell.defaultValue"
-					@change="(v) => onKnobChange(cell.assignment!, v)"
+					@change="(v) => setCellValue(cell.assignment!, v)"
 				/>
 			</div>
 
@@ -123,13 +123,12 @@
 	import { useSlotsStore } from '../../store/slots';
 	import { useUiStore } from '../../store/ui';
 	import { useAltHeld } from '../../composables/useParamPageAssign';
-	import { useParamPageCells, type Cell, type PageAssignment } from '../../composables/useParamPageCells';
+	import { useParamPageCells, type Cell } from '../../composables/useParamPageCells';
 	import { useMorphRangeDrag } from '../../composables/useMorphRangeDrag';
 	import { useStatusHint } from '../../composables/useStatusHint';
 	import { isGrabModifierPressed } from '../../utils/platform';
 	import { PAGE_LETTERS, PAGE_NAMES } from '../../renderer/paramPages';
 	import { isSwitch, isSpinner, isSpinnerH } from '../../utils/moduleControls';
-	import { applyAssignedParam, type ParamLocation } from '../../store/assignedParam';
 
 	const slotsStore = useSlotsStore();
 	const uiStore = useUiStore();
@@ -143,6 +142,7 @@
 		toggleGlobalPages: onToggleGlobalPages,
 		selectBank: onBankSelect,
 		selectPage: onPageSelect,
+		setCellValue,
 		pressCellButton,
 		onCellContextMenu,
 		onKnobDragStart,
@@ -159,10 +159,6 @@
 			? buildPageCells(uiStore.selectedGlobalParamBank, uiStore.displayedGlobalParamPage)
 			: buildPageCells(uiStore.selectedParamBank, uiStore.displayedParamPage),
 	);
-
-	function onKnobChange(a: PageAssignment, value: number) {
-		applyAssignedParam(assignmentSlot(a), uiStore.variation, a.location as ParamLocation, a.moduleIndex, a.paramIndex, value);
-	}
 
 	// Cmd(mac)/Ctrl-drag a knob to set its morph range for the currently-selected toolbar group,
 	// mirroring Module.vue's onParamMorphMouseDown exactly (same useMorphRangeDrag.ts gesture: a plain

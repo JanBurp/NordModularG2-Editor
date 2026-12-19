@@ -16,7 +16,7 @@ import { useCableVisibility } from '@/composables/useCableVisibility';
 import { applyAssignedParam, readAssignedParam, type ParamLocation } from '@/store/assignedParam';
 import { useParamPageCells } from '@/composables/useParamPageCells';
 import { useValueHint } from '@/composables/useValueHint';
-import { keyTargetKnob } from '@/components/common/Knob.vue';
+import { keyTargetKnob } from '@/composables/useKeyTargetKnob';
 import { PATCH_MORPH_MODULE_ID } from '@/parser/constants';
 import { MORPH_NAMES, PATCH_PARAM_KEYS, PATCH_PARAM_MAX, patchParamSection, type PatchParamVariation } from '@/types/patch';
 import { KNOBS_PER_PAGE, PAGE_LETTERS } from '@/renderer/paramPages';
@@ -138,7 +138,7 @@ export function buildTargets(ctx: TargetContext): MidiTarget[] {
 
 	const targets: MidiTarget[] = [];
 
-	// Focused parameter: the arrow keys' target, a toolbar knob (it takes the keys first, see Knob.vue) or a canvas param.
+	// Focused parameter: the arrow keys' target, a toolbar knob or Overview cell (it takes the keys first, see useKeyTargetKnob.ts) or a canvas param.
 	targets.push({
 		id: 'focus',
 		group: 'Focus',

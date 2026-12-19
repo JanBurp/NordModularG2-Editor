@@ -1,18 +1,15 @@
 <template>
 	<!-- The knob grid of the Patch and Sequencer Adjusters: two groups of four. A narrower side panel (@container in
-	     SidePanel) first shrinks the knob spacing and labels (cqw); only below ~420px does the second group wrap onto
-	     a second row. inToolbar: fixed sizes (cqw would resolve against the whole toolbar), one row, and the value
+	     SidePanel) first shrinks the knob spacing (cqw); only when the knobs no longer fit at their minimum width
+	     (wide enough for "Quantize") does the second group wrap onto a second row. inToolbar: fixed sizes (cqw would resolve against the whole toolbar), one row, and the value
 	     text only as a tooltip. -->
-	<div
-		class="flex select-none"
-		:class="inToolbar ? 'gap-x-4 text-xs/3' : 'flex-wrap gap-x-[clamp(0.5rem,4cqw,1.5rem)] gap-y-3 pt-2 text-[clamp(9px,2cqw,12px)]'"
-	>
+	<div class="flex select-none" :class="inToolbar ? 'gap-x-4 text-xs/3' : 'flex-wrap gap-x-[clamp(0.5rem,4cqw,1.5rem)] gap-y-3 pt-2 text-xs'">
 		<div v-for="(group, g) in groups" :key="g" class="flex">
 			<div
 				v-for="k in group"
 				:key="k.id"
 				class="flex flex-col items-center"
-				:class="inToolbar ? 'w-15 gap-1.5' : 'w-[clamp(2.75rem,10.5cqw,4rem)] gap-2'"
+				:class="inToolbar ? 'w-15 gap-1.5' : 'w-[clamp(3.25rem,10.5cqw,4rem)] gap-2'"
 				:title="inToolbar ? k.display : undefined"
 			>
 				<!-- custom control in the knob's place (knob-sized, so the labels line up) -->

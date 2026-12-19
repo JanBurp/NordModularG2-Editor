@@ -178,14 +178,23 @@ test.describe('Small screen (800×480)', () => {
 		expect(firstBankTops).toBe(1);
 	});
 
-	test('narrow Mutator keeps the settings block and the 7 Quick Locks on one row each', async ({ page, sendMenuAction }) => {
+	// Text never shrinks with the panel: a narrow Mutator wraps instead
+	test('narrow Mutator puts the both-parents group below the one-parent group and the Quick Locks on 2 rows', async ({ page, sendMenuAction }) => {
 		await sendMenuAction('toggle-patch-mutator');
 		await dragPanelTo(page, 0);
-		// labels / displays+buttons / knobs+captions: 3 grid rows, as wide
-		const settingsRows = await page.getByTestId('mutator-settings').evaluate((el) => window.getComputedStyle(el).gridTemplateRows.split(' ').length);
-		expect(settingsRows).toBe(3);
+		const top = (id: string) => page.getByTestId(id).evaluate((el) => el.getBoundingClientRect().top);
+		const bottom = (id: string) => page.getByTestId(id).evaluate((el) => el.getBoundingClientRect().bottom);
+		expect(await top('mutator-settings-both-parents')).toBeGreaterThanOrEqual(await bottom('mutator-settings-one-parent'));
 		const locks = page.locator('[data-mutator-pane]').getByRole('button', { name: /^(OscFreq|OscFine|Envelope|SeqValue|SeqEvent|Delays|Effects)$/ });
 		await expect(locks).toHaveCount(7);
+		expect(await rowCount(locks)).toBe(2);
+	});
+
+	test('wide Mutator keeps the settings groups and the 7 Quick Locks on one row each', async ({ page, sendMenuAction }) => {
+		await sendMenuAction('toggle-patch-mutator');
+		const top = (id: string) => page.getByTestId(id).evaluate((el) => el.getBoundingClientRect().top);
+		expect(await top('mutator-settings-both-parents')).toBe(await top('mutator-settings-one-parent'));
+		const locks = page.locator('[data-mutator-pane]').getByRole('button', { name: /^(OscFreq|OscFine|Envelope|SeqValue|SeqEvent|Delays|Effects)$/ });
 		expect(await rowCount(locks)).toBe(1);
 	});
 });

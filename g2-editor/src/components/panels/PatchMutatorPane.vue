@@ -24,64 +24,75 @@
 				@focusin="uiStore.mutatorFocused = true"
 				@focusout="onFocusout"
 			>
-				<!-- Settings and breeding operations. Grid without column gaps (cells carry the spacing) so the
-				     label lines run through: Probability ─ Range ──╮ over the one-parent buttons, ╭─ Probability over Cross.
-				     Always one row: a panel narrower than 560px (@container in SidePanel) shrinks text (cqw), spacing and
-				     displays, and stacks each button pair; the one-parent column then takes the spare width, so the
-				     both-parents group sits at the right edge. -->
-				<div
-					data-testid="mutator-settings"
-					class="fit-text grid grid-cols-[auto_auto_auto_1fr_auto_auto] @[560px]:grid-cols-[repeat(6,auto)] px-2 @[560px]:px-0 justify-start items-center gap-y-1 [&>*]:px-1 @[560px]:[&>*]:px-2 text-[clamp(8px,2.1cqw,12px)]"
-				>
-					<div class="flex items-center gap-1 @[560px]:ml-4 px-0!">
-						<span class="flex-1" />
-						<span>Probability</span>
-						<span class="flex-1 border-t border-content-secondary" />
-					</div>
-					<span class="border-t border-content-secondary" />
-					<div class="flex items-center gap-1 px-0!">
-						<span class="flex-1 border-t border-content-secondary" />
-						<span>Range</span>
-						<span class="flex-1 border-t border-content-secondary" />
-					</div>
-					<div class="self-start flex px-0!"><span class="w-1/4 h-2 mt-2 border-t border-r border-content-secondary" /></div>
-					<div class="self-start flex justify-end px-0!"><span class="w-1/5 h-2 mt-2 border-t border-l border-content-secondary" /></div>
-					<div class="flex items-center gap-1 px-0!">
-						<span class="flex-1 border-t border-content-secondary" />
-						<span>Probability</span>
-						<span class="flex-1" />
+				<!-- Settings and breeding operations: the one-parent group, then the both-parents group, each a grid without
+				     column gaps (cells carry the spacing) so the label lines run through: Probability ─ Range ──╮ over the
+				     one-parent buttons, ╭─ Probability over Cross. A panel narrower than 560px (@container in SidePanel)
+				     shrinks spacing and displays and stacks each button pair; the one-parent group then takes the spare width
+				     (its button column is 1fr), so the both-parents group sits at the right edge, or on its own row below
+				     when the two no longer fit side by side. -->
+				<div data-testid="mutator-settings" class="flex flex-wrap gap-y-3 px-2 @[560px]:px-0">
+					<div
+						data-testid="mutator-settings-one-parent"
+						class="grow @[560px]:grow-0 grid grid-cols-[auto_auto_auto_1fr] @[560px]:grid-cols-[repeat(4,auto)] justify-start items-center gap-y-1 [&>*]:px-1 @[560px]:[&>*]:px-2"
+					>
+						<div class="flex items-center gap-1 @[560px]:ml-4 px-0!">
+							<span class="flex-1" />
+							<span>Probability</span>
+							<span class="flex-1 border-t border-content-secondary" />
+						</div>
+						<span class="border-t border-content-secondary" />
+						<div class="flex items-center gap-1 px-0!">
+							<span class="flex-1 border-t border-content-secondary" />
+							<span>Range</span>
+							<span class="flex-1 border-t border-content-secondary" />
+						</div>
+						<div class="self-start flex px-0!"><span class="w-1/4 h-2 mt-2 border-t border-r border-content-secondary" /></div>
+
+						<span class="param-display min-w-9 px-0.5! @[560px]:w-14 text-center justify-self-center @[560px]:ml-4"
+							>{{ Math.round(s.prob * 100) }}%</span
+						>
+						<span />
+						<span class="param-display min-w-9 px-0.5! @[560px]:w-14 text-center justify-self-center">+/-{{ Math.round(s.range * 100) }}%</span>
+						<div class="flex flex-col items-start @[560px]:flex-row gap-1 @[560px]:pl-6!">
+							<Button variant="default" size="small" :disabled="!s.mother || mutator.noSelection" @click="mutator.mutate()">Mutate</Button>
+							<Button variant="default" size="small" :disabled="mutator.noSelection" @click="mutator.randomize()">Randomize</Button>
+						</div>
+
+						<div class="justify-self-center @[560px]:ml-4">
+							<Knob type="KnobSmall" :value="Math.round(s.prob * 127)" @change="(v) => mutator.setProb(v / 127)" />
+						</div>
+						<Button variant="toggle" size="small" :active="s.link" @click="mutator.toggleLink()">Link</Button>
+						<div class="justify-self-center">
+							<Knob type="KnobSmall" :value="Math.round((s.range / 0.5) * 127)" @change="(v) => mutator.setRange((v / 127) * 0.5)" />
+						</div>
+						<span class="self-start justify-self-start @[560px]:justify-self-auto text-center whitespace-nowrap text-content-muted @[560px]:pl-6!"
+							>(one parent)</span
+						>
 					</div>
 
-					<span class="param-display min-w-9 px-0.5! @[560px]:w-14 text-center justify-self-center @[560px]:ml-4"
-						>{{ Math.round(s.prob * 100) }}%</span
+					<div
+						data-testid="mutator-settings-both-parents"
+						class="grid grid-cols-[repeat(2,auto)] justify-start items-center gap-y-1 [&>*]:px-1 @[560px]:[&>*]:px-2"
 					>
-					<span />
-					<span class="param-display min-w-9 px-0.5! @[560px]:w-14 text-center justify-self-center">+/-{{ Math.round(s.range * 100) }}%</span>
-					<div class="flex flex-col items-start @[560px]:flex-row gap-1 @[560px]:pl-6!">
-						<Button variant="default" size="small" :disabled="!s.mother || mutator.noSelection" @click="mutator.mutate()">Mutate</Button>
-						<Button variant="default" size="small" :disabled="mutator.noSelection" @click="mutator.randomize()">Randomize</Button>
-					</div>
-					<div class="flex flex-col @[560px]:flex-row gap-1 @[560px]:pl-6!">
-						<Button variant="default" size="small" :disabled="!s.mother || !s.father" @click="mutator.breed('interpolate')">Interpolate</Button>
-						<Button variant="default" size="small" :disabled="!s.mother || !s.father" @click="mutator.breed('cross')">Cross</Button>
-					</div>
-					<span class="param-display min-w-9 px-0.5! @[560px]:w-14 text-center justify-self-center @[560px]:ml-4"
-						>{{ Math.round(s.cross * 100) }}%</span
-					>
+						<div class="self-start flex justify-end px-0!"><span class="w-1/5 h-2 mt-2 border-t border-l border-content-secondary" /></div>
+						<div class="flex items-center gap-1 px-0!">
+							<span class="flex-1 border-t border-content-secondary" />
+							<span>Probability</span>
+							<span class="flex-1" />
+						</div>
 
-					<div class="justify-self-center @[560px]:ml-4">
-						<Knob type="KnobSmall" :value="Math.round(s.prob * 127)" @change="(v) => mutator.setProb(v / 127)" />
-					</div>
-					<Button variant="toggle" size="small" :active="s.link" @click="mutator.toggleLink()">Link</Button>
-					<div class="justify-self-center">
-						<Knob type="KnobSmall" :value="Math.round((s.range / 0.5) * 127)" @change="(v) => mutator.setRange((v / 127) * 0.5)" />
-					</div>
-					<span class="self-start justify-self-start @[560px]:justify-self-auto text-center whitespace-nowrap text-content-muted @[560px]:pl-6!"
-						>(one parent)</span
-					>
-					<span class="self-start text-center whitespace-nowrap text-content-muted @[560px]:pl-6!">(both parents)</span>
-					<div class="justify-self-center @[560px]:ml-4">
-						<Knob type="KnobSmall" :value="Math.round(s.cross * 127)" @change="(v) => mutator.setCross(v / 127)" />
+						<div class="flex flex-col @[560px]:flex-row gap-1 @[560px]:pl-6!">
+							<Button variant="default" size="small" :disabled="!s.mother || !s.father" @click="mutator.breed('interpolate')">Interpolate</Button>
+							<Button variant="default" size="small" :disabled="!s.mother || !s.father" @click="mutator.breed('cross')">Cross</Button>
+						</div>
+						<span class="param-display min-w-9 px-0.5! @[560px]:w-14 text-center justify-self-center @[560px]:ml-4"
+							>{{ Math.round(s.cross * 100) }}%</span
+						>
+
+						<span class="self-start text-center whitespace-nowrap text-content-muted @[560px]:pl-6!">(both parents)</span>
+						<div class="justify-self-center @[560px]:ml-4">
+							<Knob type="KnobSmall" :value="Math.round(s.cross * 127)" @change="(v) => mutator.setCross(v / 127)" />
+						</div>
 					</div>
 				</div>
 
@@ -158,13 +169,13 @@
 				<div class="self-stretch @[560px]:self-center flex flex-col gap-4">
 					<!-- label stretches to the button row; bracket from the centre of the first lock to the centre of Selected (2 columns wide):
 					     column = (row - 8 gaps) / 9, left pad = half a column, right pad = a column + half a gap.
-					     Panel narrower than 560px: the 7 locks stay on one row (smaller text, cqw), Selected Modules moves below;
+					     Panel narrower than 560px: the 7 locks on one row (4 per row below 440px), Selected Modules moves below;
 					     the bracket spans the whole block. -->
 					<BracketLabel
 						title="Quick Locks during One Parent operations"
 						class="@[560px]:pl-[calc((100%-96px)/18)] @[560px]:pr-[calc((100%-96px)/9+6px)]"
 					/>
-					<div class="fit-text grid grid-cols-7 @[560px]:grid-cols-9 gap-x-1 gap-y-3 @[560px]:gap-3 text-[clamp(7px,1.9cqw,12px)]">
+					<div class="grid grid-cols-4 @[440px]:grid-cols-7 @[560px]:grid-cols-9 gap-x-1 gap-y-3 @[560px]:gap-3">
 						<div v-for="q in QUICK_LOCKS" :key="q.label" class="flex flex-col items-center gap-1 min-w-0">
 							<Button
 								variant="toggle"
@@ -179,7 +190,7 @@
 							<Button variant="toggle" size="xs" :active="(s.soloMask & q.bit) !== 0" @click="mutator.toggleSolo(q.bit)">Solo</Button>
 						</div>
 						<!-- own row when narrow: the help text beside the button instead of below it -->
-						<div class="col-span-7 @[560px]:col-span-2 flex @[560px]:flex-col justify-center items-center gap-2 @[560px]:gap-1">
+						<div class="col-span-4 @[440px]:col-span-7 @[560px]:col-span-2 flex @[560px]:flex-col justify-center items-center gap-2 @[560px]:gap-1">
 							<Button
 								variant="toggle"
 								size="small"

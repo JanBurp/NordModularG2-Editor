@@ -91,6 +91,12 @@ test('parameter-overview', async ({ page, sendMenuAction, mockOpenPatch }) => {
 	await sendMenuAction('toggle-parameter-overview');
 	await page.waitForTimeout(300);
 	await shoot(page, 'parameter-overview', sidePanel(page), { pad: CONTEXT });
+	// Show Values, one cell focused
+	await page.getByTestId('overview-show-values').click();
+	await sidePanel(page).locator('[data-cell-slot]').first().locator('.param-display').click();
+	await page.mouse.move(0, 0);
+	await page.waitForTimeout(300);
+	await shoot(page, 'parameter-overview-values', sidePanel(page), { pad: CONTEXT });
 });
 
 test('mini-mutator', async ({ page, sendMenuAction, mockOpenPatch }) => {

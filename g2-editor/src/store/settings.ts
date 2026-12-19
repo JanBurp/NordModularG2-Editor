@@ -57,6 +57,7 @@ export const useSettingsStore = defineStore('settings', {
 		searchRegex: false as boolean,
 		meterGraphHeight: DEFAULT_METER_GRAPH_HEIGHT as number,
 		showParamPages: false as boolean,
+		overviewShowValues: false as boolean, // Parameter Overview: a value line under each param name
 		showStatusBar: true as boolean,
 		patchAdjusterOpen: true as boolean, // collapsible sections of the Patch Mutator pane
 		patchMutatorOpen: true as boolean,

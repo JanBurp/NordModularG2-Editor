@@ -133,11 +133,6 @@ body {
 	@apply h-5 px-1 text-xs;
 }
 
-/* Blocks that shrink with the side panel (font in cqw units): their buttons take the block's font size */
-.fit-text .btn {
-	font-size: inherit !important;
-}
-
 /* Parameter Page display box (toolbar + Parameter Overview). Unassigned = black with only a border,
    so the empty displays stay visible as drop targets. */
 .param-display {

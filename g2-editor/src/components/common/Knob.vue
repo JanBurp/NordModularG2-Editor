@@ -42,15 +42,12 @@
 	</div>
 </template>
 <script setup lang="ts">
-	import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-	import { clamp } from '@/utils/math';
-	import { blurFocusedControl, isFormField } from '@/utils/focus';
+	import { computed, ref } from 'vue';
 	import { useKnob } from '../../composables/useKnob';
+	import { useKeyTargetKnob } from '../../composables/useKeyTargetKnob';
 	import { useSpinnerHoldInteraction } from '../../composables/useSpinnerHoldInteraction';
 	import KnobFace from './KnobFace.vue';
 	import KnobResetMarker from './KnobResetMarker.vue';
-	import { useSettingsStore } from '../../store/settings';
-	import { useUiStore } from '../../store/ui';
 
 	const props = defineProps<{
 		value: number;
@@ -67,56 +64,17 @@
 
 	// Distance below the knob's bottom edge to the spinner's top edge; lower = closer to the knob.
 	const SPIN_OFFSET_Y = 0;
-	const ALT_STEP = 16; // same big step as ALT+ArrowUp/Down in useModuleKeyboard
 
 	const face = ref<InstanceType<typeof KnobFace> | null>(null);
 	const knobCircle = computed(() => face.value?.circle ?? null);
 	const wrapperEl = ref<HTMLElement | null>(null);
 	const svgEl = ref<SVGSVGElement | null>(null);
-	const selected = ref(false);
-	const settings = useSettingsStore();
-	const uiStore = useUiStore();
-	const knobId = nextKnobId++;
-
-	// Arrow keys change this knob when it's hovered (settings.hoverKeyTarget), or when it's
-	// selected and nothing else (toolbar knob or canvas param) is hovered.
-	const isKeyTarget = computed(() => {
-		const hoverMode = settings.hoverKeyTarget && (uiStore.hoveredKnob !== null || uiStore.hoveredParam !== null);
-		return hoverMode ? uiStore.hoveredKnob === knobId : selected.value;
-	});
-	const asKeyTarget: KeyTargetKnob = {
-		id: knobId,
-		get: () => ({ value: props.value, max: props.max ?? 127 }),
-		change: (value) => emit('change', value),
-	};
-	watch(isKeyTarget, (on) => {
-		if (on) keyTargetKnob.value = asKeyTarget;
-		else if (keyTargetKnob.value === asKeyTarget) keyTargetKnob.value = null;
-	});
-
-	function onMouseEnter(e: MouseEvent) {
-		if (!settings.hoverKeyTarget || e.buttons !== 0) return;
-		uiStore.hoveredKnob = knobId;
-		uiStore.selectedParamByCursor = false; // like a hovered canvas param: the mouse takes over
-		blurFocusedControl();
-	}
-	// ParameterPagesGroup makes the Knob pointer-events-none while Alt is held, which fires a mouseleave
-	// with the pointer still on the knob; keep the hover then and release it once the pointer really leaves.
-	function isPointerInside(e: MouseEvent) {
-		const r = svgEl.value?.getBoundingClientRect();
-		return !!r && e.clientX >= r.left && e.clientX < r.right && e.clientY >= r.top && e.clientY < r.bottom;
-	}
-	function releaseHover() {
-		window.removeEventListener('mousemove', onMaskedMouseMove);
-		if (uiStore.hoveredKnob === knobId) uiStore.hoveredKnob = null;
-	}
-	function onMaskedMouseMove(e: MouseEvent) {
-		if (!isPointerInside(e)) releaseHover();
-	}
-	function onMouseLeave(e: MouseEvent) {
-		if (uiStore.hoveredKnob === knobId && isPointerInside(e)) window.addEventListener('mousemove', onMaskedMouseMove);
-		else releaseHover();
-	}
+	const { isKeyTarget, select, onMouseEnter, onMouseLeave } = useKeyTargetKnob(
+		() => ({ value: props.value, max: props.max ?? 127 }),
+		(value) => emit('change', value),
+		wrapperEl,
+		svgEl,
+	);
 	const { radius, angle, isReset, isDragging, cursor, onMouseDown, onWheel, resetToCenter } = useKnob(
 		computed(() => props.value),
 		computed(() => props.type ?? 'KnobMedium'),
@@ -134,45 +92,9 @@
 	);
 
 	function onKnobMouseDown(event: MouseEvent) {
-		selected.value = true;
+		select();
 		onMouseDown(event);
 	}
-
-	// A mousedown anywhere outside this knob deselects it.
-	function onWindowMouseDown(e: MouseEvent) {
-		if (!wrapperEl.value?.contains(e.target as Node)) selected.value = false;
-	}
-
-	// Capture phase + stopImmediatePropagation so the canvas handler (useModuleKeyboard) doesn't also act on the arrow key.
-	function onWindowKeydown(e: KeyboardEvent) {
-		if (!isKeyTarget.value || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
-		if (isFormField(document.activeElement)) return;
-		const delta = (e.key === 'ArrowUp' ? 1 : -1) * (e.altKey ? ALT_STEP : 1);
-		const newValue = clamp(props.value + delta, 0, props.max ?? 127);
-		if (newValue !== props.value) emit('change', newValue);
-		e.preventDefault();
-		e.stopImmediatePropagation();
-	}
-
-	onMounted(() => {
-		window.addEventListener('mousedown', onWindowMouseDown);
-		window.addEventListener('keydown', onWindowKeydown, true);
-	});
-	onUnmounted(() => {
-		window.removeEventListener('mousedown', onWindowMouseDown);
-		window.removeEventListener('keydown', onWindowKeydown, true);
-		releaseHover();
-		if (keyTargetKnob.value === asKeyTarget) keyTargetKnob.value = null;
-	});
-</script>
-<script lang="ts">
-	import { shallowRef } from 'vue';
-
-	let nextKnobId = 0;
-
-	// The toolbar knob the arrow keys change right now (isKeyTarget), for the MIDI "Focused parameter".
-	export type KeyTargetKnob = { id: number; get: () => { value: number; max: number }; change: (value: number) => void };
-	export const keyTargetKnob = shallowRef<KeyTargetKnob | null>(null);
 </script>
 <style scoped>
 	.knob-wrapper {

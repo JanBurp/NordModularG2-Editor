@@ -33,6 +33,7 @@ export const STATUS_HINTS = {
 	mutaBox: `Click: audition · Double-click: mutate from this sound · Drag: copy to another box · Shift-drop: interpolate · ${ALT}-drop: cross`,
 	mutaStorage: `Click: audition · Double-click: mutate from this sound · Drag: move/copy · Shift-drop: interpolate · ${ALT}-drop: cross · Right-click: delete`,
 	morphSource: 'Click: cycle morph source',
+	paramOverviewCell: `Click: select · ↑/↓: adjust · Shift+arrows: next cell · Drag (Wheel when selected): adjust · Shift-drag: fine · Double-click: default · ${ALT}-drag: move/swap/assign · Right-click: deassign, morph`,
 	paramPageCell: `${ALT}-drag: move/swap, or drop on a canvas parameter or Morph knob to assign · Right-click: deassign, morph`,
 	paramPageButton: 'Click: change button value',
 	globalPages: 'Click: switch between Patch and Global parameter pages',
