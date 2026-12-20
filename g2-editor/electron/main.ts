@@ -677,6 +677,8 @@ ipcMain.handle('cli:run', async (event, args: (string | number[])[]) => {
 		return '';
 	}
 	if (!session) throw new Error('Daemon not running');
+	// A polled command fails routinely while the G2 is busy (e.g. ~2 s after a mode change): no stack trace for that.
+	if (QUIET_CMDS.has(cmd)) return sendCmd(session, cmd, rest).catch(() => 'null');
 	return await sendCmd(session, cmd, rest);
 });
 

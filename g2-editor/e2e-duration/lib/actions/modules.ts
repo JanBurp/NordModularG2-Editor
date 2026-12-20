@@ -26,6 +26,7 @@ import {
 	itemDisabled,
 	showArea,
 	teardown,
+	titlePoint,
 	UI_TIMEOUT_MS,
 } from './ctx';
 import { initSlot } from './patch';
@@ -235,8 +236,7 @@ export async function dragTitle(c: ActionCtx, m: OwnModule, dCol: number, dRow: 
 	const box = await handle.boundingBox({ timeout: UI_TIMEOUT_MS });
 	const view = await c.page.locator(`[data-testid="canvas-${m.area}"]`).boundingBox({ timeout: UI_TIMEOUT_MS });
 	if (!box || !view) throw new Error(`no drag handle for ${m.short}#${m.idx}`);
-	const x = box.x + Math.min(64, box.width / 2);
-	const y = box.y + box.height / 2;
+	const { x, y } = titlePoint(box);
 	const margin = 20; // clear of the scrollbars
 	const toX = Math.min(Math.max(x + dCol * 256, view.x + margin), view.x + view.width - margin);
 	const toY = Math.min(Math.max(y + dRow * 16, view.y + margin), view.y + view.height - margin);

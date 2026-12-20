@@ -192,7 +192,8 @@
 		if (notePollPending || document.hidden) return; // no polling while the window is minimised/hidden
 		notePollPending = true;
 		try {
-			const hex: string = JSON.parse(await window.cli.run(['get-current-note', slot]));
+			const hex: string | null = JSON.parse(await window.cli.run(['get-current-note', slot]));
+			if (hex === null) return resetLive(); // no reply (G2 busy)
 			const bytes = Uint8Array.from(hex.match(/../g) ?? [], (h) => parseInt(h, 16));
 			if (slot !== uiStore.slotInFocus || slot !== prevSlot) resetLive(); // another slot's table: start over
 			prevSlot = slot;

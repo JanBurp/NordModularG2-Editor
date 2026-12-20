@@ -100,6 +100,12 @@ export async function pickOwn(c: ActionCtx, filter: (m: OwnModule) => boolean = 
 	return m;
 }
 
+/**
+ * Where to grab a module's title bar (drag-handle box): 4 px from its top. Lower, a top-row jack's hit area
+ * (radius 10 around a centre at y >= 19, ModuleJack.vue) can take the click and start a cable drag instead.
+ */
+export const titlePoint = (box: { x: number; y: number; width: number }) => ({ x: box.x + Math.min(64, box.width / 2), y: box.y + 4 });
+
 /** Click a module's title bar (selects it). */
 export async function selectModule(c: ActionCtx, m: OwnModule, modifiers: { meta?: boolean; shift?: boolean } = {}): Promise<void> {
 	const handle = moduleLocator(c.page, m).locator('[data-drag-handle]');
@@ -108,10 +114,17 @@ export async function selectModule(c: ActionCtx, m: OwnModule, modifiers: { meta
 	if (!box) throw new Error(`no drag handle for module ${m.short}#${m.idx}`);
 	if (modifiers.meta) await c.page.keyboard.down('Meta');
 	if (modifiers.shift) await c.page.keyboard.down('Shift');
-	await c.page.mouse.click(box.x + Math.min(64, box.width / 2), box.y + box.height / 2);
+	const { x, y } = titlePoint(box);
+	await c.page.mouse.click(x, y);
 	if (modifiers.shift) await c.page.keyboard.up('Shift');
 	if (modifiers.meta) await c.page.keyboard.up('Meta');
 	await sleep(100);
+	// A plain click must leave this module selected; otherwise a following cut/copy/delete acts on a stale selection.
+	if (modifiers.meta || modifiers.shift) return;
+	const selected = moduleLocator(c.page, m).and(c.page.locator('.selected'));
+	if (await selected.waitFor({ timeout: UI_TIMEOUT_MS }).then(() => true, () => false)) return;
+	const others = await c.page.locator(`[data-testid="canvas-${m.area}"] [data-module-idx].selected`).evaluateAll((els) => els.map((e) => e.getAttribute('data-module-idx')));
+	throw new Error(`click on ${m.short}#${m.idx} title did not select it (selected: [${others}])`);
 }
 
 export async function deleteOwn(c: ActionCtx, slot: string, m: OwnModule): Promise<void> {

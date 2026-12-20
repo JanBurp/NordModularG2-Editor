@@ -19,6 +19,7 @@ const clip = (cut: boolean): ActionDef['run'] => async (c) =>
 		await menuAction(c, cut ? 'cut' : 'copy');
 		await sleep(300);
 		const before = await moduleIdxs(c.page, m.area);
+		if (cut && before.includes(m.idx)) throw new Error(`cut of ${m.short}#${m.idx}: module still on canvas`);
 		await hoverFreeCell(c, m);
 		await menuAction(c, 'paste');
 		const fresh = await waitNewIdxs(c, m.area, before, 1);
