@@ -51,6 +51,7 @@ typedef enum {
 #define SUB_COMMAND_SEL_GLOBAL_PAGE          (0x1e)  /* Global Parameter Pages sibling of SUB_COMMAND_SEL_PARAM_PAGE (S_SEL_GLOBAL_PAGE) */
 #define SUB_COMMAND_GET_GLOBAL_KNOBS         (0x5e)  /* Bulk fetch request (Q_GLOBAL_KNOBS); response chunk id is C_KNOBS_GLOBAL, 0x5f */
 #define RESP_CHUNK_KNOBS_GLOBAL              (0x5f)  /* Response tag byte for the above (C_KNOBS_GLOBAL) */
+#define SUB_COMMAND_GET_ASSIGNED_VOICES      (0x04)  /* Q_ASSIGNED_VOICES (CMNumberOfVoicesRequest); answered by the 0x05 assigned_voices dump */
 #define SUB_COMMAND_SET                      (0x37)  /* Upload patch to slot */
 #define SUB_COMMAND_CTRL_SNAPSHOT           (0x55)  /* Send controller snapshot (S_CTRL_SNAPSHOT) */
 #define SUB_COMMAND_MIDI_DUMP                (0x3d)  /* MIDI SYSEX dump (S_MIDI_DUMP) */

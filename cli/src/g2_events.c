@@ -244,6 +244,11 @@ static int emit_bulk_event(const uint8_t *bulk, int bret) {
 
 /* Handle embedded (interrupt-only) messages: param changes, slot changes,
  * variation changes, clock events, and other G2 status notifications. */
+static void emit_assigned_voices(const uint8_t *response) {
+    printf("{\"type\":\"assigned_voices\",\"voices\":[%u,%u,%u,%u]}\n",
+           response[5], response[6], response[7], response[8]);
+}
+
 static void emit_embedded_event(const uint8_t *response) {
     uint8_t aCmd    = response[2];
     uint8_t version = response[3];
@@ -252,6 +257,12 @@ static void emit_embedded_event(const uint8_t *response) {
     if (lastByte > 15) lastByte = 15;
 
     if (aCmd == 0x0C) {
+        /* Reply to Q_ASSIGNED_VOICES (g2_request_assigned_voices): a2 01 0c 05 05 <A B C D>. */
+        if (subCmd == 0x05) {
+            emit_assigned_voices(response);
+            fflush(stdout);
+            return;
+        }
         /* R_STORE (0x0D): slot/bank/location (bank+location 0-indexed from hardware).
          * R_CLEAR (0x15): type(0=patch,1=perf)/bank/location (0-indexed). */
         if (subCmd == 0x0d) {
@@ -309,8 +320,7 @@ static void emit_embedded_event(const uint8_t *response) {
                 printf("{\"type\":\"slot_change\",\"slot\":\"%s\"}\n", SLOT_LETTER(response[5]));
                 break;
             case 0x05:
-                printf("{\"type\":\"assigned_voices\",\"voices\":[%u,%u,%u,%u]}\n",
-                       response[5], response[6], response[7], response[8]);
+                emit_assigned_voices(response);
                 break;
             case 0x29: {
                 char name[17] = {0};

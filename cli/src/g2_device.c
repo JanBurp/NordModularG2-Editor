@@ -2695,6 +2695,22 @@ cJSON *g2_get_global_knobs(void) {
     return root;
 }
 
+static int is_assigned_voices_reply(const uint8_t *intr, const uint8_t *bulk, uint16_t n, int arg) {
+    (void)bulk; (void)n; (void)arg;
+    return (intr[0] & 0x0f) == RESPONSE_TYPE_EMBEDDED && intr[2] == COMMAND_SYS && intr[4] == 0x05;
+}
+
+/* Q_ASSIGNED_VOICES. The G2 pushes the per-slot voice counts only when they change, so the editor has
+ * none after startup without this (official: CSynth::SendVoiceDataRequests from CleanDirtyData). The
+ * reply (hardware-captured) is a system message a2 01 0c 05 05 <A B C D>, relayed as assigned_voices. */
+void g2_request_assigned_voices(void) {
+    if (send_system(0x41, SUB_COMMAND_GET_ASSIGNED_VOICES) < 0) return;
+    g2_msg_t r;
+    if (await_reply(is_assigned_voices_reply, 0, 0, &r) != G2_OK) return;
+    g2_emit_event(&r);
+    g2_msg_free(&r);
+}
+
 /* GET_RESOURCES_USED reply for one slot and location (arg = slot | location << 4): bulk [3]=0x72,
  * [4]=location. Tagged like every other query: the untagged read took whatever came first, e.g.
  * another slot's streamed 0x72. A streamed 0x72 of this slot and location carries the same data. */

@@ -1310,6 +1310,11 @@ int g2_daemon_run(output_format_t format, int debug) {
 		cJSON_Delete(ev);
 	}
 
+	/* Assigned voices: the G2 pushes them only on change. Requested after the slots, before
+	 * the global knobs, like the reference editor's CSynth::CleanDirtyData. */
+	debug_status("startup_assigned_voices");
+	g2_request_assigned_voices();
+
 	/* Global Parameter Pages: fetched once, after all 4 slots are loaded (an entry's
 	 * module/param indices are only meaningful once those are known) — mirrors the Delphi
 	 * reference's USBInitSeq ordering (patches, then global knobs, then MIDI-CC). Transport

@@ -315,6 +315,7 @@ int g2_deassign_global_knob(int slot, int slot_index);
 int g2_select_global_page(int slot, int page_id);
 /* System-wide, unlike the three above — no transport slot needed (see g2_device.c). */
 cJSON *g2_get_global_knobs(void);
+void g2_request_assigned_voices(void);
 
 /* Morph group assignment (S_SET_MORPH_RANGE, 0x43). A param counts as assigned to
  * morph_group purely because range != 0 — setting range to 0 deassigns it. */

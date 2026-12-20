@@ -15,6 +15,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - Some modules reacting wrong on LED changes (ADConv, BinCounter, Compressor)
+- On startup, assigned voices where not visible
 - Improved vertical centering module labels
 - OscShpB dropdown width was a bit off
 - LfoC dropdown waveforms where vertically centered wrong
