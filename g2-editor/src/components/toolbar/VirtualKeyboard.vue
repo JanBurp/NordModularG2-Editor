@@ -359,9 +359,10 @@
 	}
 
 	// Computer keys play the keyboard (Logic "Musical Typing") while Use Keyboard is on; Caps Lock switches it (Bitwig).
-	// Then every key without Cmd/Ctrl/Alt except the arrows is taken, also those that play nothing, so a slip
+	// Then every key without Cmd/Ctrl/Alt except the arrows, modifiers and F-keys is taken, also those that play nothing, so a slip
 	// can't fire a plain-key shortcut. Keys typed into a text field or a dialog are left alone.
 	const VELOCITY_STEP = 10;
+	const PASS_THROUGH_KEYS = /^(Shift|Control|Alt|AltGraph|Meta|CapsLock|F\d{1,2})$/;
 	const COMPUTER_KEY_SPAN = Math.max(...Object.values(KEY_OFFSETS)); // semitones from key A to the last key
 	const typedKeys = new Map<string, number>(); // KeyboardEvent.code held down → the note it played
 
@@ -396,8 +397,18 @@
 	function takesKey(e: KeyboardEvent): boolean {
 		// Not while typing into a field, where Caps Lock means capitals
 		if (e.code === 'CapsLock' && !keysOwnedElsewhere(e)) settings.computerKeyboard = e.getModifierState('CapsLock');
-		// The arrows play nothing and stay with the parameter in focus
-		if (!settings.computerKeyboard || e.ctrlKey || e.metaKey || e.altKey || e.key.startsWith('Arrow') || keysOwnedElsewhere(e)) return false;
+		// The arrows play nothing and stay with the parameter in focus. Modifiers (also their own keyup, where
+		// e.altKey etc. are already false) and F-keys stay with the editor's hold modes and overlays.
+		if (
+			!settings.computerKeyboard ||
+			e.ctrlKey ||
+			e.metaKey ||
+			e.altKey ||
+			e.key.startsWith('Arrow') ||
+			PASS_THROUGH_KEYS.test(e.key) ||
+			keysOwnedElsewhere(e)
+		)
+			return false;
 		e.preventDefault();
 		e.stopImmediatePropagation();
 		return true;

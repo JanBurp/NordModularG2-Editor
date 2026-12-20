@@ -18,7 +18,7 @@ import { getParam } from '../renderer/parammap';
 import { formatParamDisplay } from '../utils/moduleControls';
 import { clamp } from '../utils/math';
 import { vuStripKey } from '../utils/vuLevel';
-import { applyAssignedParam, type ParamLocation } from '../store/assignedParam';
+import { applyAssignedParam, playingVariation, type ParamLocation } from '../store/assignedParam';
 import type { ContextMenuItem, GlobalParamPageAssignment, ParamPageAssignment, SlotLabel } from '../types';
 
 export type PageAssignment = ParamPageAssignment | GlobalParamPageAssignment;
@@ -122,7 +122,7 @@ export function useParamPageCells() {
 		const paramDef = moduleInfo?.moduleDef?.params?.[paramIndex];
 		const slot = assignmentSlot(a);
 		const areaKey = a.location === 1 ? 'voice' : 'fx';
-		const moduleValues = slotsStore.slots[slot].variations?.[uiStore.variation]?.[areaKey]?.[a.moduleIndex];
+		const moduleValues = slotsStore.slots[slot].variations?.[playingVariation(slot)]?.[areaKey]?.[a.moduleIndex];
 		const value = moduleValues?.[paramIndex] ?? 64;
 		const paramMeta = paramDef ? getParam(paramDef.type) : undefined;
 		let label = paramDef?.name ?? String(paramIndex);
@@ -176,7 +176,7 @@ export function useParamPageCells() {
 			// location=2 = the PATCH_MORPH pseudo-module: paramIndex is a Morph Group, the knob is its dial.
 			// No button and no morph colouring (a morph dial can't itself be morph-assigned).
 			if (assignment.location === 2) {
-				const value = target.variations?.[uiStore.variation]?.patch.morphDials[assignment.paramIndex] ?? 0;
+				const value = target.variations?.[playingVariation(assignmentSlot(assignment))]?.patch.morphDials[assignment.paramIndex] ?? 0;
 				return {
 					slotIndex,
 					assignment,
@@ -210,7 +210,7 @@ export function useParamPageCells() {
 			// the same (location, moduleIndex, paramIndex) tuple, against the assignment's own target
 			// slot (not uiStore.slotInFocus) so a Global Page cell reflects the right patch.
 			const paramMorphAssignments = slotsStore
-				.getMorphAssignments(assignmentSlot(assignment), uiStore.variation)
+				.getMorphAssignments(assignmentSlot(assignment), playingVariation(assignmentSlot(assignment)))
 				.filter((m) => m.location === assignment.location && m.moduleIndex === assignment.moduleIndex && m.paramIndex === assignment.paramIndex);
 			const morphColor: 'red' | 'blue' | null =
 				paramMorphAssignments.length === 0 ? null : paramMorphAssignments.some((m) => m.groupIndex === uiStore.selectedMorphGroup) ? 'red' : 'blue';
@@ -284,7 +284,7 @@ export function useParamPageCells() {
 	// A knob's new value (toolbar knob or Overview cell), sent to the assignment's own patch. paramIndex:
 	// the knob's own param, or the button's (an Overview cell under View Buttons).
 	function setCellValue(a: PageAssignment, value: number, paramIndex = a.paramIndex) {
-		applyAssignedParam(assignmentSlot(a), uiStore.variation, a.location as ParamLocation, a.moduleIndex, paramIndex, value);
+		applyAssignedParam(assignmentSlot(a), playingVariation(assignmentSlot(a)), a.location as ParamLocation, a.moduleIndex, paramIndex, value);
 	}
 
 	// A press (down) or release of the button below a knob, mirroring useSwitch.ts: a momentary trigger
@@ -302,7 +302,7 @@ export function useParamPageCells() {
 			value = low + ((clamp(cell.buttonValue, low, high) - low + 1) % (high - low + 1));
 		}
 		const areaKey = a.location === 1 ? 'voice' : 'fx';
-		slotsStore.setParam(a.moduleIndex, cell.buttonParamIndex, value, uiStore.variation, areaKey, false, assignmentSlot(a));
+		slotsStore.setParam(a.moduleIndex, cell.buttonParamIndex, value, playingVariation(assignmentSlot(a)), areaKey, false, assignmentSlot(a));
 	}
 
 	async function toggleGlobalPages() {
@@ -353,7 +353,7 @@ export function useParamPageCells() {
 		items.push(
 			...buildMorphMenuItems({
 				slot: assignmentSlot(a),
-				variation: uiStore.variation,
+				variation: playingVariation(assignmentSlot(a)),
 				groupIndex: uiStore.selectedMorphGroup,
 				location: a.location,
 				moduleIndex: a.moduleIndex,
