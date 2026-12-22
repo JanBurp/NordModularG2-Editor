@@ -409,8 +409,9 @@ int g2_disconnect(void) {
      * streaming makes the next one-shot's drain spin until killed, and a kill mid-bulk wedges
      * the G2. The daemon re-arms at startup anyway (lock/unlock cycle).
      * Daemon: unlock, i.e. the official editor's idle state (stream on; CSynth::CleanDirtyData
-     * ends with START_COMM and nothing is sent on quit). do_reconnect() already zeroes
-     * g2_stream_locked before calling this, so this is a no-op on that path. */
+     * ends with START_COMM). do_reconnect() already zeroes g2_stream_locked before calling this,
+     * so this is a no-op on that path. The daemon's own quit sends STOP_COMM (end of
+     * g2_daemon_run), unlike the official editor: a stream left on freezes the knob-ring meters. */
     if (g2.handle && !g2_daemon_mode) g2_stop_comm();
     else if (g2_stream_locked && g2.handle) g2_unlock_stream();
     if (g2.interface_claimed && g2.handle) {

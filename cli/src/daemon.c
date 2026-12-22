@@ -1436,6 +1436,11 @@ int g2_daemon_run(output_format_t format, int debug) {
 	}
 
 	g2_listener_stop();
+	/* Quit (SIGTERM or stdin EOF): switch the G2's editor stream off. Left on, as Clavia's editor does,
+	 * the G2 keeps queuing LED/VU messages nobody reads; its USB send buffer stays busy, and the
+	 * firmware's Blink_Drive then skips every knob-ring meter update until a power-cycle
+	 * (firmware/notes/meter-rings-patch.md, hardware-confirmed on the Keys 2026-12-22). */
+	if (g2_is_connected()) g2_stop_comm();
 	pthread_detach(reader);
 	return 0;
 }
