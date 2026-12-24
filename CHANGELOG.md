@@ -23,6 +23,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Collapsing all module categories leaves modules lists empty
 - Module-replace naming
 - Rubber-band over jacks
+- Keep LED and meter values when a slot's patch is reloaded or edited
 
 ### Changed
 - UX for VirtualKeyboard
