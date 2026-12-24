@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { nextTick } from 'vue';
+import { createPinia, setActivePinia } from 'pinia';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -6,7 +8,8 @@ import type { Patch } from '@/types/patch';
 import { PatchParser } from '@/parser/nmg2PatchParser';
 import { getModule } from '@/renderer/nmg2mods';
 import { moduleLedKeys } from '@/renderer/ledLayout';
-import { ledGroupLit, parseLedBytes, parseVolumeBytes, recordLedEdges, unchangedLedKeys, type LedEdge, type LedEntry } from '@/store/led';
+import { ledGroupLit, parseLedBytes, parseVolumeBytes, recordLedEdges, unchangedLedKeys, useLedStore, type LedEdge, type LedEntry } from '@/store/led';
+import { useSlotsStore } from '@/store/slots';
 
 // Lists are built VA-first then FX (see buildLedListForSlot), so the byte streams
 // must be consumed in that same order. These tests lock that ordering in.
@@ -127,5 +130,66 @@ describe('led-groups-reference.pch2 on hardware', () => {
 		expect(lit(9, 'ledArray-0', 8)).toBe('10000000'); // 8Counter: index 0
 		expect(values.get('va-4-vu-0')).toBe(6); // 2-Out meters
 		expect(values.get('va-4-vu-1')).toBe(6);
+	});
+});
+
+// The G2 sends led_data and volume_data only on a change, so a rebuilt list must keep the values it has.
+describe('LEDs and meters when a slot changes', () => {
+	const [LFO_B, OUT_2, IN_2] = [190, 4, 170];
+	const mods = (...types: [index: number, type: number][]) => types.map(([index, type]) => ({ index, type }));
+	const patchOf = (modules: ReturnType<typeof mods>) =>
+		({
+			areas: [
+				{ modules: [], cableList: [] },
+				{ modules, cableList: [] },
+			],
+		}) as any;
+	const meters = (index: number) => [0, 1].map((i) => useLedStore().getStripValue('va', index, `vu-${i}`));
+	const frames = () => {
+		useLedStore().parseLedData('A', [0, 1]);
+		useLedStore().parseVolumeData('A', [0, 7, 0, 5, 0]);
+	};
+
+	beforeEach(async () => {
+		setActivePinia(createPinia());
+		useLedStore();
+		useSlotsStore().slots.A.patch = patchOf(mods([1, LFO_B], [3, OUT_2]));
+		await nextTick();
+		frames();
+	});
+
+	it('a reload of the same patch keeps them', async () => {
+		useSlotsStore().slots.A.patch = patchOf(mods([1, LFO_B], [3, OUT_2]));
+		await nextTick();
+		expect(useLedStore().getLedState('va', 1, 'led-0')).toBe(true);
+		expect(meters(3)).toEqual([7, 5]);
+	});
+
+	it('an edit keeps them per module; a new module, or another type on an index, has none', async () => {
+		const area = useSlotsStore().slots.A.patch!.areas[1];
+		area.modules = mods([1, LFO_B], [2, IN_2], [3, OUT_2]) as any;
+		await nextTick();
+		expect(useLedStore().getLedState('va', 1, 'led-0')).toBe(true);
+		expect(meters(2)).toEqual([255, 255]);
+		expect(meters(3)).toEqual([7, 5]);
+		area.modules = mods([1, LFO_B], [3, IN_2]) as any;
+		await nextTick();
+		expect(meters(3)).toEqual([255, 255]);
+	});
+
+	it('a frame that arrives before its patch is read with the new lists', async () => {
+		useLedStore().parseVolumeData('A', [0, 1, 0, 2, 0, 3, 0, 4, 0]);
+		useSlotsStore().slots.A.patch = patchOf(mods([1, IN_2], [2, OUT_2]));
+		await nextTick();
+		expect([meters(1), meters(2)]).toEqual([
+			[1, 2],
+			[3, 4],
+		]);
+	});
+
+	it('a patch from a file starts without values', async () => {
+		useSlotsStore().loadPatchFile('A', patchOf(mods([1, IN_2])), 'x');
+		await nextTick();
+		expect(meters(1)).toEqual([255, 255]);
 	});
 });

@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { ref, reactive, watch } from 'vue';
+import { reactive, watch } from 'vue';
 import type { Patch } from '@/types';
 import type { SlotLabel } from '@/store/slots';
 import { useSlotsStore } from '@/store/slots';
@@ -12,7 +12,7 @@ export interface LedEntry {
 	moduleIndex: number;
 	// Per-type visual-element key, matching Module.vue (e.g. 'led-0', 'ledArray-0', 'vu-0', 'ledGroup-0').
 	key: string;
-	moduleType?: number; // set for led_data LEDs, see unchangedLedKeys
+	moduleType?: number; // see unchangedLedKeys
 }
 
 const stateKey = (e: LedEntry): string => `${e.area}-${e.moduleIndex}-${e.key}`;
@@ -101,6 +101,9 @@ type SlotLedData = {
 	stripValues: Map<string, number>;
 	ledValues: Map<string, number>; // raw values of the last led_data; kept across list rebuilds for unchanged modules
 	ledEdges: Map<string, LedEdge>;
+	// Last led_data / volume_data, for a patch that arrives after them (see buildLedListForSlot)
+	ledFrame: number[];
+	volumeFrame: number[];
 };
 
 function makeSlotData(): SlotLedData {
@@ -111,8 +114,12 @@ function makeSlotData(): SlotLedData {
 		stripValues: new Map(),
 		ledValues: new Map(),
 		ledEdges: new Map(),
+		ledFrame: [],
+		volumeFrame: [],
 	};
 }
+
+const SLOTS: SlotLabel[] = ['A', 'B', 'C', 'D'];
 
 export const useLedStore = defineStore('led', () => {
 	const slotData = reactive<Record<SlotLabel, SlotLedData>>({
@@ -122,7 +129,7 @@ export const useLedStore = defineStore('led', () => {
 		D: makeSlotData(),
 	});
 
-	const lastLedData = ref<{ slot: SlotLabel; data: number[] } | null>(null);
+	const builtFor: Partial<Record<SlotLabel, Patch>> = {}; // the patch each slot's lists were built for
 
 	const slotsStore = useSlotsStore();
 	const uiStore = useUiStore();
@@ -145,23 +152,28 @@ export const useLedStore = defineStore('led', () => {
 
 				const { leds, strips } = moduleLedKeys(modDef);
 				for (const key of leds) ledList.push({ area: areaName, moduleIndex: mod.index, key, moduleType: mod.type });
-				for (const key of strips) stripList.push({ area: areaName, moduleIndex: mod.index, key });
+				for (const key of strips) stripList.push({ area: areaName, moduleIndex: mod.index, key, moduleType: mod.type });
 			}
 		}
 
-		const keep = unchangedLedKeys(d.ledList, ledList);
+		// The G2 sends LEDs and meters only on a change, so the values must survive a rebuild. Another patch object
+		// (load, reload): its frame may have arrived first and been read with the old lists, so read it again. An edit:
+		// keep the values of the unchanged modules.
+		const keep = unchangedLedKeys([...d.ledList, ...d.stripList], [...ledList, ...stripList]);
 		const kept = <T>(m: Map<string, T>) => new Map([...m].filter(([k]) => keep.has(k)));
+		const loaded = builtFor[slot] !== patch;
+		builtFor[slot] = patch;
 		d.ledEdges = kept(d.ledEdges);
-		d.ledValues = kept(d.ledValues);
+		d.ledValues = loaded ? parseLedValues(ledList, d.ledFrame) : kept(d.ledValues);
+		d.stripValues = loaded ? parseVolumeBytes(stripList, d.volumeFrame) : kept(d.stripValues);
+		d.ledStates = ledStatesOf(d.ledValues);
 		d.ledList = ledList;
 		d.stripList = stripList;
-		d.ledStates = new Map();
-		d.stripValues = new Map();
 	}
 
 	function parseLedData(slot: SlotLabel, data: number[]): void {
-		lastLedData.value = { slot, data };
 		const d = slotData[slot];
+		d.ledFrame = data;
 		const values = parseLedValues(d.ledList, data);
 		const edges = new Map(d.ledEdges);
 		recordLedEdges(edges, d.ledValues, values, performance.now());
@@ -171,7 +183,9 @@ export const useLedStore = defineStore('led', () => {
 	}
 
 	function parseVolumeData(slot: SlotLabel, data: number[]): void {
-		slotData[slot].stripValues = parseVolumeBytes(slotData[slot].stripList, data);
+		const d = slotData[slot];
+		d.volumeFrame = data;
+		d.stripValues = parseVolumeBytes(d.stripList, data);
 	}
 
 	function getLedState(area: 'fx' | 'va', moduleIndex: number, key: string): boolean {
@@ -186,7 +200,13 @@ export const useLedStore = defineStore('led', () => {
 		return slotData[slot].stripValues.get(`${area}-${moduleIndex}-${key}`) ?? 255;
 	}
 
-	for (const slotLabel of ['A', 'B', 'C', 'D'] as SlotLabel[]) {
+	// A patch from a file is shown before the G2 has it: the frames so far are not about it.
+	slotsStore.$onAction(({ name, args }) => {
+		const loaded = name === 'loadPatchFile' ? [args[0]] : name === 'loadPerformanceFile' ? SLOTS : [];
+		for (const slot of loaded) Object.assign(slotData[slot], { ledFrame: [], volumeFrame: [] });
+	});
+
+	for (const slotLabel of SLOTS) {
 		watch(
 			[
 				() => slotsStore.slots[slotLabel].patch,
