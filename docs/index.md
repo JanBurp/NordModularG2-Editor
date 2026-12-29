@@ -25,6 +25,14 @@ A free and open-source patch editor for the Clavia Nord Modular G2 synthesizer (
 - **Finetune the editor:** a lot of [Editor Settings](help/options) to make this editor fit your workflow and faster patching. Even [MIDI settings](help/editor-midi-control) for controlling the editor.
 - **Free and open source.**
 
+## In the press
+
+> "I tried the editor on a Mac Mini M4 and I am thrilled."
+>
+> — Sven Rosswog, [bonedo](https://www.bonedo.de/artikel/nord-modular-g2-open-source-projekt-bringt-den-editor-zurueck/) (translated from German)
+
+[More articles](about#in-the-press)
+
 ## What's new
 
 See the [Changelog](https://github.com/JanBurp/NordModularG2-Editor/blob/main/CHANGELOG.md) for all changes, or watch the [videos](videos).
