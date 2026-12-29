@@ -8,6 +8,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-29
+
 ### New
 - Keyboard keys can be used when VirtualKeyboard is visible
 - New compact view for Parameter Overview Panel on smaller panels
