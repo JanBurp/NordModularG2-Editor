@@ -44,6 +44,8 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - Better responsive Toolbars
 - Nicer aligned mon and lines on several modules
 - Mouse wheel moves a knob exactly one step per notch
+- Knob-ring meters on the G2 could freeze after quitting the editor
+- Operator breakpoint curve buttons
 
 ## [0.9.1] - 2026-12-06
 
